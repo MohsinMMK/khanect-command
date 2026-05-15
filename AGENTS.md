@@ -1,0 +1,136 @@
+# AGENTS.md
+
+## Scope
+- Repo: `D:/Khanect Command`
+- Product: real-time AI meeting assistant + workflow automation SaaS.
+- Main docs:
+  - `docs/product/PRD.md` — MVP PRD, v0.5.
+  - `docs/architecture/dependency-audit-may-2026.md` — CPU-only dependency audit.
+  - `docs/architecture/reliability-hardening-plan.md` — reliability plan.
+- Core rule: **Data first. Events second. AI third. UI always honest.**
+
+## MVP Constraints
+- Target: CPU-only Hostinger VPS, no GPU.
+- AI must be local/free-first where practical.
+- Transcription: near-realtime 5–10 sec chunks, not sub-second voice-agent streaming.
+- Heavy AI work async through Celery.
+- Never promise GPU/paid-API latency for CPU MVP.
+
+## Preferred Stack
+- Backend: Python 3.12, Django 5.2 LTS, DRF, Channels, Celery.
+- Data: PostgreSQL + pgvector, Redis.
+- Agents: Agno, tightly pinned.
+- STT: `faster-whisper` INT8 CPU, `tiny.en`/`base.en`.
+- LLM: Ollama small models only: `qwen3:1.7b`, `qwen2.5:3b`, `llama3.2:3b`.
+- Embeddings: FastEmbed + `bge-small-en-v1.5`.
+- Search: SearXNG.
+- Frontend: React, Vite, TypeScript, shadcn/ui, Base UI wrappers, Mermaid, Recharts.
+
+## Reliability Requirements
+- Transactional outbox for realtime/WebSocket events.
+- Idempotency keys for uploads, commands, audio chunks, transcript chunks, artifact jobs.
+- Celery queues: `stt`, `llm`, `research`, `artifacts`, `outbox`, `maintenance`.
+- Dead-letter states for failed jobs.
+- ProviderHealth + circuit breakers for STT/LLM/search/embedding/artifacts.
+- WebSocket reconnect must resync from REST snapshot.
+- Store raw `AudioChunk` before STT.
+- Backup/restore test required before production users.
+
+## Docker MCP Wrapper
+- Wrapper: `C:\Users\Acer\.docker\mcp\mcp-gateway-wrapper.ps1`
+- Uses env var: `$env:MCP_PROFILE`
+- Known Docker CLI profiles visible: `default`, `lean`.
+- Wrapper logical profiles:
+  - `lean`: context7, fetch, tavily, prometheus
+  - `platform`: kubernetes, terraform, hostinger-mcp-server
+  - `observability`: grafana, prometheus
+  - `content`: obsidian, tavily, context7, fetch
+  - `all`: kubernetes, terraform, hostinger-mcp-server, grafana, prometheus, obsidian, tavily, context7, fetch, temporal, sentry-remote
+- Start with profile:
+  - `$env:MCP_PROFILE = "lean"; pi`
+  - `$env:MCP_PROFILE = "platform"; pi`
+- `mcp-add`/`mcp-remove` are session-scoped.
+
+## Pi MCP Usage
+- Gateway server: `docker-mcp`
+- Commands:
+  - `mcp({})`
+  - `mcp({ server: "docker-mcp" })`
+  - `mcp({ search: "hostinger" })`
+  - `mcp({ describe: "tool_name" })`
+  - `mcp({ tool: "tool_name", args: "{}", server: "docker-mcp" })`
+- Dynamic tools: `docker_mcp_mcp-find`, `docker_mcp_mcp-add`, `docker_mcp_mcp-remove`, `docker_mcp_mcp-config-set`, `docker_mcp_mcp-exec`, `docker_mcp_code-mode`.
+- Context7: `docker_mcp_resolve-library-id`, `docker_mcp_get-library-docs`.
+- Web/fetch: `docker_mcp_fetch`, `docker_mcp_tavily_search`, `docker_mcp_tavily_research`, `docker_mcp_tavily_extract`, `docker_mcp_tavily_crawl`, `docker_mcp_tavily_map`.
+
+## Hostinger MCP
+- Server: `hostinger-mcp-server`.
+- Add in current session:
+  - `mcp({ tool: "docker_mcp_mcp-add", server: "docker-mcp", args: '{"name":"hostinger-mcp-server","activate":true}' })`
+- Call hidden Hostinger tools through exec:
+  - `mcp({ tool: "docker_mcp_mcp-exec", server: "docker-mcp", args: '{"name":"VPS_getVirtualMachinesV1","arguments":{}}' })`
+- Useful categories: VPS inventory/details/metrics/actions, Docker Compose projects, firewall, public keys, snapshots/backups, DNS, domains, billing, hosting deployments.
+- Ask user before destructive/billing tools: delete project, restore backup, recreate/stop VPS, DNS mutation, domain purchase, billing/payment changes.
+
+## Hostinger VPS
+- VPS ID: `1222580`
+- Hostname: `srv1222580.hstgr.cloud`
+- IPv4: `194.164.149.3`
+- IPv6: `2a02:4780:12:d7c2::1`
+- OS: Ubuntu 24.04.4 LTS
+- Kernel: `6.8.0-110-generic`
+- Plan: KVM 2
+- CPU/RAM/Disk: 2 vCPU / 8GB / 100GB
+- State: running
+- Docker: `29.1.3`
+- Docker Compose: `2.40.3`
+- UFW: active
+- Observed usage after cleanup: CPU load ~0.10 on 2 vCPU, 1.7GB/7.9GB RAM (6.0GB available), 35GB/96GB disk (37%, 62GB free), 375MB/4GB swap used. Cleaned May 2026: removed multica, hyderabad, monitoring, proxy, omni-api, training, grafana, cadvisor, alertmanager, node-exporter, traefik.
+
+## SSH Access
+- Working command:
+  - `ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3`
+- Windows key path: `C:\Users\Acer\.ssh\codex-hostinger-admin`
+- Do not commit private keys/secrets.
+- Attached public keys observed:
+  - `codex-hostinger-admin-home-2026-03-13`
+  - `codex-hostinger-admin-2026-03-13`
+
+## VPS Docker State
+- Active containers (6):
+  - `hermes-agent` — nousresearch/hermes-agent:latest, Up, healthy, 127.0.0.1:8642
+  - `agno-app` — agno-automation:local, Up, :8000
+  - `github-runner-omni-2`, `github-runner-omni`, `github-runner-eventconnect`, `github-runner-web` — CI runners
+- Remaining compose paths:
+  - `/opt/khanect/infra/agno/docker-compose.yml`
+  - `/opt/khanect/infra/ci-runner/docker-compose.yml`
+  - `/opt/agents/docker-compose.yml`
+- Remaining volumes: 7 CI runner cache volumes only.
+- Remaining images: `nousresearch/hermes-agent:latest`, `agno-automation:local`.
+- Remaining networks: `agents_agents-net`, `agno-internal`, `ci-runner-internal`, `edge`.
+- Listening ports: 22 (SSH), 8642 (hermes-agent, localhost only).
+- Disk: 35GB/96GB (37%). Available: ~62GB.
+- Resource budget for new MVP stack: reserve 1.5GB RAM, use max ~4.5GB RAM, keep disk under 70GB used, avoid always-on large LLM.
+
+## Deployment Safety
+- VPS cleaned May 2026; plenty of room for new services.
+- Do not run without explicit user approval: `docker compose down`, `docker system prune`, `docker volume rm`, force recreate, firewall changes, reboot.
+- Prefer new app path: `/opt/khanect/infra/meeting-ai`.
+- Prefer new Compose project; inspect Traefik/proxy before exposing domain/ports.
+
+## Safe Read-Only SSH Commands
+- `ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3 'hostname && uptime && docker ps'`
+- `ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3 'docker compose ls'`
+- `ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3 'find /opt -maxdepth 4 -name docker-compose.yml -o -name compose.yml'`
+
+## Local Notes
+- `D:/vps` checked: only `nul` 0B found; no useful project files.
+
+## Agent Rules
+- Read existing docs before architecture changes.
+- Use Context7 before adding framework-specific code.
+- Use Hostinger MCP for VPS metadata/Docker Compose project operations.
+- Use SSH only for safe explicit commands unless user approves mutations.
+- Never expose secrets in files or final answers.
+- Write artifacts to files; summarize paths only.
+- Build reliability primitives early: outbox, idempotency, jobs, provider health.
