@@ -25,9 +25,86 @@ export type AuthSession = {
   workspaces: Workspace[];
 };
 
+export type Meeting = {
+  id: string;
+  workspace: string;
+  title: string;
+  status: 'active' | 'ended' | 'archived';
+  started_at: string;
+  ended_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TranscriptSegment = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  speaker: string;
+  text: string;
+  source: string;
+  start_ms: number;
+  end_ms: number;
+  confidence: number | null;
+  revision: number;
+  created_at: string;
+};
+
+export type GeneratedArtifact = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  kind: 'mermaid' | 'chart' | 'pptx';
+  title: string;
+  status: string;
+  content_json: Record<string, unknown>;
+  file_path: string;
+  error_message: string;
+  created_at: string;
+};
+
+export type JobRun = {
+  id: string;
+  workspace: string | null;
+  job_type: string;
+  status: 'queued' | 'running' | 'succeeded' | 'failed' | 'dead_letter';
+  provider: string;
+  attempts: number;
+  max_attempts: number;
+  input: Record<string, unknown>;
+  output: Record<string, unknown>;
+  last_error: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OutboxEvent = {
+  id: string;
+  workspace: string | null;
+  aggregate_type: string;
+  aggregate_id: string;
+  event_type: string;
+  payload: Record<string, any>;
+  published_at: string | null;
+  created_at: string;
+  type?: string;
+};
+
+export type MeetingSnapshot = {
+  meeting: Meeting;
+  segments: TranscriptSegment[];
+  artifacts: GeneratedArtifact[];
+  jobs: JobRun[];
+  events: OutboxEvent[];
+};
+
 function csrfToken(): string {
   const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : '';
+}
+
+function idempotencyKey(prefix: string): string {
+  return `${prefix}-${Date.now()}-${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 }
 
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -53,8 +130,8 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
     }
   }
   if (!response.ok) {
-    const message = data?.detail ?? data?.non_field_errors?.[0] ?? `Request failed: ${response.status}`;
-    throw new Error(message);
+    const message = data?.detail ?? data?.non_field_errors?.[0] ?? Object.values(data ?? {})?.[0] ?? `Request failed: ${response.status}`;
+    throw new Error(Array.isArray(message) ? message[0] : String(message));
   }
   return data as T;
 }
@@ -89,10 +166,64 @@ export async function listWorkspaces(): Promise<Workspace[]> {
 export async function createWorkspace(name: string, slug: string): Promise<Workspace> {
   return apiFetch<Workspace>('/api/workspaces/', {
     method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('workspace') },
     body: JSON.stringify({ name, slug }),
   });
 }
 
 export async function switchWorkspace(workspaceId: string): Promise<AuthSession> {
   return apiFetch<AuthSession>(`/api/workspaces/${workspaceId}/switch/`, { method: 'POST' });
+}
+
+export async function listMeetings(): Promise<Meeting[]> {
+  return apiFetch<Meeting[]>('/api/meetings/');
+}
+
+export async function createMeeting(title: string): Promise<Meeting> {
+  return apiFetch<Meeting>('/api/meetings/', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('meeting') },
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function endMeeting(meetingId: string): Promise<Meeting> {
+  return apiFetch<Meeting>(`/api/meetings/${meetingId}/end/`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('meeting-end') },
+  });
+}
+
+export async function getMeetingSnapshot(meetingId: string): Promise<MeetingSnapshot> {
+  return apiFetch<MeetingSnapshot>(`/api/meetings/${meetingId}/snapshot/`);
+}
+
+export async function createTranscriptSegment(payload: {
+  meeting: string;
+  speaker?: string;
+  text: string;
+  start_ms?: number;
+  end_ms?: number;
+}): Promise<TranscriptSegment> {
+  return apiFetch<TranscriptSegment>('/api/transcript-segments/', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('segment') },
+    body: JSON.stringify({ source: 'manual', ...payload }),
+  });
+}
+
+export async function requestArtifact(meeting: string, kind: GeneratedArtifact['kind'], title: string): Promise<GeneratedArtifact> {
+  return apiFetch<GeneratedArtifact>('/api/artifacts/', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('artifact') },
+    body: JSON.stringify({ meeting, kind, title }),
+  });
+}
+
+export async function listJobs(meetingId: string): Promise<JobRun[]> {
+  return apiFetch<JobRun[]>(`/api/jobs/?meeting=${encodeURIComponent(meetingId)}`);
+}
+
+export async function listArtifacts(meetingId: string): Promise<GeneratedArtifact[]> {
+  return apiFetch<GeneratedArtifact[]>(`/api/artifacts/?meeting=${encodeURIComponent(meetingId)}`);
 }

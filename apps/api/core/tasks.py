@@ -39,7 +39,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
             aggregate_type="artifact",
             aggregate_id=str(artifact.id),
             event_type="artifact.ready",
-            payload={"artifact_id": str(artifact.id), "kind": artifact.kind},
+            payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None},
         )
         return content
     except Exception as exc:
@@ -51,4 +51,18 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
             job.last_error = str(exc)
             job.finished_at = timezone.now()
             job.save(update_fields=["status", "last_error", "finished_at", "updated_at"])
+        emit_event(
+            workspace=artifact.workspace,
+            aggregate_type="artifact",
+            aggregate_id=str(artifact.id),
+            event_type="artifact.failed",
+            payload={
+                "artifact_id": str(artifact.id),
+                "meeting_id": str(artifact.meeting_id),
+                "kind": artifact.kind,
+                "job_id": str(job.id) if job else None,
+                "status": job.status if job else "failed",
+                "error": str(exc),
+            },
+        )
         raise

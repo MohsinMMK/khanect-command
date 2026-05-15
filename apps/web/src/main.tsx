@@ -2,23 +2,28 @@ import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, Database, FileText, LogOut, RadioTower, ServerCog, UserCircle, Workflow } from 'lucide-react';
 import {
+  createMeeting,
   createWorkspace,
   getCsrf,
   getHealth,
   getSession,
+  listMeetings,
   login,
   logout,
   switchWorkspace,
   type AuthSession,
   type Health,
+  type Meeting,
 } from './api';
+import { MeetingDashboard } from './components/MeetingDashboard';
+import { MeetingList } from './components/MeetingList';
 import './styles.css';
 
 const lanes = [
-  { icon: FileText, label: 'Transcript', value: '5-10s chunks, durable segments' },
-  { icon: Workflow, label: 'Reliability', value: 'Outbox, JobRun, idempotency' },
+  { icon: FileText, label: 'Transcript', value: 'Manual transcript stream' },
+  { icon: Workflow, label: 'Reliability', value: 'Snapshot + event dedupe' },
   { icon: Activity, label: 'Artifacts', value: 'Mermaid, charts, PPTX jobs' },
-  { icon: RadioTower, label: 'Realtime', value: 'WebSocket + snapshot resync' },
+  { icon: RadioTower, label: 'Realtime', value: 'WebSocket + reconnect resync' },
 ];
 
 function slugify(value: string) {
@@ -33,6 +38,8 @@ function slugify(value: string) {
 function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [selectedMeetingId, setSelectedMeetingId] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [workspaceName, setWorkspaceName] = useState('');
@@ -45,6 +52,17 @@ function App() {
   const apiState = health?.status ?? (error ? 'degraded' : 'pending');
   const generatedSlug = useMemo(() => slugify(workspaceName), [workspaceName]);
 
+  async function loadMeetings() {
+    if (!session?.authenticated || !session.active_workspace) {
+      setMeetings([]);
+      setSelectedMeetingId('');
+      return;
+    }
+    const items = await listMeetings();
+    setMeetings(items);
+    setSelectedMeetingId((current) => (current && items.some((meeting) => meeting.id === current) ? current : items[0]?.id ?? ''));
+  }
+
   useEffect(() => {
     Promise.all([getCsrf(), getHealth(), getSession()])
       .then(([, healthResult, sessionResult]) => {
@@ -53,6 +71,11 @@ function App() {
       })
       .catch((err) => setError(String(err)));
   }, []);
+
+  useEffect(() => {
+    loadMeetings().catch((err) => setError(String(err)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authenticated, activeWorkspaceId]);
 
   async function submitLogin(event: FormEvent) {
     event.preventDefault();
@@ -73,6 +96,8 @@ function App() {
     setError('');
     try {
       setSession(await logout());
+      setMeetings([]);
+      setSelectedMeetingId('');
     } catch (err) {
       setError(String(err));
     } finally {
@@ -103,11 +128,30 @@ function App() {
     setError('');
     try {
       setSession(await switchWorkspace(workspaceId));
+      setSelectedMeetingId('');
     } catch (err) {
       setError(String(err));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function addMeeting(title: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const meeting = await createMeeting(title);
+      setMeetings((items) => [meeting, ...items.filter((item) => item.id !== meeting.id)]);
+      setSelectedMeetingId(meeting.id);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function updateMeeting(updated: Meeting) {
+    setMeetings((items) => items.map((meeting) => (meeting.id === updated.id ? updated : meeting)));
   }
 
   return (
@@ -117,9 +161,7 @@ function App() {
         <div className="hero-row">
           <div>
             <h1>Meeting AI workspace</h1>
-            <p className="lede">
-              Sign in, choose a workspace, and keep meeting data scoped to your authenticated session.
-            </p>
+            <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
           </div>
           <div className="status-stack">
             <div className="status-pill" data-state={apiState}>
@@ -136,43 +178,54 @@ function App() {
       </section>
 
       {authenticated ? (
-        <section className="workspace-layout">
-          <article className="panel vertical">
-            <UserCircle size={24} />
-            <div>
-              <h2>Signed in</h2>
-              <p>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</p>
-            </div>
-          </article>
+        <>
+          <section className="workspace-layout">
+            <article className="panel vertical">
+              <UserCircle size={24} />
+              <div>
+                <h2>Signed in</h2>
+                <p>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</p>
+              </div>
+            </article>
 
-          <article className="panel vertical">
-            <h2>Active workspace</h2>
-            <select value={activeWorkspaceId} onChange={(event) => changeWorkspace(event.target.value)} disabled={busy}>
-              <option value="">No workspace selected</option>
-              {session?.workspaces.map((workspace) => (
-                <option value={workspace.id} key={workspace.id}>{workspace.name}</option>
-              ))}
-            </select>
-            <p>New meeting data will be written to this server-validated workspace.</p>
-          </article>
+            <article className="panel vertical">
+              <h2>Active workspace</h2>
+              <select value={activeWorkspaceId} onChange={(event) => changeWorkspace(event.target.value)} disabled={busy}>
+                <option value="">No workspace selected</option>
+                {session?.workspaces.map((workspace) => (
+                  <option value={workspace.id} key={workspace.id}>{workspace.name}</option>
+                ))}
+              </select>
+              <p>Meeting data writes to this server-validated workspace.</p>
+            </article>
 
-          <form className="panel vertical" onSubmit={submitWorkspace}>
-            <h2>Create workspace</h2>
-            <label>
-              Name
-              <input value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
-            </label>
-            <label>
-              Slug
-              <input
-                value={workspaceSlug}
-                placeholder={generatedSlug || 'my-workspace'}
-                onChange={(event) => setWorkspaceSlug(slugify(event.target.value))}
-              />
-            </label>
-            <button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</button>
-          </form>
-        </section>
+            <form className="panel vertical" onSubmit={submitWorkspace}>
+              <h2>Create workspace</h2>
+              <label>
+                Name
+                <input value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+              </label>
+              <label>
+                Slug
+                <input value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
+              </label>
+              <button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</button>
+            </form>
+          </section>
+
+          {session?.active_workspace ? (
+            <section className="meeting-layout">
+              <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
+              {selectedMeetingId ? (
+                <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
+              ) : (
+                <section className="dashboard-card empty-state"><h2>No meeting selected</h2><p>Create a meeting to start transcript and artifact workflow.</p></section>
+              )}
+            </section>
+          ) : (
+            <section className="dashboard-card empty-state"><h2>No workspace selected</h2><p>Create or switch to a workspace before creating meetings.</p></section>
+          )}
+        </>
       ) : (
         <form className="auth-card" onSubmit={submitLogin}>
           <h2>Sign in</h2>
@@ -204,8 +257,8 @@ function App() {
       <section className="panel">
         <Database size={22} />
         <div>
-          <h2>Phase 11 boundary</h2>
-          <p>Private APIs now require session auth and use server-side workspace ownership checks.</p>
+          <h2>Phase 12 boundary</h2>
+          <p>Dashboard uses durable REST snapshots plus best-effort local WebSocket events. No real AI providers in this phase.</p>
           {error && <p className="error">{error}</p>}
         </div>
       </section>

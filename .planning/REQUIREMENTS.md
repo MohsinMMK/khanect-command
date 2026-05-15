@@ -14,10 +14,10 @@
 
 ### Meeting Dashboard
 
-- [ ] **MEETUI-01**: User can create, open, and end meetings from the web app.
-- [ ] **MEETUI-02**: User can submit transcript text manually and see live updates.
-- [ ] **MEETUI-03**: WebSocket reconnect resyncs meeting snapshot without duplicate events.
-- [ ] **MEETUI-04**: UI shows meeting timeline, activity feed, job status, and artifact list.
+- [x] **MEETUI-01**: User can create, open, and end meetings from the web app.
+- [x] **MEETUI-02**: User can submit transcript text manually and see live updates.
+- [x] **MEETUI-03**: WebSocket reconnect resyncs meeting snapshot without duplicate events.
+- [x] **MEETUI-04**: UI shows meeting timeline, activity feed, job status, and artifact list.
 
 ### Provider Integrations
 
@@ -66,7 +66,7 @@
 | Requirement Area | Phase | Status |
 |---|---|---|
 | AUTHUX | Phase 11 | Complete |
-| MEETUI | Phase 12 | Pending |
+| MEETUI | Phase 12 | Complete |
 | PROV | Phase 13 | Pending |
 | INTEL | Phase 14 | Pending |
 | OPS11 | Phase 15 | Pending |

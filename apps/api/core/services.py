@@ -3,21 +3,75 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable
+from typing import Any
 
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.db import transaction
 from django.utils import timezone
 
 from .models import ContextChunk, GeneratedArtifact, JobRun, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext
 
 
+def serialize_event(event: OutboxEvent) -> dict[str, Any]:
+    return {
+        "type": "event",
+        "id": str(event.id),
+        "workspace": str(event.workspace_id) if event.workspace_id else None,
+        "aggregate_type": event.aggregate_type,
+        "aggregate_id": event.aggregate_id,
+        "event_type": event.event_type,
+        "payload": event.payload,
+        "published_at": event.published_at.isoformat() if event.published_at else None,
+        "created_at": event.created_at.isoformat() if event.created_at else None,
+    }
+
+
+def _meeting_id_for_event(event: OutboxEvent) -> str | None:
+    if event.aggregate_type == "meeting":
+        return event.aggregate_id
+    meeting_id = event.payload.get("meeting_id")
+    return str(meeting_id) if meeting_id else None
+
+
+def publish_event_after_commit(event: OutboxEvent) -> None:
+    """Phase 12 local realtime bridge.
+
+    Durable delivery remains the OutboxEvent row. This helper only pushes a best-effort
+    in-process Channels message after commit for local/dev dashboard responsiveness.
+    """
+
+    meeting_id = _meeting_id_for_event(event)
+    if not meeting_id:
+        return
+
+    def publish() -> None:
+        try:
+            layer = get_channel_layer()
+            if layer is None:
+                return
+            async_to_sync(layer.group_send)(
+                f"meeting_{meeting_id}",
+                {"type": "meeting.event", "payload": serialize_event(event)},
+            )
+            event.attempts += 1
+            event.save(update_fields=["attempts", "updated_at"])
+        except Exception as exc:
+            OutboxEvent.objects.filter(id=event.id).update(last_error=str(exc)[:4000])
+
+    transaction.on_commit(publish)
+
+
 def emit_event(*, workspace, aggregate_type: str, aggregate_id: str, event_type: str, payload: dict) -> OutboxEvent:
-    return OutboxEvent.objects.create(
+    event = OutboxEvent.objects.create(
         workspace=workspace,
         aggregate_type=aggregate_type,
         aggregate_id=aggregate_id,
         event_type=event_type,
         payload=payload,
     )
+    publish_event_after_commit(event)
+    return event
 
 
 @transaction.atomic
@@ -28,7 +82,22 @@ def create_transcript_segment(**data) -> TranscriptSegment:
         aggregate_type="meeting",
         aggregate_id=str(segment.meeting_id),
         event_type="transcript.segment.created",
-        payload={"segment_id": str(segment.id), "text": segment.text, "speaker": segment.speaker},
+        payload={
+            "meeting_id": str(segment.meeting_id),
+            "segment": {
+                "id": str(segment.id),
+                "workspace": str(segment.workspace_id),
+                "meeting": str(segment.meeting_id),
+                "speaker": segment.speaker,
+                "text": segment.text,
+                "source": segment.source,
+                "start_ms": segment.start_ms,
+                "end_ms": segment.end_ms,
+                "confidence": segment.confidence,
+                "revision": segment.revision,
+                "created_at": segment.created_at.isoformat(),
+            },
+        },
     )
     return segment
 
@@ -90,7 +159,7 @@ def request_artifact(artifact: GeneratedArtifact) -> JobRun:
         aggregate_type="artifact",
         aggregate_id=str(artifact.id),
         event_type="artifact.queued",
-        payload={"artifact_id": str(artifact.id), "job_id": str(job.id), "kind": artifact.kind},
+        payload={"artifact_id": str(artifact.id), "job_id": str(job.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind},
     )
     from .tasks import generate_artifact
 

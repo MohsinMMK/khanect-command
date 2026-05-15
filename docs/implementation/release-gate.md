@@ -27,6 +27,7 @@
 - Artifact worker: job succeeded, attempts=1, artifact status=`ready`
 - Release-gate smoke script passed locally and on VPS: WebSocket reconnect, idempotency mismatch=409, failed artifact job `dead_letter`, pg_dump/restore into temporary DB
 - Phase 11 local smoke passed: anonymous private API denied, login/logout works, workspace create/switch works, meeting write uses active workspace, unauthorized workspace switch returns 404
+- Phase 12 local smoke passed: meeting create/idempotent replay/snapshot/end, two unique transcript segments after snapshot resync, artifact/job snapshot visibility, and ended-meeting transcript rejection
 - Resources: 2.2GiB/7.8GiB RAM used, 37G/96G disk used
 
 ## Public Exposure Gate

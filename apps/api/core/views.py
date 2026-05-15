@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
-from django.db import connection
+from django.db import connection, models
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -27,7 +27,7 @@ from .serializers import (
     UploadedContextSerializer,
     WorkspaceSerializer,
 )
-from .services import create_transcript_segment, ingest_context, request_artifact, retrieve_context
+from .services import create_transcript_segment, emit_event, ingest_context, request_artifact, retrieve_context
 
 ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
 
@@ -178,22 +178,37 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     @action(detail=True, methods=["post"])
     def end(self, _request, pk=None):
         meeting = self.get_object()
-        meeting.status = Meeting.Status.ENDED
-        meeting.ended_at = timezone.now()
-        meeting.save(update_fields=["status", "ended_at", "updated_at"])
+        if meeting.status != Meeting.Status.ENDED:
+            meeting.status = Meeting.Status.ENDED
+            meeting.ended_at = timezone.now()
+            meeting.save(update_fields=["status", "ended_at", "updated_at"])
+            emit_event(
+                workspace=meeting.workspace,
+                aggregate_type="meeting",
+                aggregate_id=str(meeting.id),
+                event_type="meeting.ended",
+                payload={"meeting_id": str(meeting.id), "status": meeting.status, "ended_at": meeting.ended_at.isoformat()},
+            )
         return Response(self.get_serializer(meeting).data)
 
     @action(detail=True, methods=["get"])
     def snapshot(self, _request, pk=None):
         meeting = self.get_object()
         segments = TranscriptSegment.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("start_ms", "created_at")[:500]
-        artifacts = GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:50]
-        events = OutboxEvent.objects.filter(workspace=meeting.workspace, aggregate_type="meeting", aggregate_id=str(meeting.id)).order_by("created_at")[:500]
+        artifacts = list(GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:50])
+        artifact_ids = [str(artifact.id) for artifact in artifacts]
+        jobs = JobRun.objects.filter(workspace=meeting.workspace, input__meeting_id=str(meeting.id)).order_by("-created_at")[:100]
+        events = OutboxEvent.objects.filter(workspace=meeting.workspace).filter(
+            models.Q(aggregate_type="meeting", aggregate_id=str(meeting.id))
+            | models.Q(aggregate_type="artifact", aggregate_id__in=artifact_ids)
+            | models.Q(payload__meeting_id=str(meeting.id))
+        ).order_by("created_at")[:500]
         return Response(
             {
                 "meeting": self.get_serializer(meeting).data,
                 "segments": TranscriptSegmentSerializer(segments, many=True).data,
                 "artifacts": GeneratedArtifactSerializer(artifacts, many=True).data,
+                "jobs": JobRunSerializer(jobs, many=True).data,
                 "events": OutboxEventSerializer(events, many=True).data,
             }
         )
@@ -208,7 +223,9 @@ class TranscriptSegmentViewSet(WorkspaceScopedViewSet):
         meeting = serializer.validated_data["meeting"]
         if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
             raise PermissionDenied("Meeting is not in the active workspace.")
-        create_transcript_segment(workspace=workspace, **serializer.validated_data)
+        if meeting.status == Meeting.Status.ENDED:
+            raise ValidationError({"meeting": "Cannot add transcript segments to an ended meeting."})
+        serializer.instance = create_transcript_segment(workspace=workspace, **serializer.validated_data)
 
 
 class UploadedContextViewSet(WorkspaceScopedViewSet):
@@ -233,6 +250,13 @@ class GeneratedArtifactViewSet(WorkspaceScopedViewSet):
     queryset = GeneratedArtifact.objects.select_related("workspace", "meeting").order_by("-created_at")
     serializer_class = GeneratedArtifactSerializer
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        meeting_id = self.request.query_params.get("meeting")
+        if meeting_id:
+            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+        return qs
+
     def perform_create(self, serializer):
         workspace = self.require_active_workspace()
         meeting = serializer.validated_data["meeting"]
@@ -246,6 +270,13 @@ class JobRunViewSet(WorkspaceScopedViewSet):
     queryset = JobRun.objects.select_related("workspace").order_by("-created_at")
     serializer_class = JobRunSerializer
     http_method_names = ["get", "head", "options"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        meeting_id = self.request.query_params.get("meeting")
+        if meeting_id:
+            qs = qs.filter(input__meeting_id=str(meeting_id))
+        return qs
 
 
 class ProviderHealthViewSet(viewsets.ReadOnlyModelViewSet):

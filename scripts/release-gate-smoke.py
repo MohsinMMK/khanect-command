@@ -21,6 +21,14 @@ def django_shell(base: list[str], code: str) -> str:
     return run(compose(base, "exec", "-T", "api", "python", "manage.py", "shell", "-c", code))
 
 
+def last_json_line(output: str) -> dict:
+    for line in reversed(output.strip().splitlines()):
+        line = line.strip()
+        if line.startswith("{") and line.endswith("}"):
+            return json.loads(line)
+    raise ValueError(f"No JSON object line found in output: {output[-500:]}")
+
+
 def check_auth_workspace(base: list[str]) -> dict:
     code = r'''
 import json, uuid
@@ -50,7 +58,56 @@ if meeting.status_code == 201:
     saved_workspace=str(Meeting.objects.get(id=meeting.json()['id']).workspace_id)
 print(json.dumps({'anonymous_workspaces':anon,'login':login.status_code,'create_workspace':created.status_code,'switch':switch.status_code,'meeting_create':meeting.status_code,'meeting_workspace':saved_workspace,'active_workspace':str(active.id),'other_switch':other_switch.status_code,'logout':logout.status_code,'post_logout_workspaces':post_logout}))
 '''
-    return json.loads(django_shell(base, code).strip().splitlines()[-1])
+    return last_json_line(django_shell(base, code))
+
+
+def check_meeting_dashboard(base: list[str]) -> dict:
+    code = r'''
+import json, uuid
+from django.contrib.auth import get_user_model
+from django.test import Client
+from core.models import GeneratedArtifact, JobRun, Meeting, Workspace
+from core.tasks import generate_artifact
+User=get_user_model(); u,_=User.objects.get_or_create(username='gate-dashboard')
+u.set_password('gate-pass'); u.save()
+w,_=Workspace.objects.get_or_create(slug='gate-dashboard-ws', defaults={'name':'Gate Dashboard','owner':u})
+client=Client(HTTP_HOST='localhost')
+client.login(username='gate-dashboard', password='gate-pass')
+client.post(f'/api/workspaces/{w.id}/switch/')
+key='meeting-dashboard-'+uuid.uuid4().hex[:8]
+first=client.post('/api/meetings/', data=json.dumps({'title':'Dashboard Smoke'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY=key)
+second=client.post('/api/meetings/', data=json.dumps({'title':'Dashboard Smoke'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY=key)
+meeting_id=first.json()['id']
+snap0=client.get(f'/api/meetings/{meeting_id}/snapshot/').json()
+seg1=client.post('/api/transcript-segments/', data=json.dumps({'meeting':meeting_id,'speaker':'Gate','text':'First segment'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY='seg-'+uuid.uuid4().hex[:8])
+seg2=client.post('/api/transcript-segments/', data=json.dumps({'meeting':meeting_id,'speaker':'Gate','text':'Second segment'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY='seg-'+uuid.uuid4().hex[:8])
+snap1=client.get(f'/api/meetings/{meeting_id}/snapshot/').json()
+segment_ids=[s['id'] for s in snap1['segments']]
+artifact=client.post('/api/artifacts/', data=json.dumps({'meeting':meeting_id,'kind':'chart','title':'Dashboard Chart'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY='art-'+uuid.uuid4().hex[:8])
+artifact_id=artifact.json()['id']
+job=JobRun.objects.get(input__artifact_id=artifact_id)
+generate_artifact(artifact_id, str(job.id))
+snap2=client.get(f'/api/meetings/{meeting_id}/snapshot/').json()
+end=client.post(f'/api/meetings/{meeting_id}/end/')
+ended_segment=client.post('/api/transcript-segments/', data=json.dumps({'meeting':meeting_id,'text':'Too late'}), content_type='application/json')
+print(json.dumps({
+  'create': first.status_code,
+  'replay': second.status_code,
+  'same_meeting': second.json().get('id') == meeting_id,
+  'snapshot_meeting': snap0['meeting']['id'] == meeting_id,
+  'transcript_statuses': [seg1.status_code, seg2.status_code],
+  'unique_segments': len(set(segment_ids)),
+  'segment_count': len(segment_ids),
+  'artifact_status': artifact.status_code,
+  'snapshot_artifacts': len(snap2['artifacts']),
+  'snapshot_jobs': len(snap2['jobs']),
+  'event_types': sorted({e['event_type'] for e in snap2['events']}),
+  'end': end.status_code,
+  'ended_status': end.json().get('status'),
+  'ended_segment': ended_segment.status_code,
+}))
+'''
+    return last_json_line(django_shell(base, code))
 
 
 def check_idempotency(base: list[str]) -> dict:
@@ -71,7 +128,7 @@ second=client.post('/api/meetings/', data=json.dumps({'title':'Gate Once'}), con
 mismatch=client.post('/api/meetings/', data=json.dumps({'title':'Gate Other'}), content_type='application/json', **headers)
 print(json.dumps({'first':first.status_code,'second':second.status_code,'mismatch':mismatch.status_code}))
 '''
-    return json.loads(django_shell(base, code).strip().splitlines()[-1])
+    return last_json_line(django_shell(base, code))
 
 
 def check_failed_job(base: list[str]) -> dict:
@@ -84,7 +141,7 @@ User=get_user_model(); u,_=User.objects.get_or_create(username='gate-fail')
 w,_=Workspace.objects.get_or_create(slug='gate-fail', defaults={'name':'Gate Fail','owner':u})
 m=Meeting.objects.create(workspace=w,title='Gate Fail Meeting')
 a=GeneratedArtifact.objects.create(workspace=w,meeting=m,kind='invalid',title='Bad Artifact')
-j=JobRun.objects.create(workspace=w,job_type='artifact.invalid',provider='local-template',input={'artifact_id':str(a.id)},max_attempts=1)
+j=JobRun.objects.create(workspace=w,job_type='artifact.invalid',provider='local-template',input={'artifact_id':str(a.id),'meeting_id':str(m.id)},max_attempts=1)
 try:
     generate_artifact(str(a.id), str(j.id))
 except Exception:
@@ -92,7 +149,7 @@ except Exception:
 a.refresh_from_db(); j.refresh_from_db()
 print(json.dumps({'artifact_status':a.status,'job_status':j.status,'attempts':j.attempts,'has_error':bool(j.last_error)}))
 '''
-    return json.loads(django_shell(base, code).strip().splitlines()[-1])
+    return last_json_line(django_shell(base, code))
 
 
 def check_websocket(base: list[str]) -> dict:
@@ -109,7 +166,7 @@ client=Client(HTTP_HOST='localhost')
 client.login(username='gate-ws', password='gate-pass')
 print(json.dumps({'meeting_id': str(m.id), 'sessionid': client.cookies['sessionid'].value}))
 '''
-    ws_data = json.loads(django_shell(base, code).strip().splitlines()[-1])
+    ws_data = last_json_line(django_shell(base, code))
     meeting = ws_data["meeting_id"]
     sessionid = ws_data["sessionid"]
     js = f"""
@@ -160,6 +217,7 @@ def main() -> int:
     base = ["docker", "compose", "-f", args.compose_file]
     results = {
         "auth_workspace": check_auth_workspace(base),
+        "meeting_dashboard": check_meeting_dashboard(base),
         "websocket_reconnect": check_websocket(base),
         "idempotency": check_idempotency(base),
         "failed_job": check_failed_job(base),
@@ -167,6 +225,7 @@ def main() -> int:
     }
     print(json.dumps(results, indent=2))
     auth = results["auth_workspace"]
+    dashboard = results["meeting_dashboard"]
     ok = (
         auth["anonymous_workspaces"] in {401, 403}
         and auth["login"] == 200
@@ -177,6 +236,21 @@ def main() -> int:
         and auth["other_switch"] == 404
         and auth["logout"] == 200
         and auth["post_logout_workspaces"] in {401, 403}
+        and dashboard["create"] == 201
+        and dashboard["replay"] == 201
+        and dashboard["same_meeting"] is True
+        and dashboard["snapshot_meeting"] is True
+        and dashboard["transcript_statuses"] == [201, 201]
+        and dashboard["unique_segments"] == 2
+        and dashboard["segment_count"] == 2
+        and dashboard["artifact_status"] == 201
+        and dashboard["snapshot_artifacts"] >= 1
+        and dashboard["snapshot_jobs"] >= 1
+        and "transcript.segment.created" in dashboard["event_types"]
+        and "artifact.ready" in dashboard["event_types"]
+        and dashboard["end"] == 200
+        and dashboard["ended_status"] == "ended"
+        and dashboard["ended_segment"] == 400
         and results["websocket_reconnect"]["first"] == "connected"
         and results["websocket_reconnect"]["second"] == "connected"
         and results["websocket_reconnect"]["anonymous_rejected"] is True

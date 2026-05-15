@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
+    "test:phase12": "tsx src/phase12-smoke.test.ts",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
@@ -15,7 +16,8 @@
     "react": "latest",
     "react-dom": "latest",
     "lucide-react": "latest",
-    "ws": "latest"
+    "ws": "latest",
+    "tsx": "latest"
   },
   "devDependencies": {
     "@types/react": "latest",
