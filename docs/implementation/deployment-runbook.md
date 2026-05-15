@@ -2,6 +2,19 @@
 
 Target: Hostinger VPS `194.164.149.3`, Ubuntu 24.04, Docker installed.
 
+## Current Status
+
+Private localhost-bound deployment completed on 2026-05-16.
+
+- Path: `/opt/khanect/infra/meeting-ai`
+- Compose file: `infra/docker/compose.prod.yml`
+- API: `127.0.0.1:8000` only
+- Web: `127.0.0.1:5173` only
+- Public DNS/proxy/firewall: not changed
+- Health: API `ok`
+- Smoke test: workspace, meeting, transcript, context chunk/search, artifact job, JobRun, OutboxEvent passed
+- VPS resources after deploy: ~2.2GiB RAM used, ~5.6GiB available, 37G/96G disk used
+
 ## Safety
 
 Do not run public proxy, DNS, firewall, or destructive cleanup without explicit approval.
