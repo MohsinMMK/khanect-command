@@ -12,19 +12,21 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Validated
 
-(None yet - ship to validate.)
+- ✓ Users can create workspaces and meeting sessions through API scaffold - v1.0 smoke tests.
+- ✓ Users can upload pre-meeting context and make it searchable - v1.0 smoke tests.
+- ✓ Users can submit transcript segments - v1.0 smoke tests.
+- ✓ System can generate Mermaid, chart JSON, and PPTX-outline artifacts - v1.0 smoke tests.
+- ✓ WebSocket connections can reconnect - v1.0 release gate.
+- ✓ Async jobs are retryable, observable, and can dead-letter - v1.0 release gate.
+- ✓ MVP deploys safely to Hostinger VPS within resource budget - v1.0 private deploy.
 
 ### Active
 
-- [ ] Users can create workspaces and meeting sessions.
-- [ ] Users can upload pre-meeting context and make it searchable.
-- [ ] Users can stream or submit transcript segments.
-- [ ] System can process 5-10 second audio chunks on CPU-only VPS.
-- [ ] System can extract actions, decisions, summaries, and research tasks.
-- [ ] System can generate Mermaid, chart JSON, and PPTX artifacts.
-- [ ] WebSocket updates survive reconnect through REST snapshot and event replay.
-- [ ] Async jobs are retryable, idempotent, observable, and dead-lettered.
-- [ ] MVP deploys safely to Hostinger VPS within resource budget.
+- [ ] Product-grade auth and workspace UX.
+- [ ] Real STT integration for 5-10 second CPU audio chunks.
+- [ ] Real Ollama/search provider integration.
+- [ ] Meeting command UX for actions, decisions, summaries, and research tasks.
+- [ ] Public exposure with proxy/domain after explicit approval.
 
 ### Out of Scope
 
@@ -56,13 +58,13 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 | Decision | Rationale | Outcome |
 |---|---|---|
-| Django 5.2 LTS + Python 3.12 | Stable ecosystem and wheel compatibility | Pending |
-| PostgreSQL + pgvector | Single durable relational/vector store | Pending |
-| Celery + Redis | Reliable async queue on VPS | Pending |
-| faster-whisper INT8 CPU | Free local STT within VPS constraints | Pending |
-| Ollama small models only | Avoid paid API default while respecting RAM | Pending |
-| GSD fine granularity + quality profile | User selected detailed, high-quality execution | Pending |
-| Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | Pending |
+| Django 5.2 LTS + Python 3.12 | Stable ecosystem and wheel compatibility | ✓ Good |
+| PostgreSQL + pgvector | Single durable relational/vector store | ✓ Good |
+| Celery + Redis | Reliable async queue on VPS | ✓ Good |
+| faster-whisper INT8 CPU | Free local STT within VPS constraints | Pending v1.1 integration |
+| Ollama small models only | Avoid paid API default while respecting RAM | Pending v1.1 integration |
+| GSD fine granularity + quality profile | User selected detailed, high-quality execution | ✓ Good |
+| Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | ✓ Good |
 
 ---
-*Last updated: 2026-05-16 after GSD initialization.*
+*Last updated: 2026-05-16 after v1.0 milestone completion.*
