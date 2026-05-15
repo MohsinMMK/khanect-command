@@ -3,19 +3,33 @@ from __future__ import annotations
 
 import json
 
+from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
+
+from .models import Meeting
+
+
+@database_sync_to_async
+def user_can_access_meeting(user, meeting_id) -> bool:
+    if not user or not user.is_authenticated:
+        return False
+    return Meeting.objects.filter(id=meeting_id, workspace__owner=user).exists()
 
 
 class MeetingConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.meeting_id = self.scope["url_route"]["kwargs"]["meeting_id"]
+        if not await user_can_access_meeting(self.scope.get("user"), self.meeting_id):
+            await self.close(code=4403)
+            return
         self.group_name = f"meeting_{self.meeting_id}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
         await self.send_json({"type": "connected", "meeting_id": str(self.meeting_id)})
 
     async def disconnect(self, _close_code):
-        await self.channel_layer.group_discard(self.group_name, self.channel_name)
+        if hasattr(self, "group_name"):
+            await self.channel_layer.group_discard(self.group_name, self.channel_name)
 
     async def receive(self, text_data=None, bytes_data=None):
         if text_data:

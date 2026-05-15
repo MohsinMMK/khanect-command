@@ -1,17 +1,25 @@
 """Core API views and viewsets."""
 from __future__ import annotations
 
+from django.contrib.auth import login as django_login
+from django.contrib.auth import logout as django_logout
 from django.db import connection
+from django.middleware.csrf import get_token
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from .models import GeneratedArtifact, JobRun, Meeting, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
 from .serializers import (
+    AuthSessionSerializer,
     GeneratedArtifactSerializer,
     JobRunSerializer,
+    LoginSerializer,
     MeetingSerializer,
     OutboxEventSerializer,
     ProviderHealthSerializer,
@@ -20,6 +28,54 @@ from .serializers import (
     WorkspaceSerializer,
 )
 from .services import create_transcript_segment, ingest_context, request_artifact, retrieve_context
+
+ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
+
+
+def owned_workspaces(request):
+    if not request.user.is_authenticated:
+        return Workspace.objects.none()
+    return Workspace.objects.filter(owner=request.user).order_by("name")
+
+
+def get_owned_workspace_or_404(request, workspace_id):
+    return get_object_or_404(owned_workspaces(request), id=workspace_id)
+
+
+def set_active_workspace(request, workspace: Workspace) -> None:
+    request.session[ACTIVE_WORKSPACE_SESSION_KEY] = str(workspace.id)
+    request.session.modified = True
+
+
+def get_active_workspace(request) -> Workspace | None:
+    if not request.user.is_authenticated:
+        return None
+    header_workspace = request.headers.get("X-Workspace-Id")
+    session_workspace = request.session.get(ACTIVE_WORKSPACE_SESSION_KEY)
+    workspace_id = header_workspace or session_workspace
+    workspace = None
+    if workspace_id:
+        workspace = owned_workspaces(request).filter(id=workspace_id).first()
+    if workspace is None:
+        workspace = owned_workspaces(request).first()
+    if workspace is not None and str(workspace.id) != session_workspace:
+        set_active_workspace(request, workspace)
+    return workspace
+
+
+def serialize_session(request):
+    if not request.user.is_authenticated:
+        return {"authenticated": False, "user": None, "active_workspace": None, "workspaces": []}
+    workspaces = list(owned_workspaces(request))
+    active_workspace = get_active_workspace(request)
+    return AuthSessionSerializer(
+        {
+            "authenticated": True,
+            "user": request.user,
+            "active_workspace": active_workspace,
+            "workspaces": workspaces,
+        }
+    ).data
 
 
 @api_view(["GET"])
@@ -42,34 +98,82 @@ def health(_request):
     )
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@ensure_csrf_cookie
+def csrf(request):
+    return Response({"csrfToken": get_token(request)})
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def session(request):
+    return Response(serialize_session(request))
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@csrf_protect
+def login_view(request):
+    serializer = LoginSerializer(data=request.data, context={"request": request})
+    serializer.is_valid(raise_exception=True)
+    django_login(request, serializer.validated_data["user"])
+    get_active_workspace(request)
+    return Response(serialize_session(request))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def logout_view(request):
+    django_logout(request)
+    return Response({"authenticated": False, "user": None, "active_workspace": None, "workspaces": []})
+
+
 class WorkspaceScopedViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         qs = super().get_queryset()
-        workspace_id = self.request.query_params.get("workspace")
-        if workspace_id and hasattr(qs.model, "workspace_id"):
-            qs = qs.filter(workspace_id=workspace_id)
+        if hasattr(qs.model, "workspace_id"):
+            qs = qs.filter(workspace__owner=self.request.user)
+            workspace_id = self.request.query_params.get("workspace")
+            if workspace_id:
+                workspace = get_owned_workspace_or_404(self.request, workspace_id)
+                qs = qs.filter(workspace=workspace)
         return qs
+
+    def require_active_workspace(self) -> Workspace:
+        workspace = get_active_workspace(self.request)
+        if workspace is None:
+            raise ValidationError({"workspace": "Create or switch to a workspace first."})
+        return workspace
 
 
 class WorkspaceViewSet(viewsets.ModelViewSet):
-    queryset = Workspace.objects.order_by("name")
     serializer_class = WorkspaceSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return owned_workspaces(self.request)
 
     def perform_create(self, serializer):
-        owner = self.request.user if self.request.user.is_authenticated else None
-        if owner is None:
-            from django.contrib.auth import get_user_model
+        workspace = serializer.save(owner=self.request.user)
+        if get_active_workspace(self.request) is None:
+            set_active_workspace(self.request, workspace)
 
-            owner = get_user_model().objects.order_by("id").first()
-        serializer.save(owner=owner)
+    @action(detail=True, methods=["post"])
+    def switch(self, request, pk=None):
+        workspace = self.get_object()
+        set_active_workspace(request, workspace)
+        return Response(serialize_session(request))
 
 
 class MeetingViewSet(WorkspaceScopedViewSet):
     queryset = Meeting.objects.select_related("workspace").order_by("-created_at")
     serializer_class = MeetingSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(workspace=self.require_active_workspace())
 
     @action(detail=True, methods=["post"])
     def end(self, _request, pk=None):
@@ -82,9 +186,9 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     @action(detail=True, methods=["get"])
     def snapshot(self, _request, pk=None):
         meeting = self.get_object()
-        segments = TranscriptSegment.objects.filter(meeting=meeting).order_by("start_ms", "created_at")[:500]
-        artifacts = GeneratedArtifact.objects.filter(meeting=meeting).order_by("-created_at")[:50]
-        events = OutboxEvent.objects.filter(aggregate_type="meeting", aggregate_id=str(meeting.id)).order_by("created_at")[:500]
+        segments = TranscriptSegment.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("start_ms", "created_at")[:500]
+        artifacts = GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:50]
+        events = OutboxEvent.objects.filter(workspace=meeting.workspace, aggregate_type="meeting", aggregate_id=str(meeting.id)).order_by("created_at")[:500]
         return Response(
             {
                 "meeting": self.get_serializer(meeting).data,
@@ -100,7 +204,11 @@ class TranscriptSegmentViewSet(WorkspaceScopedViewSet):
     serializer_class = TranscriptSegmentSerializer
 
     def perform_create(self, serializer):
-        create_transcript_segment(**serializer.validated_data)
+        workspace = self.require_active_workspace()
+        meeting = serializer.validated_data["meeting"]
+        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+        create_transcript_segment(workspace=workspace, **serializer.validated_data)
 
 
 class UploadedContextViewSet(WorkspaceScopedViewSet):
@@ -108,16 +216,16 @@ class UploadedContextViewSet(WorkspaceScopedViewSet):
     serializer_class = UploadedContextSerializer
 
     def perform_create(self, serializer):
-        upload = serializer.save(status="queued")
+        upload = serializer.save(workspace=self.require_active_workspace(), status="queued")
         ingest_context(upload)
 
     @action(detail=False, methods=["get"])
     def search(self, request):
-        workspace_id = request.query_params.get("workspace")
         query = request.query_params.get("q", "")
-        if not workspace_id or not query:
-            return Response({"detail": "workspace and q required"}, status=400)
-        workspace = Workspace.objects.get(id=workspace_id)
+        if not query:
+            return Response({"detail": "q required"}, status=400)
+        workspace_id = request.query_params.get("workspace")
+        workspace = get_owned_workspace_or_404(request, workspace_id) if workspace_id else self.require_active_workspace()
         return Response({"results": retrieve_context(workspace, query)})
 
 
@@ -126,12 +234,16 @@ class GeneratedArtifactViewSet(WorkspaceScopedViewSet):
     serializer_class = GeneratedArtifactSerializer
 
     def perform_create(self, serializer):
-        artifact = serializer.save(status="queued")
+        workspace = self.require_active_workspace()
+        meeting = serializer.validated_data["meeting"]
+        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+        artifact = serializer.save(workspace=workspace, status="queued")
         request_artifact(artifact)
 
 
 class JobRunViewSet(WorkspaceScopedViewSet):
-    queryset = JobRun.objects.order_by("-created_at")
+    queryset = JobRun.objects.select_related("workspace").order_by("-created_at")
     serializer_class = JobRunSerializer
     http_method_names = ["get", "head", "options"]
 
@@ -139,3 +251,4 @@ class JobRunViewSet(WorkspaceScopedViewSet):
 class ProviderHealthViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ProviderHealth.objects.order_by("provider")
     serializer_class = ProviderHealthSerializer
+    permission_classes = [IsAuthenticated]

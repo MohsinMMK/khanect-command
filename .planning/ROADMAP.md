@@ -6,7 +6,7 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 
 ## Phases
 
-- [ ] **Phase 11: Auth and Workspace UX** - Make login/session/workspace flows usable from web app.
+- [x] **Phase 11: Auth and Workspace UX** - Make login/session/workspace flows usable from web app.
 - [ ] **Phase 12: Meeting Dashboard UX** - Build real meeting page with transcript, activity, jobs, and artifacts.
 - [ ] **Phase 13: Real CPU Provider Integrations** - Wire faster-whisper, Ollama, and SearXNG behind reliability layer.
 - [ ] **Phase 14: Meeting Intelligence Workflows** - Extract decisions/actions/summaries and expose command jobs.
@@ -24,11 +24,11 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 2. Workspace create/switch flow works.
 3. API enforces workspace-scoped data access.
 **Plans**: 5 plans.
-- [ ] 11-01: Add auth API/session endpoints and frontend auth state.
-- [ ] 11-02: Build login/logout UI.
-- [ ] 11-03: Build workspace create/switch UI.
-- [ ] 11-04: Enforce authenticated workspace scoping in API.
-- [ ] 11-05: Add auth/workspace tests and release gate checks.
+- [x] 11-01: Add auth API/session endpoints and frontend auth state.
+- [x] 11-02: Build login/logout UI.
+- [x] 11-03: Build workspace create/switch UI.
+- [x] 11-04: Enforce authenticated workspace scoping in API.
+- [x] 11-05: Add auth/workspace tests and release gate checks.
 
 ### Phase 12: Meeting Dashboard UX
 **Goal**: User can run a meeting from browser.  
@@ -107,7 +107,7 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 
 | Phase | Plans Complete | Status | Completed |
 |---|---:|---|---|
-| 11. Auth and Workspace UX | 0/5 | Not started | - |
+| 11. Auth and Workspace UX | 5/5 | Complete | 2026-05-16 |
 | 12. Meeting Dashboard UX | 0/5 | Not started | - |
 | 13. Real CPU Provider Integrations | 0/6 | Not started | - |
 | 14. Meeting Intelligence Workflows | 0/5 | Not started | - |

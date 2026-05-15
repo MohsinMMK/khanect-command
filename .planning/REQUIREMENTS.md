@@ -7,10 +7,10 @@
 
 ### Auth and Workspace UX
 
-- [ ] **AUTHUX-01**: User can sign in, sign out, and see authenticated state in the web app.
-- [ ] **AUTHUX-02**: User can create and switch workspaces from the web app.
-- [ ] **AUTHUX-03**: API writes created objects under the active authenticated workspace.
-- [ ] **AUTHUX-04**: Unauthenticated users cannot access private workspace data.
+- [x] **AUTHUX-01**: User can sign in, sign out, and see authenticated state in the web app.
+- [x] **AUTHUX-02**: User can create and switch workspaces from the web app.
+- [x] **AUTHUX-03**: API writes created objects under the active authenticated workspace.
+- [x] **AUTHUX-04**: Unauthenticated users cannot access private workspace data.
 
 ### Meeting Dashboard
 
@@ -65,7 +65,7 @@
 
 | Requirement Area | Phase | Status |
 |---|---|---|
-| AUTHUX | Phase 11 | Pending |
+| AUTHUX | Phase 11 | Complete |
 | MEETUI | Phase 12 | Pending |
 | PROV | Phase 13 | Pending |
 | INTEL | Phase 14 | Pending |

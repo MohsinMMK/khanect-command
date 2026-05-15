@@ -1,7 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, Database, FileText, RadioTower, ServerCog, Workflow } from 'lucide-react';
-import { getHealth, type Health } from './api';
+import { Activity, Database, FileText, LogOut, RadioTower, ServerCog, UserCircle, Workflow } from 'lucide-react';
+import {
+  createWorkspace,
+  getCsrf,
+  getHealth,
+  getSession,
+  login,
+  logout,
+  switchWorkspace,
+  type AuthSession,
+  type Health,
+} from './api';
 import './styles.css';
 
 const lanes = [
@@ -11,28 +21,173 @@ const lanes = [
   { icon: RadioTower, label: 'Realtime', value: 'WebSocket + snapshot resync' },
 ];
 
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
+
 function App() {
   const [health, setHealth] = useState<Health | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [workspaceName, setWorkspaceName] = useState('');
+  const [workspaceSlug, setWorkspaceSlug] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const authenticated = Boolean(session?.authenticated);
+  const activeWorkspaceId = session?.active_workspace?.id ?? '';
+  const apiState = health?.status ?? (error ? 'degraded' : 'pending');
+  const generatedSlug = useMemo(() => slugify(workspaceName), [workspaceName]);
 
   useEffect(() => {
-    getHealth().then(setHealth).catch((err) => setError(String(err)));
+    Promise.all([getCsrf(), getHealth(), getSession()])
+      .then(([, healthResult, sessionResult]) => {
+        setHealth(healthResult);
+        setSession(sessionResult);
+      })
+      .catch((err) => setError(String(err)));
   }, []);
+
+  async function submitLogin(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await login(username, password));
+      setPassword('');
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitLogout() {
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await logout());
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitWorkspace(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const workspace = await createWorkspace(workspaceName, workspaceSlug || generatedSlug);
+      const nextSession = await switchWorkspace(workspace.id);
+      setSession(nextSession);
+      setWorkspaceName('');
+      setWorkspaceSlug('');
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeWorkspace(workspaceId: string) {
+    if (!workspaceId) return;
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await switchWorkspace(workspaceId));
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="shell">
       <section className="hero">
         <p className="eyebrow">Khanect Command</p>
-        <h1>Meeting AI MVP foundation</h1>
-        <p className="lede">
-          Reliability-first meeting workspace for transcript memory, context retrieval,
-          queued AI jobs, and generated artifacts on a CPU-only VPS.
-        </p>
-        <div className="status-pill" data-state={health?.status ?? 'pending'}>
-          <ServerCog size={18} />
-          API: {health?.status ?? (error ? 'unreachable' : 'checking')}
+        <div className="hero-row">
+          <div>
+            <h1>Meeting AI workspace</h1>
+            <p className="lede">
+              Sign in, choose a workspace, and keep meeting data scoped to your authenticated session.
+            </p>
+          </div>
+          <div className="status-stack">
+            <div className="status-pill" data-state={apiState}>
+              <ServerCog size={18} />
+              API: {health?.status ?? (error ? 'check failed' : 'checking')}
+            </div>
+            {authenticated && session?.user && (
+              <button className="ghost-button" onClick={submitLogout} disabled={busy}>
+                <LogOut size={16} /> Logout {session.user.username}
+              </button>
+            )}
+          </div>
         </div>
       </section>
+
+      {authenticated ? (
+        <section className="workspace-layout">
+          <article className="panel vertical">
+            <UserCircle size={24} />
+            <div>
+              <h2>Signed in</h2>
+              <p>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</p>
+            </div>
+          </article>
+
+          <article className="panel vertical">
+            <h2>Active workspace</h2>
+            <select value={activeWorkspaceId} onChange={(event) => changeWorkspace(event.target.value)} disabled={busy}>
+              <option value="">No workspace selected</option>
+              {session?.workspaces.map((workspace) => (
+                <option value={workspace.id} key={workspace.id}>{workspace.name}</option>
+              ))}
+            </select>
+            <p>New meeting data will be written to this server-validated workspace.</p>
+          </article>
+
+          <form className="panel vertical" onSubmit={submitWorkspace}>
+            <h2>Create workspace</h2>
+            <label>
+              Name
+              <input value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+            </label>
+            <label>
+              Slug
+              <input
+                value={workspaceSlug}
+                placeholder={generatedSlug || 'my-workspace'}
+                onChange={(event) => setWorkspaceSlug(slugify(event.target.value))}
+              />
+            </label>
+            <button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</button>
+          </form>
+        </section>
+      ) : (
+        <form className="auth-card" onSubmit={submitLogin}>
+          <h2>Sign in</h2>
+          <p>Use a Django user account from the private deployment.</p>
+          <label>
+            Username
+            <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+          </label>
+          <label>
+            Password
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
+          </label>
+          <button type="submit" disabled={busy}>Sign in</button>
+        </form>
+      )}
 
       <section className="grid" aria-label="Workflow lanes">
         {lanes.map(({ icon: Icon, label, value }) => (
@@ -49,8 +204,8 @@ function App() {
       <section className="panel">
         <Database size={22} />
         <div>
-          <h2>Current phase</h2>
-          <p>Backend core, reliability models, meeting APIs, RAG skeleton, providers, and artifact jobs are wired for MVP iteration.</p>
+          <h2>Phase 11 boundary</h2>
+          <p>Private APIs now require session auth and use server-side workspace ownership checks.</p>
           {error && <p className="error">{error}</p>}
         </div>
       </section>

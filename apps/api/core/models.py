@@ -58,7 +58,7 @@ class TranscriptSegment(TimestampedModel):
 
     class Meta:
         ordering = ["start_ms", "created_at"]
-        indexes = [models.Index(fields=["workspace", "meeting", "created_at"])]
+        indexes = [models.Index(fields=["workspace", "meeting", "created_at"], name="core_transc_workspa_67cf09_idx")]
 
 
 class UploadedContext(TimestampedModel):
@@ -114,14 +114,19 @@ class GeneratedArtifact(TimestampedModel):
 class IdempotencyKey(TimestampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     key = models.CharField(max_length=160)
+    method = models.CharField(max_length=12, default="")
+    path = models.CharField(max_length=300, default="")
     request_hash = models.CharField(max_length=128)
     response_status = models.PositiveSmallIntegerField(null=True, blank=True)
     response_body = models.JSONField(default=dict, blank=True)
     locked_until = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        unique_together = [("workspace", "key")]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "workspace", "method", "path", "key"], name="uniq_idempotency_scope")
+        ]
 
 
 class OutboxEvent(TimestampedModel):
@@ -136,7 +141,7 @@ class OutboxEvent(TimestampedModel):
     last_error = models.TextField(blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["published_at", "created_at"])]
+        indexes = [models.Index(fields=["published_at", "created_at"], name="core_outbox_publish_25f52d_idx")]
 
 
 class JobRun(TimestampedModel):
