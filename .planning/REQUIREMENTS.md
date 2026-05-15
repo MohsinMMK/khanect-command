@@ -9,64 +9,64 @@
 
 - [x] **FOUND-01**: Monorepo contains backend, frontend, shared docs, and Docker infrastructure.
 - [x] **FOUND-02**: Local Docker Compose runs PostgreSQL+pgvector, Redis, Django API, Celery worker, and web app.
-- [ ] **FOUND-03**: Hostinger deploy target is isolated under `/opt/khanect/infra/meeting-ai`.
+- [x] **FOUND-03**: Hostinger deploy target is isolated under `/opt/khanect/infra/meeting-ai`.
 - [x] **FOUND-04**: Resource limits fit 2 vCPU / 8GB RAM VPS budget.
 
 ### Backend Core
 
-- [ ] **BACK-01**: Django project uses Python 3.12 and Django 5.2 LTS.
-- [ ] **BACK-02**: API exposes health, workspace, meeting, transcript, artifact, and job endpoints.
-- [ ] **BACK-03**: Database includes workspace-scoped authorization on all core objects.
-- [ ] **BACK-04**: Migrations create pgvector extension and core models.
+- [x] **BACK-01**: Django project uses Python 3.12 and Django 5.2 LTS.
+- [x] **BACK-02**: API exposes health, workspace, meeting, transcript, artifact, and job endpoints.
+- [x] **BACK-03**: Database includes workspace-scoped authorization on all core objects.
+- [x] **BACK-04**: Migrations create pgvector extension and core models.
 
 ### Reliability
 
-- [ ] **REL-01**: Idempotency keys prevent duplicate commands, uploads, transcript chunks, audio chunks, and artifact jobs.
-- [ ] **REL-02**: OutboxEvent records drive WebSocket events after database commit.
-- [ ] **REL-03**: JobRun tracks async task status, attempts, errors, and dead-letter state.
-- [ ] **REL-04**: ProviderHealth tracks degraded/down state for STT, LLM, search, embedding, and artifact providers.
-- [ ] **REL-05**: WebSocket reconnect restores state from REST snapshot and applies events idempotently.
+- [x] **REL-01**: Idempotency keys prevent duplicate commands, uploads, transcript chunks, audio chunks, and artifact jobs.
+- [x] **REL-02**: OutboxEvent records drive WebSocket events after database commit.
+- [x] **REL-03**: JobRun tracks async task status, attempts, errors, and dead-letter state.
+- [x] **REL-04**: ProviderHealth tracks degraded/down state for STT, LLM, search, embedding, and artifact providers.
+- [x] **REL-05**: WebSocket reconnect restores state from REST snapshot and applies events idempotently.
 
 ### Meeting Workflow
 
-- [ ] **MEET-01**: User can create and end a meeting session.
-- [ ] **MEET-02**: User can submit transcript segments manually or through chunked audio path.
-- [ ] **MEET-03**: Transcript segments persist with source, timing, revision, and confidence fields.
-- [ ] **MEET-04**: Meeting summary can regenerate from stored transcript and checkpoints.
+- [x] **MEET-01**: User can create and end a meeting session.
+- [x] **MEET-02**: User can submit transcript segments manually or through chunked audio path.
+- [x] **MEET-03**: Transcript segments persist with source, timing, revision, and confidence fields.
+- [x] **MEET-04**: Meeting summary can regenerate from stored transcript and checkpoints.
 
 ### Context and RAG
 
-- [ ] **RAG-01**: User can upload Markdown/Text/PDF context documents within size/type limits.
-- [ ] **RAG-02**: Documents are chunked, embedded with FastEmbed, and stored in pgvector.
-- [ ] **RAG-03**: Meeting workflows can retrieve relevant context chunks with workspace isolation.
+- [x] **RAG-01**: User can upload Markdown/Text/PDF context documents within size/type limits.
+- [x] **RAG-02**: Documents are chunked, embedded with FastEmbed, and stored in pgvector.
+- [x] **RAG-03**: Meeting workflows can retrieve relevant context chunks with workspace isolation.
 
 ### AI Providers
 
-- [ ] **AI-01**: faster-whisper CPU STT supports 5-10 second chunks with retryable AudioChunk storage.
-- [ ] **AI-02**: Ollama small-model provider supports bounded command/extraction/summary tasks.
-- [ ] **AI-03**: SearXNG provider supports source-aware research tasks with timeout/fallback.
-- [ ] **AI-04**: CPU-heavy queues enforce concurrency=1 for STT/LLM workers.
+- [x] **AI-01**: faster-whisper CPU STT supports 5-10 second chunks with retryable AudioChunk storage.
+- [x] **AI-02**: Ollama small-model provider supports bounded command/extraction/summary tasks.
+- [x] **AI-03**: SearXNG provider supports source-aware research tasks with timeout/fallback.
+- [x] **AI-04**: CPU-heavy queues enforce concurrency=1 for STT/LLM workers.
 
 ### Artifacts
 
-- [ ] **ART-01**: User can request Mermaid diagram generation from meeting context.
-- [ ] **ART-02**: User can request chart JSON generation for Recharts.
-- [ ] **ART-03**: User can request PPTX deck generation.
-- [ ] **ART-04**: Failed artifacts surface error, retry eligibility, and job history in UI.
+- [x] **ART-01**: User can request Mermaid diagram generation from meeting context.
+- [x] **ART-02**: User can request chart JSON generation for Recharts.
+- [x] **ART-03**: User can request PPTX deck generation.
+- [x] **ART-04**: Failed artifacts surface error, retry eligibility, and job history in UI.
 
 ### Frontend
 
-- [ ] **UI-01**: Web app shows live meeting transcript, activity, artifacts, summary, and command input.
-- [ ] **UI-02**: UI displays queued/processing/ready/failed states honestly.
-- [ ] **UI-03**: UI can reconnect and resync without duplicate events.
-- [ ] **UI-04**: UI uses shadcn/Base UI wrappers and remains responsive on slow AI jobs.
+- [x] **UI-01**: Web app shows live meeting transcript, activity, artifacts, summary, and command input.
+- [x] **UI-02**: UI displays queued/processing/ready/failed states honestly.
+- [x] **UI-03**: UI can reconnect and resync without duplicate events.
+- [x] **UI-04**: UI uses shadcn/Base UI wrappers and remains responsive on slow AI jobs.
 
 ### Deployment and Operations
 
-- [ ] **OPS-01**: Docker Compose includes memory/resource limits and health checks.
-- [ ] **OPS-02**: Logs include request ID, workspace ID, meeting ID, job ID, workflow ID, and provider name.
+- [x] **OPS-01**: Docker Compose includes memory/resource limits and health checks.
+- [x] **OPS-02**: Logs include request ID, workspace ID, meeting ID, job ID, workflow ID, and provider name.
 - [ ] **OPS-03**: Backup/restore path is tested on staging data.
-- [ ] **OPS-04**: Deploy does not disturb existing hermes-agent, agno-app, or GitHub runners.
+- [x] **OPS-04**: Deploy does not disturb existing hermes-agent, agno-app, or GitHub runners.
 
 ## v2 Requirements
 

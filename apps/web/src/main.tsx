@@ -1,29 +1,41 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, Database, RadioTower, ServerCog } from 'lucide-react';
+import { Activity, Database, FileText, RadioTower, ServerCog, Workflow } from 'lucide-react';
+import { getHealth, type Health } from './api';
 import './styles.css';
 
-const statusCards = [
-  { icon: ServerCog, label: 'Django API', value: 'Skeleton ready' },
-  { icon: Database, label: 'Postgres + pgvector', value: 'Compose service' },
-  { icon: Activity, label: 'Celery + Redis', value: 'Worker scaffold' },
-  { icon: RadioTower, label: 'Realtime', value: 'Channels planned' },
+const lanes = [
+  { icon: FileText, label: 'Transcript', value: '5-10s chunks, durable segments' },
+  { icon: Workflow, label: 'Reliability', value: 'Outbox, JobRun, idempotency' },
+  { icon: Activity, label: 'Artifacts', value: 'Mermaid, charts, PPTX jobs' },
+  { icon: RadioTower, label: 'Realtime', value: 'WebSocket + snapshot resync' },
 ];
 
 function App() {
+  const [health, setHealth] = useState<Health | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    getHealth().then(setHealth).catch((err) => setError(String(err)));
+  }, []);
+
   return (
     <main className="shell">
       <section className="hero">
         <p className="eyebrow">Khanect Command</p>
         <h1>Meeting AI MVP foundation</h1>
         <p className="lede">
-          Local stack scaffold for CPU-aware meeting transcription, workflow automation,
-          durable artifacts, and reliability-first async jobs.
+          Reliability-first meeting workspace for transcript memory, context retrieval,
+          queued AI jobs, and generated artifacts on a CPU-only VPS.
         </p>
+        <div className="status-pill" data-state={health?.status ?? 'pending'}>
+          <ServerCog size={18} />
+          API: {health?.status ?? (error ? 'unreachable' : 'checking')}
+        </div>
       </section>
 
-      <section className="grid" aria-label="Stack status">
-        {statusCards.map(({ icon: Icon, label, value }) => (
+      <section className="grid" aria-label="Workflow lanes">
+        {lanes.map(({ icon: Icon, label, value }) => (
           <article className="card" key={label}>
             <Icon size={24} />
             <div>
@@ -32,6 +44,15 @@ function App() {
             </div>
           </article>
         ))}
+      </section>
+
+      <section className="panel">
+        <Database size={22} />
+        <div>
+          <h2>Current phase</h2>
+          <p>Backend core, reliability models, meeting APIs, RAG skeleton, providers, and artifact jobs are wired for MVP iteration.</p>
+          {error && <p className="error">{error}</p>}
+        </div>
       </section>
     </main>
   );

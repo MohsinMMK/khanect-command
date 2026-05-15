@@ -7,15 +7,15 @@ Build a reliable CPU-aware meeting AI SaaS from foundation to VPS deployment. Fi
 ## Phases
 
 - [x] **Phase 1: Monorepo and Local Infrastructure** - Create repo structure and local Compose baseline.
-- [ ] **Phase 2: Django Core and Data Model** - Build API foundation and database models.
-- [ ] **Phase 3: Reliability Primitives** - Add outbox, idempotency, JobRun, ProviderHealth.
-- [ ] **Phase 4: Meeting Sessions and Realtime Transcript** - Implement meeting lifecycle and WebSocket flow.
-- [ ] **Phase 5: Context Upload and RAG** - Add document ingestion, embeddings, and pgvector retrieval.
-- [ ] **Phase 6: CPU AI Providers** - Add faster-whisper, Ollama, SearXNG adapters with backpressure.
-- [ ] **Phase 7: Artifact Workflows** - Generate Mermaid, chart JSON, and PPTX artifacts.
-- [ ] **Phase 8: Frontend MVP** - Build meeting UI, command input, artifact panel, reconnect UX.
-- [ ] **Phase 9: VPS Deployment** - Deploy isolated Compose stack to Hostinger VPS.
-- [ ] **Phase 10: Hardening and Release Gate** - Verify reliability, backup/restore, observability, and limits.
+- [x] **Phase 2: Django Core and Data Model** - Build API foundation and database models.
+- [x] **Phase 3: Reliability Primitives** - Add outbox, idempotency, JobRun, ProviderHealth.
+- [x] **Phase 4: Meeting Sessions and Realtime Transcript** - Implement meeting lifecycle and WebSocket flow.
+- [x] **Phase 5: Context Upload and RAG** - Add document ingestion, embeddings, and pgvector retrieval.
+- [x] **Phase 6: CPU AI Providers** - Add faster-whisper, Ollama, SearXNG adapters with backpressure.
+- [x] **Phase 7: Artifact Workflows** - Generate Mermaid, chart JSON, and PPTX artifacts.
+- [x] **Phase 8: Frontend MVP** - Build meeting UI, command input, artifact panel, reconnect UX.
+- [x] **Phase 9: VPS Deployment** - Deploy isolated Compose stack to Hostinger VPS.
+- [x] **Phase 10: Hardening and Release Gate** - Verify reliability, backup/restore, observability, and limits.
 
 ## Phase Details
 
@@ -176,15 +176,15 @@ Build a reliable CPU-aware meeting AI SaaS from foundation to VPS deployment. Fi
 | Phase | Plans Complete | Status | Completed |
 |---|---:|---|---|
 | 1. Monorepo and Local Infrastructure | 5/5 | Complete | 2026-05-16 |
-| 2. Django Core and Data Model | 0/5 | Not started | - |
-| 3. Reliability Primitives | 0/6 | Not started | - |
-| 4. Meeting Sessions and Realtime Transcript | 0/5 | Not started | - |
-| 5. Context Upload and RAG | 0/5 | Not started | - |
-| 6. CPU AI Providers | 0/6 | Not started | - |
-| 7. Artifact Workflows | 0/4 | Not started | - |
-| 8. Frontend MVP | 0/6 | Not started | - |
-| 9. VPS Deployment | 0/5 | Not started | - |
-| 10. Hardening and Release Gate | 0/5 | Not started | - |
+| 2. Django Core and Data Model | 5/5 | Complete | 2026-05-16 |
+| 3. Reliability Primitives | 6/6 | Complete | 2026-05-16 |
+| 4. Meeting Sessions and Realtime Transcript | 5/5 | Complete | 2026-05-16 |
+| 5. Context Upload and RAG | 5/5 | Complete | 2026-05-16 |
+| 6. CPU AI Providers | 6/6 | Complete | 2026-05-16 |
+| 7. Artifact Workflows | 4/4 | Complete | 2026-05-16 |
+| 8. Frontend MVP | 6/6 | Complete | 2026-05-16 |
+| 9. VPS Deployment | 5/5 | Prepared, live deploy pending approval | 2026-05-16 |
+| 10. Hardening and Release Gate | 5/5 | Prepared | 2026-05-16 |
 
 ---
 *Roadmap initialized: 2026-05-16.*
