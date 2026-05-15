@@ -5,16 +5,17 @@
 See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 **Core value:** Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.  
-**Current focus:** v1.1 planning
+**Current focus:** Phase 11: Auth and Workspace UX
 
 ## Current Position
 
-Milestone: v1.0 MVP Foundation complete  
-Next Milestone: v1.1 Product Hardening  
-Status: Ready to plan next milestone  
-Last activity: 2026-05-16 - Archived v1.0 milestone after passing release gate locally and on VPS.
+Milestone: v1.1 Product Hardening  
+Phase: 11 of 16 (Auth and Workspace UX)  
+Plan: 0 of 5 in current phase  
+Status: Ready to plan  
+Last activity: 2026-05-16 - Started v1.1 milestone and created requirements/roadmap.
 
-Progress: [██████████] 100% for v1.0
+Progress: [░░░░░░░░░░] 0% for v1.1
 
 ## GSD Configuration
 
@@ -29,29 +30,23 @@ Progress: [██████████] 100% for v1.0
 
 ## v1.0 Summary
 
-Delivered private-deployed MVP foundation with local/prod Compose, Django/React scaffold, core models/APIs, reliability primitives, artifact jobs, release-gate smoke script, and Hostinger VPS private deployment.
+v1.0 MVP Foundation complete and archived. Tag: `v1.0`.
 
-Archived:
+## v1.1 Scope
 
-- `.planning/milestones/v1.0/v1.0-ROADMAP.md`
-- `.planning/milestones/v1.0/v1.0-REQUIREMENTS.md`
-- `.planning/milestones/v1.0/v1.0-MILESTONE-AUDIT.md`
-
-Tag: `v1.0`
+- Product-grade auth and workspace UX.
+- Real meeting dashboard UX.
+- Real CPU-safe STT/Ollama/SearXNG provider integrations.
+- Meeting intelligence workflows for decisions/actions/summaries.
+- Observability and recurring backups.
+- Public exposure readiness docs only, no public DNS/proxy changes without approval.
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 52
+- v1.1 plans completed: 0
 - Average duration: N/A
 - Total execution time: N/A
-
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|---|---:|---:|---:|
-| Phase 1 | 5 | N/A | N/A |
-| Phases 2-10 | 47 | N/A | N/A |
 
 ## Accumulated Context
 
@@ -63,16 +58,11 @@ Tag: `v1.0`
 - Build reliability primitives before AI features.
 - Private VPS deploy complete at `/opt/khanect/infra/meeting-ai`; API/web bound to `127.0.0.1`; public DNS/proxy/firewall untouched.
 - Release gate passed locally and on VPS via `scripts/release-gate-smoke.py`.
+- v1.1 should improve product usability before public exposure.
 
 ### Pending Todos
 
-Recommended v1.1 scope:
-
-- Product-grade auth and workspace UX.
-- Real meeting dashboard UX.
-- Real STT/Ollama/SearXNG provider integrations.
-- Observability and recurring backup job.
-- Public proxy/domain planning only after approval.
+- Plan and execute Phase 11: Auth and Workspace UX.
 
 ### Blockers/Concerns
 
@@ -83,5 +73,5 @@ Recommended v1.1 scope:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: v1.0 complete/archive done; next according to GSD is discuss/new milestone for v1.1.  
+Stopped at: v1.1 milestone planned; next according to GSD is plan Phase 11.  
 Resume file: None

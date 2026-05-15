@@ -8,6 +8,15 @@ A production-minded real-time AI meeting assistant and workflow automation SaaS.
 
 Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
+## Current Milestone: v1.1 Product Hardening
+
+**Goal:** Turn v1.0 private scaffold into a usable product slice with auth UX, meeting workspace UI, real CPU-safe providers, observability/backups, and public exposure readiness.
+
+**Target features:**
+- Product-grade login/workspace/meeting UI.
+- Real STT/Ollama/SearXNG provider integrations behind existing reliability primitives.
+- Operator-ready observability, recurring backups, and public exposure plan.
+
 ## Requirements
 
 ### Validated
@@ -67,4 +76,22 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 | Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | ✓ Good |
 
 ---
-*Last updated: 2026-05-16 after v1.0 milestone completion.*
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition**:
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone**:
+1. Full review of all sections
+2. Core Value check - still the right priority?
+3. Audit Out of Scope - reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-05-16 after v1.1 milestone start.*
