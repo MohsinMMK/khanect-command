@@ -1,0 +1,32 @@
+[project]
+name = "khanect-meeting-ai-api"
+version = "0.1.0"
+description = "Django API for Khanect Command Meeting AI"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "Django>=5.2,<5.3",
+  "djangorestframework>=3.16,<3.17",
+  "channels[daphne]>=4.2,<4.3",
+  "celery[redis]>=5.5,<5.6",
+  "psycopg[binary,pool]>=3.2,<3.3",
+  "pgvector>=0.4,<0.5",
+  "django-environ>=0.12,<0.13",
+  "whitenoise>=6.9,<7.0",
+  "structlog>=25.0,<26.0",
+  "uvicorn[standard]>=0.35,<0.36"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.4,<9.0",
+  "pytest-django>=4.11,<5.0",
+  "ruff>=0.12,<0.13"
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]

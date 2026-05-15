@@ -6,7 +6,7 @@ Build a reliable CPU-aware meeting AI SaaS from foundation to VPS deployment. Fi
 
 ## Phases
 
-- [ ] **Phase 1: Monorepo and Local Infrastructure** - Create repo structure and local Compose baseline.
+- [x] **Phase 1: Monorepo and Local Infrastructure** - Create repo structure and local Compose baseline.
 - [ ] **Phase 2: Django Core and Data Model** - Build API foundation and database models.
 - [ ] **Phase 3: Reliability Primitives** - Add outbox, idempotency, JobRun, ProviderHealth.
 - [ ] **Phase 4: Meeting Sessions and Realtime Transcript** - Implement meeting lifecycle and WebSocket flow.
@@ -28,11 +28,11 @@ Build a reliable CPU-aware meeting AI SaaS from foundation to VPS deployment. Fi
 2. Docker Compose starts Postgres+pgvector, Redis, API, worker, and web skeleton.
 3. Resource limits are documented and encoded.
 **Plans**: 5 plans.
-- [ ] 01-01: Create monorepo folder structure.
-- [ ] 01-02: Add backend Python dependency baseline.
-- [ ] 01-03: Add frontend Vite/React baseline.
-- [ ] 01-04: Add local Docker Compose with resource limits.
-- [ ] 01-05: Add health checks and README runbook.
+- [x] 01-01: Create monorepo folder structure.
+- [x] 01-02: Add backend Python dependency baseline.
+- [x] 01-03: Add frontend Vite/React baseline.
+- [x] 01-04: Add local Docker Compose with resource limits.
+- [x] 01-05: Add health checks and README runbook.
 
 ### Phase 2: Django Core and Data Model
 **Goal**: Backend has core models and API skeleton.  
@@ -175,7 +175,7 @@ Build a reliable CPU-aware meeting AI SaaS from foundation to VPS deployment. Fi
 
 | Phase | Plans Complete | Status | Completed |
 |---|---:|---|---|
-| 1. Monorepo and Local Infrastructure | 0/5 | Not started | - |
+| 1. Monorepo and Local Infrastructure | 5/5 | Complete | 2026-05-16 |
 | 2. Django Core and Data Model | 0/5 | Not started | - |
 | 3. Reliability Primitives | 0/6 | Not started | - |
 | 4. Meeting Sessions and Realtime Transcript | 0/5 | Not started | - |

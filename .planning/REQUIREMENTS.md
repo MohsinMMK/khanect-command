@@ -7,10 +7,10 @@
 
 ### Foundation
 
-- [ ] **FOUND-01**: Monorepo contains backend, frontend, shared docs, and Docker infrastructure.
-- [ ] **FOUND-02**: Local Docker Compose runs PostgreSQL+pgvector, Redis, Django API, Celery worker, and web app.
+- [x] **FOUND-01**: Monorepo contains backend, frontend, shared docs, and Docker infrastructure.
+- [x] **FOUND-02**: Local Docker Compose runs PostgreSQL+pgvector, Redis, Django API, Celery worker, and web app.
 - [ ] **FOUND-03**: Hostinger deploy target is isolated under `/opt/khanect/infra/meeting-ai`.
-- [ ] **FOUND-04**: Resource limits fit 2 vCPU / 8GB RAM VPS budget.
+- [x] **FOUND-04**: Resource limits fit 2 vCPU / 8GB RAM VPS budget.
 
 ### Backend Core
 
@@ -88,7 +88,7 @@
 
 | Requirement Area | Phase | Status |
 |---|---|---|
-| FOUND | Phase 1 | Pending |
+| FOUND | Phase 1 | Partial: local foundation complete; VPS deploy target pending Phase 9 |
 | BACK | Phase 2 | Pending |
 | REL | Phase 3 | Pending |
 | MEET | Phase 4 | Pending |
