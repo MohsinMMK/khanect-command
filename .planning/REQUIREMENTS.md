@@ -65,7 +65,7 @@
 
 - [x] **OPS-01**: Docker Compose includes memory/resource limits and health checks.
 - [x] **OPS-02**: Logs include request ID, workspace ID, meeting ID, job ID, workflow ID, and provider name.
-- [ ] **OPS-03**: Backup/restore path is tested on staging data. *(Pending explicit restore-drill approval.)*
+- [x] **OPS-03**: Backup/restore path is tested on staging data.
 - [x] **OPS-04**: Deploy does not disturb existing hermes-agent, agno-app, or GitHub runners.
 
 ## v2 Requirements

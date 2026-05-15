@@ -11,8 +11,8 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 Phase: 10 of 10 (Hardening and Release Gate)  
 Plan: 5 of 5 in current phase  
-Status: Private VPS deploy complete; backup drill, WebSocket reconnect, idempotency, and failure-mode checks remain  
-Last activity: 2026-05-16 - Validated local stack, smoke-tested workflow, deployed private localhost-bound stack to VPS, and smoke-tested VPS workflow.
+Status: v1.0 release gate passed; ready to complete milestone and plan v1.1  
+Last activity: 2026-05-16 - Closed release gate with local and VPS tests for WebSocket reconnect, idempotency mismatch, failed-job dead-letter, and backup/restore.
 
 Progress: [██████████] 100%
 
@@ -54,6 +54,7 @@ Progress: [██████████] 100%
 - Phases 9-10 prepared: production Compose, deployment runbook, release gate checklist.
 - Private VPS deploy complete at `/opt/khanect/infra/meeting-ai`; API/web bound to `127.0.0.1`; public DNS/proxy/firewall untouched.
 - Local and VPS smoke tests passed: health, migrations, transcript, context retrieval, artifact JobRun, OutboxEvent.
+- Release gate passed locally and on VPS via `scripts/release-gate-smoke.py`.
 
 ### Pending Todos
 
@@ -63,11 +64,11 @@ None yet.
 
 - CPU-heavy STT/LLM tasks must stay serialized.
 - Public proxy/domain exposure needs explicit approval because previous proxy stack was removed.
-- Backup/restore drill still requires explicit approval before destructive restore testing.
+- Public proxy/domain exposure still requires explicit approval.
 - Auth is scaffolded with Django auth; product auth UX still needs refinement.
 
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Private VPS deploy complete; next gate is backup/restore drill plus WebSocket/idempotency/failure-mode tests.  
+Stopped at: v1.0 release gate passed; next according to GSD is complete/archive milestone, then plan v1.1.  
 Resume file: None

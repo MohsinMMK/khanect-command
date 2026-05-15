@@ -9,11 +9,11 @@
 - [x] Redis health passes.
 - [x] Celery worker starts with concurrency=1.
 - [x] Web app loads and can reach `/api/health/`.
-- [ ] WebSocket reconnect path verified.
-- [ ] Idempotency duplicate/mismatch behavior verified.
+- [x] WebSocket reconnect path verified.
+- [x] Idempotency duplicate/mismatch behavior verified.
 - [x] Outbox events can be replayed.
-- [ ] Failed jobs show `failed` or `dead_letter` state.
-- [ ] Backup/restore drill complete.
+- [x] Failed jobs show `failed` or `dead_letter` state.
+- [x] Backup/restore drill complete.
 - [x] VPS RAM stays below budget during smoke test.
 - [x] Disk usage remains below 70GB used.
 
@@ -25,6 +25,7 @@
 - Services: api/db/redis healthy; web/worker running
 - Workflow: workspace, meeting, transcript segment, context upload/chunk/search, artifact request passed
 - Artifact worker: job succeeded, attempts=1, artifact status=`ready`
+- Release-gate smoke script passed locally and on VPS: WebSocket reconnect, idempotency mismatch=409, failed artifact job `dead_letter`, pg_dump/restore into temporary DB
 - Resources: 2.2GiB/7.8GiB RAM used, 37G/96G disk used
 
 ## Public Exposure Gate
