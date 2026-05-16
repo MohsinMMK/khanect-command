@@ -10,10 +10,11 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status, viewsets
-from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 
 from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
 from .serializers import (
@@ -51,6 +52,12 @@ from .services import (
 from .status import build_status, check_database
 
 ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
+
+
+class AuthBurstRateThrottle(AnonRateThrottle):
+    """Throttle public auth attempts separately from normal anonymous browsing."""
+
+    scope = "auth"
 
 
 def owned_workspaces(request):
@@ -137,6 +144,7 @@ def session(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([AuthBurstRateThrottle])
 @csrf_protect
 def login_view(request):
     serializer = LoginSerializer(data=request.data, context={"request": request})

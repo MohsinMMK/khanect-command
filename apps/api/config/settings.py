@@ -184,9 +184,22 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = Path(os.getenv("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+DRF_ANON_THROTTLE_RATE = os.getenv("DRF_ANON_THROTTLE_RATE", "120/min")
+DRF_USER_THROTTLE_RATE = os.getenv("DRF_USER_THROTTLE_RATE", "600/min")
+PUBLIC_AUTH_THROTTLE_RATE = os.getenv("PUBLIC_AUTH_THROTTLE_RATE", "10/min")
+
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": DRF_ANON_THROTTLE_RATE,
+        "user": DRF_USER_THROTTLE_RATE,
+        "auth": PUBLIC_AUTH_THROTTLE_RATE,
+    },
 }
 
 SESSION_COOKIE_HTTPONLY = True
