@@ -6,6 +6,16 @@
 
 Use this page with `docs/operations/beta-release-gate.md` before beta users or any public exposure approval packet. `/api/status/` now includes `readiness` signals; release gate prints them for decision evidence.
 
+## Provider readiness docs
+
+Read these provider docs before beta demo or mode change:
+
+- `docs/operations/provider-runtime-mode.md` - default honest-degraded mode, approval gate, and rollback.
+- `docs/operations/provider-benchmark.md` - CPU-only benchmark commands and evidence requirements.
+- `docs/operations/provider-failure-recovery.md` - `ProviderHealth`, `JobRun`, and `/api/status/` failure/recovery checks.
+- `docs/operations/provider-operating-limits.md` - concrete `faster-whisper`, Ollama, SearXNG, queue, and resource limits.
+- `docs/operations/demo-readiness.md` - provider mode, go/no-go table, degraded messaging, and approval-gated public exposure reminder.
+
 ## Go/no-go table
 
 | Area | Required status for go | Evidence to save | No-go signals |
