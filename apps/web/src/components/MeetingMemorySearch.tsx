@@ -1,0 +1,127 @@
+import { useMemo, useState } from 'react';
+import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, TranscriptSegment } from '../api';
+
+export type MeetingMemorySearchProps = {
+  segments: TranscriptSegment[];
+  decisions: MeetingDecision[];
+  actionItems: ActionItem[];
+  summary: MeetingSummary | null;
+  artifacts: GeneratedArtifact[];
+  commands?: MeetingCommand[];
+};
+
+type SearchResult = {
+  id: string;
+  type: string;
+  title: string;
+  snippet: string;
+  status?: string;
+  haystack: string;
+};
+
+function stringifyContent(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(stringifyContent).filter(Boolean).join(' ');
+  if (typeof value === 'object') return Object.values(value as Record<string, unknown>).map(stringifyContent).filter(Boolean).join(' ');
+  return '';
+}
+
+function compactText(parts: Array<string | null | undefined>): string {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(' · ');
+}
+
+function buildSnippet(text: string, query: string): string {
+  const normalizedText = text.trim().replace(/\s+/g, ' ');
+  if (!normalizedText) return 'No details captured.';
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return normalizedText.slice(0, 180);
+
+  const index = normalizedText.toLowerCase().indexOf(normalizedQuery);
+  if (index === -1) return normalizedText.slice(0, 180);
+  const start = Math.max(0, index - 55);
+  const end = Math.min(normalizedText.length, index + normalizedQuery.length + 95);
+  return `${start > 0 ? '…' : ''}${normalizedText.slice(start, end)}${end < normalizedText.length ? '…' : ''}`;
+}
+
+function resultMatches(result: SearchResult, query: string): boolean {
+  return result.haystack.toLowerCase().includes(query.toLowerCase());
+}
+
+export function MeetingMemorySearch({ segments, decisions, actionItems, summary, artifacts, commands = [] }: MeetingMemorySearchProps) {
+  const [query, setQuery] = useState('');
+  const results = useMemo<SearchResult[]>(() => {
+    const items: SearchResult[] = [];
+
+    for (const segment of segments) {
+      const title = compactText([segment.speaker || 'Unknown speaker', new Date(segment.created_at).toLocaleString()]);
+      const haystack = compactText([title, segment.text, segment.source]);
+      items.push({ id: `segment-${segment.id}`, type: 'Transcript', title, snippet: segment.text, haystack });
+    }
+
+    for (const decision of decisions) {
+      const haystack = compactText([decision.title, decision.description, decision.status, decision.decided_by, decision.source, stringifyContent(decision.metadata)]);
+      items.push({ id: `decision-${decision.id}`, type: 'Decision', title: decision.title || 'Decision', snippet: compactText([decision.description, decision.decided_by && `By ${decision.decided_by}`]), status: decision.status, haystack });
+    }
+
+    for (const actionItem of actionItems) {
+      const haystack = compactText([actionItem.title, actionItem.description, actionItem.status, actionItem.owner_label, actionItem.source, stringifyContent(actionItem.metadata)]);
+      items.push({ id: `action-${actionItem.id}`, type: 'Action', title: actionItem.title || 'Action item', snippet: compactText([actionItem.description, actionItem.owner_label && `Owner ${actionItem.owner_label}`, actionItem.due_at && `Due ${new Date(actionItem.due_at).toLocaleString()}`]), status: actionItem.status, haystack });
+    }
+
+    if (summary) {
+      const summaryText = compactText([summary.summary_text, ...summary.key_points, ...summary.open_questions, summary.status, summary.model_name]);
+      items.push({ id: `summary-${summary.id}`, type: 'Summary', title: `Summary revision ${summary.revision}`, snippet: summaryText, status: summary.status, haystack: summaryText });
+    }
+
+    for (const artifact of artifacts) {
+      const contentText = stringifyContent(artifact.content_json);
+      const haystack = compactText([artifact.title, artifact.kind, artifact.status, contentText, artifact.error_message, artifact.file_path]);
+      items.push({ id: `artifact-${artifact.id}`, type: 'Artifact', title: artifact.title || artifact.kind, snippet: compactText([artifact.kind, contentText, artifact.error_message]), status: artifact.status, haystack });
+    }
+
+    for (const command of commands) {
+      const resultText = compactText([command.result_text, stringifyContent(command.result), command.error_message]);
+      const haystack = compactText([command.command_text, command.command_type, command.status, resultText]);
+      items.push({ id: `command-${command.id}`, type: 'Command', title: command.command_text || command.command_type, snippet: resultText || command.status, status: command.status, haystack });
+    }
+
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) return [];
+    return items.filter((item) => resultMatches(item, trimmedQuery));
+  }, [actionItems, artifacts, commands, decisions, query, segments, summary]);
+
+  const trimmedQuery = query.trim();
+
+  return (
+    <section className="dashboard-card memory-search" aria-labelledby="memory-search-title">
+      <div className="memory-search-header">
+        <div>
+          <p className="eyebrow">Current snapshot only</p>
+          <h2 id="memory-search-title">Meeting memory search</h2>
+          <p className="muted">Frontend-only search across loaded transcript, decisions, actions, summary, artifacts, and commands.</p>
+        </div>
+        <span className="badge">{results.length} matches</span>
+      </div>
+      <label>
+        Search current meeting snapshot
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search decisions, actions, transcript, artifacts..." />
+      </label>
+      <div className="memory-results" aria-live="polite">
+        {!trimmedQuery && <p className="muted">Enter search text to scan current loaded snapshot. Older server data may appear after resync.</p>}
+        {trimmedQuery && results.length === 0 && <p className="muted">No current snapshot matches. Try another term or resync meeting data.</p>}
+        {results.map((result) => (
+          <article className="memory-result-row" key={result.id}>
+            <div className="memory-result-meta">
+              <span className="badge">{result.type}</span>
+              {result.status && <span className="badge" data-status={result.status}>{result.status}</span>}
+            </div>
+            <strong>{result.title}</strong>
+            <p>{buildSnippet(result.snippet || result.haystack, trimmedQuery)}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}

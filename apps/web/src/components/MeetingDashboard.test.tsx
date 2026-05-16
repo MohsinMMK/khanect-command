@@ -133,11 +133,13 @@ afterEach(() => {
 });
 
 describe('MeetingDashboard', () => {
-  it('loads snapshot, renders meeting, and connects socket', async () => {
+  it('loads snapshot, renders meeting memory search, and connects socket', async () => {
     const onMeetingUpdated = vi.fn();
     render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={onMeetingUpdated} />);
 
     expect(await screen.findByText('Beta Readiness')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Meeting memory search' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Search current meeting snapshot')).toBeInTheDocument();
     expect(onMeetingUpdated).toHaveBeenCalledWith(expect.objectContaining({ id: 'meeting-1' }));
     expect(mockedConnectMeetingSocket).toHaveBeenCalledWith(expect.objectContaining({ meetingId: 'meeting-1' }));
   });

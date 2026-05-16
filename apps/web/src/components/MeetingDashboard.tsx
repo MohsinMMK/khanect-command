@@ -16,6 +16,7 @@ import { ActivityFeed } from './ActivityFeed';
 import { ArtifactPanel } from './ArtifactPanel';
 import { CommandPanel } from './CommandPanel';
 import { JobStatusPanel } from './JobStatusPanel';
+import { MeetingMemorySearch } from './MeetingMemorySearch';
 import { TranscriptPanel } from './TranscriptPanel';
 
 type Props = {
@@ -151,6 +152,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
       {error && <p className="error">{error}</p>}
       <div className="dashboard-grid">
         <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />
+        <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} />
         <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />
         <ActivityFeed events={state.events} />
         <JobStatusPanel jobs={state.jobs} />
