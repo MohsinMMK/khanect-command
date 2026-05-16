@@ -124,12 +124,84 @@ def overall_status(dependencies: dict[str, dict], providers: list[dict], jobs: d
     return "ok"
 
 
+def _dependency_readiness(component: dict[str, Any]) -> str:
+    status = component.get("status")
+    if status == "ok":
+        return "ok"
+    if status in {"down", "degraded"}:
+        return "degraded"
+    return "unknown"
+
+
+def _provider_readiness(providers: list[dict[str, Any]]) -> dict[str, Any]:
+    unknown = [item["provider"] for item in providers if item.get("status") == "unknown"]
+    degraded = [
+        item["provider"]
+        for item in providers
+        if item.get("status") in {ProviderHealth.Status.DEGRADED, ProviderHealth.Status.DOWN} or item.get("circuit_open")
+    ]
+    if degraded:
+        status = "degraded"
+    elif unknown:
+        status = "unknown"
+    else:
+        status = "ok"
+    return {"status": status, "expected": EXPECTED_PROVIDERS, "unknown": unknown, "degraded": degraded}
+
+
+def _job_readiness(jobs: dict[str, Any]) -> dict[str, Any]:
+    dead_letters = int(jobs.get("dead_letter_count", 0) or 0)
+    return {"status": "degraded" if dead_letters else "ok", "dead_letter_count": dead_letters, "queued_by_type": jobs.get("queued_by_type", {})}
+
+
+def _media_retention_readiness() -> dict[str, Any]:
+    days = int(getattr(settings, "MEDIA_RETENTION_DAYS", 0) or 0)
+    batch_size = int(getattr(settings, "MEDIA_RETENTION_BATCH_SIZE", 0) or 0)
+    configured = days > 0 and batch_size > 0
+    return {
+        "status": "ok" if configured else "unknown",
+        "retention_days": days or None,
+        "dry_run_default": bool(getattr(settings, "MEDIA_RETENTION_DRY_RUN", True)),
+        "batch_size": batch_size or None,
+        "include_active_default": bool(getattr(settings, "MEDIA_RETENTION_INCLUDE_ACTIVE", False)),
+        "policy_doc": "docs/operations/media-retention-policy.md",
+    }
+
+
+def build_readiness(dependencies: dict[str, dict], providers: list[dict], jobs: dict, outbox: dict) -> dict[str, Any]:
+    return {
+        "database": {"status": _dependency_readiness(dependencies["database"])},
+        "redis": {"status": _dependency_readiness(dependencies["redis"])},
+        "worker": {
+            "status": _dependency_readiness(dependencies["worker"]),
+            "worker_count": dependencies["worker"].get("worker_count", 0),
+            "expected_queues": CORE_QUEUES,
+        },
+        "providers": _provider_readiness(providers),
+        "jobs": _job_readiness(jobs),
+        "outbox": {
+            "status": "degraded" if outbox.get("status") == "degraded" else "ok",
+            "unpublished_count": outbox.get("unpublished_count", 0),
+            "last_error_count": outbox.get("last_error_count", 0),
+            "oldest_unpublished_age_seconds": outbox.get("oldest_unpublished_age_seconds", 0),
+            "degraded_after_seconds": outbox.get("degraded_after_seconds"),
+        },
+        "media_retention": _media_retention_readiness(),
+        "backup_restore_runbook": {
+            "status": "unknown",
+            "reason": "runbook exists, but no automated restore execution evidence is stored in application status",
+            "runbook_doc": "docs/operations/backup-restore-proof.md",
+        },
+    }
+
+
 def build_status(*, include_worker: bool = True) -> dict[str, Any]:
     dependencies = {"database": check_database(), "redis": check_redis()}
     dependencies["worker"] = check_worker() if include_worker else {"status": "unknown", "worker_count": 0}
     providers = provider_statuses()
     jobs = job_status_summary()
     outbox = outbox_status_summary()
+    readiness = build_readiness(dependencies, providers, jobs, outbox)
     status = overall_status(dependencies, providers, jobs, outbox)
     checked_at = timezone.now().isoformat()
     return {
@@ -141,4 +213,5 @@ def build_status(*, include_worker: bool = True) -> dict[str, Any]:
         "providers": providers,
         "jobs": jobs,
         "outbox": outbox,
+        "readiness": readiness,
     }

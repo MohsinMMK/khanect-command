@@ -52,6 +52,9 @@ client=Client(HTTP_HOST='localhost')
 health=client.get('/api/health/')
 status=client.get('/api/status/')
 body=status.json()
+readiness=body.get('readiness', {})
+readiness_states={key: value.get('status') for key, value in readiness.items() if isinstance(value, dict)}
+readiness_attention={key: value for key, value in readiness.items() if isinstance(value, dict) and value.get('status') in {'degraded', 'unknown'}}
 print(json.dumps({
   'health': health.status_code,
   'status_code': status.status_code,
@@ -62,6 +65,9 @@ print(json.dumps({
   'worker_count': body.get('dependencies', {}).get('worker', {}).get('worker_count', 0),
   'provider_count': len(body.get('providers', [])),
   'job_keys': sorted(body.get('jobs', {}).keys()),
+  'readiness': readiness,
+  'readiness_states': readiness_states,
+  'readiness_attention': readiness_attention,
 }))
 '''
     return last_json_line(django_shell(base, code))
@@ -413,6 +419,10 @@ def main() -> int:
     health_status = results["health_status"]
     auth = results["auth_workspace"]
     dashboard = results["meeting_dashboard"]
+    readiness = health_status.get("readiness", {})
+    required_readiness = {"database", "redis", "worker", "providers", "jobs", "outbox", "media_retention", "backup_restore_runbook"}
+    readiness_states = health_status.get("readiness_states", {})
+    readiness_attention = health_status.get("readiness_attention", {})
 
     record(
         "health_status",
@@ -428,6 +438,12 @@ def main() -> int:
         and "dead_letter_count" in health_status["job_keys"],
         f"overall={health_status.get('overall')} db={health_status.get('database')} redis={health_status.get('redis')} worker={health_status.get('worker')}",
         health_status,
+    )
+    record(
+        "beta_readiness",
+        required_readiness.issubset(set(readiness.keys())),
+        "states=" + json.dumps(readiness_states, sort_keys=True) + " attention_keys=" + ",".join(sorted(readiness_attention.keys())),
+        {"readiness": readiness, "attention": readiness_attention},
     )
     record(
         "auth_workspace",
