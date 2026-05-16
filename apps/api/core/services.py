@@ -12,7 +12,7 @@ from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 
 from .models import ActionItem, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, TranscriptSegment, UploadedContext
-from .outbox import dispatch_event, meeting_id_for_event, serialize_event
+from .outbox import dispatch_event, meeting_id_for_event
 
 
 def publish_event_after_commit(event: OutboxEvent) -> None:
