@@ -53,6 +53,8 @@ health=client.get('/api/health/')
 status=client.get('/api/status/')
 body=status.json()
 readiness=body.get('readiness', {})
+providers=body.get('providers', [])
+provider_states={item.get('provider'): {'status': item.get('status'), 'failure_count': item.get('failure_count'), 'circuit_open': item.get('circuit_open'), 'has_error': item.get('has_error')} for item in providers}
 readiness_states={key: value.get('status') for key, value in readiness.items() if isinstance(value, dict)}
 readiness_attention={key: value for key, value in readiness.items() if isinstance(value, dict) and value.get('status') in {'degraded', 'unknown'}}
 print(json.dumps({
@@ -63,7 +65,10 @@ print(json.dumps({
   'redis': body.get('dependencies', {}).get('redis', {}).get('status'),
   'worker': body.get('dependencies', {}).get('worker', {}).get('status'),
   'worker_count': body.get('dependencies', {}).get('worker', {}).get('worker_count', 0),
-  'provider_count': len(body.get('providers', [])),
+  'provider_count': len(providers),
+  'providers': providers,
+  'provider_states': provider_states,
+  'provider_readiness': readiness.get('providers', {}),
   'job_keys': sorted(body.get('jobs', {}).keys()),
   'readiness': readiness,
   'readiness_states': readiness_states,
@@ -436,7 +441,7 @@ def main() -> int:
         and health_status["provider_count"] >= 3
         and "counts" in health_status["job_keys"]
         and "dead_letter_count" in health_status["job_keys"],
-        f"overall={health_status.get('overall')} db={health_status.get('database')} redis={health_status.get('redis')} worker={health_status.get('worker')}",
+        f"overall={health_status.get('overall')} db={health_status.get('database')} redis={health_status.get('redis')} worker={health_status.get('worker')} providers=" + json.dumps(health_status.get('provider_states', {}), sort_keys=True),
         health_status,
     )
     record(
