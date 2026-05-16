@@ -13,6 +13,11 @@ Default beta demo mode is **honest-degraded**:
 
 Expected latency promise: async near-realtime transcript chunks, not sub-second voice-agent streaming. Do not promise GPU or paid-API latency.
 
+## Related beta docs
+
+- `docs/user/beta-user-guide.md` - user-facing dashboard, memory search, artifacts, commands, degraded states, and CPU-only limits.
+- `docs/operations/beta-user-support.md` - operator triage, safe troubleshooting commands, evidence, escalation, and no-go criteria.
+
 ## Pre-demo checks
 
 Run from repo root or approved local/private Compose host only. Do not run VPS commands unless user separately approves that host/action.
