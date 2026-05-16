@@ -3,8 +3,10 @@ import {
   createTranscriptSegment,
   endMeeting,
   getMeetingSnapshot,
+  listCommands,
   listJobs,
   requestArtifact,
+  requestMeetingCommand,
   type GeneratedArtifact,
   type Meeting,
 } from '../api';
@@ -12,6 +14,7 @@ import { connectMeetingSocket } from '../meetingSocket';
 import { initialMeetingState, meetingReducer } from '../meetingReducer';
 import { ActivityFeed } from './ActivityFeed';
 import { ArtifactPanel } from './ArtifactPanel';
+import { CommandPanel } from './CommandPanel';
 import { JobStatusPanel } from './JobStatusPanel';
 import { TranscriptPanel } from './TranscriptPanel';
 
@@ -90,17 +93,36 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
     }
   }
 
+  async function refreshAsyncState() {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      await loadSnapshot();
+      dispatch({ type: 'jobsLoaded', jobs: await listJobs(meetingId) });
+      dispatch({ type: 'commandsLoaded', commands: await listCommands(meetingId) });
+    }
+  }
+
   async function createArtifact(kind: GeneratedArtifact['kind'], title: string) {
     setBusy(true);
     setError('');
     try {
       const artifact = await requestArtifact(meetingId, kind, title);
       dispatch({ type: 'artifactRequested', artifact });
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 700));
-        await loadSnapshot();
-        dispatch({ type: 'jobsLoaded', jobs: await listJobs(meetingId) });
-      }
+      await refreshAsyncState();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runCommand(commandText: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const command = await requestMeetingCommand(meetingId, commandText);
+      dispatch({ type: 'commandRequested', command });
+      await refreshAsyncState();
     } catch (err) {
       setError(String(err));
     } finally {
@@ -129,6 +151,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
       {error && <p className="error">{error}</p>}
       <div className="dashboard-grid">
         <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />
+        <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />
         <ActivityFeed events={state.events} />
         <JobStatusPanel jobs={state.jobs} />
         <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} busy={isBusy} />

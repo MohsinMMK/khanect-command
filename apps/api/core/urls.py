@@ -3,9 +3,12 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
+    ActionItemViewSet,
     AudioChunkViewSet,
     GeneratedArtifactViewSet,
     JobRunViewSet,
+    MeetingCommandViewSet,
+    MeetingDecisionViewSet,
     MeetingViewSet,
     ProviderHealthViewSet,
     TranscriptSegmentViewSet,
@@ -16,6 +19,7 @@ from .views import (
     login_view,
     logout_view,
     session,
+    system_status,
 )
 
 router = DefaultRouter()
@@ -25,11 +29,15 @@ router.register("transcript-segments", TranscriptSegmentViewSet, basename="trans
 router.register("context-uploads", UploadedContextViewSet, basename="contextupload")
 router.register("audio-chunks", AudioChunkViewSet, basename="audiochunk")
 router.register("artifacts", GeneratedArtifactViewSet, basename="artifact")
+router.register("decisions", MeetingDecisionViewSet, basename="decision")
+router.register("action-items", ActionItemViewSet, basename="actionitem")
+router.register("commands", MeetingCommandViewSet, basename="command")
 router.register("jobs", JobRunViewSet, basename="jobrun")
 router.register("provider-health", ProviderHealthViewSet, basename="providerhealth")
 
 urlpatterns = [
     path("health/", health, name="health"),
+    path("status/", system_status, name="system-status"),
     path("auth/csrf/", csrf, name="auth-csrf"),
     path("auth/session/", session, name="auth-session"),
     path("auth/login/", login_view, name="auth-login"),

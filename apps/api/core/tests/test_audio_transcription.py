@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from tempfile import mkdtemp
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -9,7 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 
 from core.models import AudioChunk, JobRun, Meeting, OutboxEvent, ProviderHealth, TranscriptSegment, Workspace
-from core.providers import ProviderResult
+from core.providers import FasterWhisperProvider, ProviderResult
 from core.tasks import transcribe_audio_chunk
 
 
@@ -131,3 +132,27 @@ class AudioTranscriptionTaskTests(TestCase):
         event = OutboxEvent.objects.get(event_type="stt.failed")
         self.assertEqual(event.payload["audio_chunk_id"], str(self.chunk.id))
         self.assertEqual(event.payload["meeting_id"], str(self.meeting.id))
+
+
+class FasterWhisperProviderRetryTests(TestCase):
+    def test_transcribe_chunk_retries_transient_provider_errors(self):
+        calls = {"count": 0}
+
+        class FakeWhisperModel:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def transcribe(self, *args, **kwargs):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    raise RuntimeError("temporary model failure")
+                segment = SimpleNamespace(start=0.0, end=1.0, text=" recovered ")
+                info = SimpleNamespace(language="en", language_probability=0.9, duration=1.0)
+                return [segment], info
+
+        with patch.dict("sys.modules", {"faster_whisper": SimpleNamespace(WhisperModel=FakeWhisperModel)}):
+            result = FasterWhisperProvider(max_retries=1).transcribe_chunk("/tmp/audio.wav")
+
+        self.assertTrue(result.ok)
+        self.assertEqual(result.data["text"], "recovered")
+        self.assertEqual(calls["count"], 2)

@@ -21,30 +21,30 @@
 
 ### Provider Integrations
 
-- [ ] **PROV-01**: faster-whisper CPU provider transcribes stored audio chunks with concurrency=1.
-- [ ] **PROV-02**: Ollama provider executes bounded summary/extraction prompts with timeout and circuit breaker.
-- [ ] **PROV-03**: SearXNG provider performs source-aware research queries with timeout and provider health updates.
-- [ ] **PROV-04**: Provider failures update `ProviderHealth`, `JobRun`, and user-visible status.
+- [x] **PROV-01**: faster-whisper CPU provider transcribes stored audio chunks with concurrency=1.
+- [x] **PROV-02**: Ollama provider executes bounded summary/extraction prompts with timeout and circuit breaker.
+- [x] **PROV-03**: SearXNG provider performs source-aware research queries with timeout and provider health updates.
+- [x] **PROV-04**: Provider failures update `ProviderHealth`, `JobRun`, and user-visible status.
 
 ### Meeting Intelligence
 
-- [ ] **INTEL-01**: System extracts decisions from transcript segments into durable records or artifact JSON.
-- [ ] **INTEL-02**: System extracts action items with owner/status/due-date placeholders.
-- [ ] **INTEL-03**: System generates meeting summary from transcript and context chunks.
-- [ ] **INTEL-04**: User can request AI command jobs from the meeting UI.
+- [x] **INTEL-01**: System extracts decisions from transcript segments into durable records or artifact JSON.
+- [x] **INTEL-02**: System extracts action items with owner/status/due-date placeholders.
+- [x] **INTEL-03**: System generates meeting summary from transcript and context chunks.
+- [x] **INTEL-04**: User can request AI command jobs from the meeting UI.
 
 ### Observability and Backups
 
-- [ ] **OPS11-01**: Logs include request, workspace, meeting, job, and provider context.
-- [ ] **OPS11-02**: Recurring database backup script exists and is documented for VPS.
-- [ ] **OPS11-03**: Restore drill can run against temporary database without touching production data.
-- [ ] **OPS11-04**: Health/status endpoint reports database, Redis, worker, and provider health.
+- [x] **OPS11-01**: Logs include request, workspace, meeting, job, and provider context.
+- [x] **OPS11-02**: Recurring database backup script exists and is documented for VPS.
+- [x] **OPS11-03**: Restore drill can run against temporary database without touching production data.
+- [x] **OPS11-04**: Health/status endpoint reports database, Redis, worker, and provider health.
 
 ### Public Exposure Readiness
 
-- [ ] **PUB-01**: Reverse proxy/domain plan is documented with rollback steps.
-- [ ] **PUB-02**: Production security checklist covers secrets, allowed hosts, CSRF origins, TLS, and rate limits.
-- [ ] **PUB-03**: Public exposure remains opt-in and requires explicit user approval.
+- [x] **PUB-01**: Reverse proxy/domain plan is documented with rollback steps.
+- [x] **PUB-02**: Production security checklist covers secrets, allowed hosts, CSRF origins, TLS, and rate limits.
+- [x] **PUB-03**: Public exposure remains opt-in and requires explicit user approval.
 
 ## v1.2+ Deferred
 
@@ -67,10 +67,10 @@
 |---|---|---|
 | AUTHUX | Phase 11 | Complete |
 | MEETUI | Phase 12 | Complete |
-| PROV | Phase 13 | Pending |
-| INTEL | Phase 14 | Pending |
-| OPS11 | Phase 15 | Pending |
-| PUB | Phase 16 | Pending |
+| PROV | Phase 13 | Complete |
+| INTEL | Phase 14 | Complete |
+| OPS11 | Phase 15 | Complete |
+| PUB | Phase 16 | Complete |
 
 **Coverage:** v1.1 requirement groups: 6. Mapped groups: 6. Unmapped: 0.
 

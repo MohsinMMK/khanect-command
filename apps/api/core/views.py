@@ -15,14 +15,18 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .models import AudioChunk, GeneratedArtifact, JobRun, Meeting, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
+from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
 from .serializers import (
+    ActionItemSerializer,
     AudioChunkSerializer,
     AuthSessionSerializer,
     GeneratedArtifactSerializer,
     JobRunSerializer,
     LoginSerializer,
+    MeetingCommandSerializer,
+    MeetingDecisionSerializer,
     MeetingSerializer,
+    MeetingSummarySerializer,
     OutboxEventSerializer,
     ProviderHealthSerializer,
     TranscriptSegmentSerializer,
@@ -30,16 +34,21 @@ from .serializers import (
     WorkspaceSerializer,
 )
 from .services import (
+    create_action_item,
+    create_meeting_decision,
     create_transcript_segment,
     emit_event,
     ingest_context,
     request_artifact,
     request_audio_transcription,
     request_llm_generation,
+    request_meeting_command,
     request_research_search,
+    request_summary_update,
     retrieve_context,
     store_audio_file,
 )
+from .status import build_status, check_database
 
 ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
 
@@ -93,21 +102,24 @@ def serialize_session(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(_request):
-    db_ok = False
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute("select 1")
-            db_ok = cursor.fetchone()[0] == 1
-    except Exception:
-        db_ok = False
+    database = check_database()
+    db_ok = database["status"] == "ok"
     return Response(
         {
             "service": "meeting-ai-api",
             "status": "ok" if db_ok else "degraded",
-            "dependencies": {"database": "ok" if db_ok else "down"},
+            "dependencies": {"database": database["status"]},
         },
         status=status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
     )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def system_status(_request):
+    payload = build_status()
+    http_status = status.HTTP_503_SERVICE_UNAVAILABLE if payload["status"] == "down" else status.HTTP_200_OK
+    return Response(payload, status=http_status)
 
 
 @api_view(["GET"])
@@ -210,6 +222,10 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         artifacts = list(GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:50])
         artifact_ids = [str(artifact.id) for artifact in artifacts]
         jobs = JobRun.objects.filter(workspace=meeting.workspace, input__meeting_id=str(meeting.id)).order_by("-created_at")[:100]
+        decisions = MeetingDecision.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
+        action_items = ActionItem.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("status", "due_at", "-created_at")[:100]
+        summary = MeetingSummary.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-revision", "-created_at").first()
+        commands = MeetingCommand.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         events = OutboxEvent.objects.filter(workspace=meeting.workspace).filter(
             models.Q(aggregate_type="meeting", aggregate_id=str(meeting.id))
             | models.Q(aggregate_type="artifact", aggregate_id__in=artifact_ids)
@@ -221,9 +237,35 @@ class MeetingViewSet(WorkspaceScopedViewSet):
                 "segments": TranscriptSegmentSerializer(segments, many=True).data,
                 "artifacts": GeneratedArtifactSerializer(artifacts, many=True).data,
                 "jobs": JobRunSerializer(jobs, many=True).data,
+                "decisions": MeetingDecisionSerializer(decisions, many=True).data,
+                "action_items": ActionItemSerializer(action_items, many=True).data,
+                "summary": MeetingSummarySerializer(summary).data if summary else None,
+                "commands": MeetingCommandSerializer(commands, many=True).data,
                 "events": OutboxEventSerializer(events, many=True).data,
             }
         )
+
+    @action(detail=True, methods=["post"])
+    def commands(self, request, pk=None):
+        meeting = self.get_object()
+        command_text = str(request.data.get("command_text") or request.data.get("text") or "").strip()
+        if not command_text:
+            raise ValidationError({"command_text": "Command text is required."})
+        if len(command_text) > settings.COMMAND_TEXT_MAX_CHARS:
+            raise ValidationError({"command_text": "Command text is too long."})
+        segment = None
+        segment_id = request.data.get("transcript_segment")
+        if segment_id:
+            segment = get_object_or_404(TranscriptSegment.objects.filter(workspace=meeting.workspace, meeting=meeting), id=segment_id)
+        source = str(request.data.get("source") or "typed").strip()[:30] or "typed"
+        command = request_meeting_command(workspace=meeting.workspace, meeting=meeting, command_text=command_text, transcript_segment=segment, source=source)
+        return Response(MeetingCommandSerializer(command).data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["post"])
+    def summary(self, _request, pk=None):
+        meeting = self.get_object()
+        summary = request_summary_update(workspace=meeting.workspace, meeting=meeting, trigger="manual_refresh", source=MeetingSummary.Source.MANUAL)
+        return Response(MeetingSummarySerializer(summary).data, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"])
     def generate(self, request, pk=None):
@@ -307,6 +349,52 @@ class AudioChunkViewSet(WorkspaceScopedViewSet):
         serializer.instance = chunk
 
 
+class MeetingDecisionViewSet(WorkspaceScopedViewSet):
+    queryset = MeetingDecision.objects.select_related("workspace", "meeting", "transcript_segment").order_by("-created_at")
+    serializer_class = MeetingDecisionSerializer
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        meeting_id = self.request.query_params.get("meeting")
+        if meeting_id:
+            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+        return qs
+
+    def perform_create(self, serializer):
+        workspace = self.require_active_workspace()
+        meeting = serializer.validated_data["meeting"]
+        segment = serializer.validated_data.get("transcript_segment")
+        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+        if segment and (segment.workspace_id != workspace.id or segment.meeting_id != meeting.id):
+            raise PermissionDenied("Transcript segment is not in the active meeting.")
+        serializer.instance = create_meeting_decision(workspace=workspace, **serializer.validated_data)
+
+
+class ActionItemViewSet(WorkspaceScopedViewSet):
+    queryset = ActionItem.objects.select_related("workspace", "meeting", "transcript_segment").order_by("status", "due_at", "-created_at")
+    serializer_class = ActionItemSerializer
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        meeting_id = self.request.query_params.get("meeting")
+        if meeting_id:
+            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+        return qs
+
+    def perform_create(self, serializer):
+        workspace = self.require_active_workspace()
+        meeting = serializer.validated_data["meeting"]
+        segment = serializer.validated_data.get("transcript_segment")
+        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+        if segment and (segment.workspace_id != workspace.id or segment.meeting_id != meeting.id):
+            raise PermissionDenied("Transcript segment is not in the active meeting.")
+        serializer.instance = create_action_item(workspace=workspace, **serializer.validated_data)
+
+
 class GeneratedArtifactViewSet(WorkspaceScopedViewSet):
     queryset = GeneratedArtifact.objects.select_related("workspace", "meeting").order_by("-created_at")
     serializer_class = GeneratedArtifactSerializer
@@ -325,6 +413,19 @@ class GeneratedArtifactViewSet(WorkspaceScopedViewSet):
             raise PermissionDenied("Meeting is not in the active workspace.")
         artifact = serializer.save(workspace=workspace, status="queued")
         request_artifact(artifact)
+
+
+class MeetingCommandViewSet(WorkspaceScopedViewSet):
+    queryset = MeetingCommand.objects.select_related("workspace", "meeting", "job").order_by("-created_at")
+    serializer_class = MeetingCommandSerializer
+    http_method_names = ["get", "head", "options"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        meeting_id = self.request.query_params.get("meeting")
+        if meeting_id:
+            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+        return qs
 
 
 class JobRunViewSet(WorkspaceScopedViewSet):

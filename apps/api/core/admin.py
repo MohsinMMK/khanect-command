@@ -2,12 +2,16 @@
 from django.contrib import admin
 
 from .models import (
+    ActionItem,
     AudioChunk,
     ContextChunk,
     GeneratedArtifact,
     IdempotencyKey,
     JobRun,
     Meeting,
+    MeetingCommand,
+    MeetingDecision,
+    MeetingSummary,
     OutboxEvent,
     ProviderHealth,
     TranscriptSegment,
@@ -23,6 +27,10 @@ for model in [
     ContextChunk,
     AudioChunk,
     GeneratedArtifact,
+    MeetingDecision,
+    ActionItem,
+    MeetingCommand,
+    MeetingSummary,
     IdempotencyKey,
     OutboxEvent,
     JobRun,

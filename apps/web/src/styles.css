@@ -255,7 +255,8 @@ button:disabled {
 
 .compact-form,
 .transcript-form,
-.artifact-form {
+.artifact-form,
+.command-form {
   display: grid;
   gap: 12px;
 }
@@ -325,7 +326,8 @@ button:disabled {
 .timeline-row,
 .activity-row,
 .job-row,
-.artifact-row {
+.artifact-row,
+.command-row {
   display: grid;
   gap: 6px;
   padding: 12px;
@@ -335,10 +337,23 @@ button:disabled {
 }
 
 .job-row,
-.artifact-row {
+.artifact-row,
+.command-row {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   margin-top: 10px;
+}
+
+.command-actions,
+.command-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.command-examples {
+  margin: 12px 0;
 }
 
 .badge {

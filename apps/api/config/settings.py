@@ -6,10 +6,29 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+def env_bool(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_csv(name: str, default: str = "") -> list[str]:
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
+
+def env_int(name: str, default: int = 0) -> int:
+    try:
+        return int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "local-dev-not-for-production")
-DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,api").split(",")
-CSRF_TRUSTED_ORIGINS = [origin for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if origin]
+DEBUG = env_bool("DJANGO_DEBUG", True)
+ALLOWED_HOSTS = env_csv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,api")
+CSRF_TRUSTED_ORIGINS = env_csv("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -30,6 +49,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.middleware.RequestLoggingMiddleware",
     "core.middleware.IdempotencyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -85,8 +105,11 @@ else:
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "formatters": {
+        "json": {"()": "core.logging.JsonLogFormatter"},
+        "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": os.getenv("LOG_FORMAT", "json")}},
     "root": {"handlers": ["console"], "level": os.getenv("LOG_LEVEL", "INFO")},
 }
 
@@ -96,6 +119,8 @@ CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
     "core.generate_artifact": {"queue": "artifacts"},
     "core.generate_with_ollama": {"queue": "llm"},
+    "core.process_meeting_command": {"queue": "llm"},
+    "core.update_meeting_summary": {"queue": "llm"},
     "core.health_probe": {"queue": "maintenance"},
     "core.run_searxng_search": {"queue": "research"},
     "core.transcribe_audio_chunk": {"queue": "stt"},
@@ -104,9 +129,13 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 
-PROVIDER_FAILURE_THRESHOLD = int(os.getenv("PROVIDER_FAILURE_THRESHOLD", "3"))
-PROVIDER_COOLDOWN_SECONDS = int(os.getenv("PROVIDER_COOLDOWN_SECONDS", "300"))
-PROVIDER_TIMEOUT_SECONDS = int(os.getenv("PROVIDER_TIMEOUT_SECONDS", "30"))
+PROVIDER_FAILURE_THRESHOLD = max(1, int(os.getenv("PROVIDER_FAILURE_THRESHOLD", "3")))
+PROVIDER_COOLDOWN_SECONDS = max(1, int(os.getenv("PROVIDER_COOLDOWN_SECONDS", "300")))
+PROVIDER_TIMEOUT_SECONDS = max(1, int(os.getenv("PROVIDER_TIMEOUT_SECONDS", "30")))
+PROVIDER_MAX_RETRIES = max(0, int(os.getenv("PROVIDER_MAX_RETRIES", "1")))
+STT_PROVIDER_MAX_RETRIES = max(0, int(os.getenv("STT_PROVIDER_MAX_RETRIES", "0")))
+STT_TASK_SOFT_TIME_LIMIT_SECONDS = max(1, int(os.getenv("STT_TASK_SOFT_TIME_LIMIT_SECONDS", "120")))
+STT_TASK_TIME_LIMIT_SECONDS = max(STT_TASK_SOFT_TIME_LIMIT_SECONDS, int(os.getenv("STT_TASK_TIME_LIMIT_SECONDS", "150")))
 AUDIO_CHUNK_MAX_BYTES = int(os.getenv("AUDIO_CHUNK_MAX_BYTES", str(20 * 1024 * 1024)))
 FASTER_WHISPER_MODEL = os.getenv("STT_MODEL", "tiny.en")
 FASTER_WHISPER_DEVICE = os.getenv("FASTER_WHISPER_DEVICE", "cpu")
@@ -119,6 +148,23 @@ OLLAMA_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "384"))
 SEARXNG_BASE_URL = os.getenv("SEARXNG_BASE_URL", "http://searxng:8080")
 SEARXNG_MAX_RESULTS = int(os.getenv("SEARXNG_MAX_RESULTS", "5"))
 SEARXNG_LANGUAGE = os.getenv("SEARXNG_LANGUAGE", "en")
+SUMMARY_TRIGGER_SEGMENT_COUNT = max(1, int(os.getenv("SUMMARY_TRIGGER_SEGMENT_COUNT", "3")))
+SUMMARY_MAX_SEGMENTS = max(1, int(os.getenv("SUMMARY_MAX_SEGMENTS", "30")))
+SUMMARY_MAX_CONTEXT_CHUNKS = max(0, int(os.getenv("SUMMARY_MAX_CONTEXT_CHUNKS", "5")))
+SUMMARY_PROMPT_CHAR_LIMIT = max(2000, int(os.getenv("SUMMARY_PROMPT_CHAR_LIMIT", "12000")))
+COMMAND_TEXT_MAX_CHARS = max(100, int(os.getenv("COMMAND_TEXT_MAX_CHARS", "2000")))
+COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS = max(1, int(os.getenv("COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS", "30")))
+COMMAND_TASK_TIME_LIMIT_SECONDS = max(COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS, int(os.getenv("COMMAND_TASK_TIME_LIMIT_SECONDS", "45")))
+CELERY_TASK_ANNOTATIONS = {
+    "core.process_meeting_command": {
+        "soft_time_limit": COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS,
+        "time_limit": COMMAND_TASK_TIME_LIMIT_SECONDS,
+    },
+    "core.transcribe_audio_chunk": {
+        "soft_time_limit": STT_TASK_SOFT_TIME_LIMIT_SECONDS,
+        "time_limit": STT_TASK_TIME_LIMIT_SECONDS,
+    },
+}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -137,4 +183,14 @@ REST_FRAMEWORK = {
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", False)
 CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", False)
+SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", False)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if env_bool("DJANGO_SECURE_PROXY_SSL_HEADER", False) else None
+SECURE_HSTS_SECONDS = max(0, env_int("SECURE_HSTS_SECONDS", 0))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
+SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", False)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+REFERRER_POLICY = "same-origin"

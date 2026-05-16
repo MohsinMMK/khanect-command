@@ -8,10 +8,10 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 
 - [x] **Phase 11: Auth and Workspace UX** - Make login/session/workspace flows usable from web app.
 - [x] **Phase 12: Meeting Dashboard UX** - Build real meeting page with transcript, activity, jobs, and artifacts.
-- [ ] **Phase 13: Real CPU Provider Integrations** - Wire faster-whisper, Ollama, and SearXNG behind reliability layer.
-- [ ] **Phase 14: Meeting Intelligence Workflows** - Extract decisions/actions/summaries and expose command jobs.
-- [ ] **Phase 15: Observability and Backups** - Add richer health/status, logs, backup automation, restore drill.
-- [ ] **Phase 16: Public Exposure Readiness** - Prepare proxy/domain/security plan without changing public surface.
+- [x] **Phase 13: Real CPU Provider Integrations** - Wire faster-whisper, Ollama, and SearXNG behind reliability layer.
+- [x] **Phase 14: Meeting Intelligence Workflows** - Extract decisions/actions/summaries and expose command jobs.
+- [x] **Phase 15: Observability and Backups** - Add richer health/status, logs, backup automation, restore drill.
+- [x] **Phase 16: Public Exposure Readiness** - Prepare proxy/domain/security plan without changing public surface.
 
 ## Phase Details
 
@@ -58,8 +58,8 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 - [x] 13-02: Implement faster-whisper chunk transcribe path.
 - [x] 13-03: Implement Ollama generation adapter.
 - [x] 13-04: Implement SearXNG search adapter.
-- [ ] 13-05: Add circuit breaker/timeouts/retry tests.
-- [ ] 13-06: Add VPS resource smoke for provider jobs.
+- [x] 13-05: Add circuit breaker/timeouts/retry tests.
+- [x] 13-06: Add VPS resource smoke for provider jobs.
 
 ### Phase 14: Meeting Intelligence Workflows
 **Goal**: Transcript becomes summaries, decisions, actions, and command jobs.  
@@ -70,11 +70,11 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 2. Summary generation uses transcript and context retrieval.
 3. Command jobs run from meeting UI with visible status.
 **Plans**: 5 plans.
-- [ ] 14-01: Add decision/action data structures.
-- [ ] 14-02: Add summary workflow using transcript + RAG.
-- [ ] 14-03: Add command job endpoint and queue.
-- [ ] 14-04: Add frontend command UX.
-- [ ] 14-05: Add intelligence workflow tests.
+- [x] 14-01: Add decision/action data structures.
+- [x] 14-02: Add summary workflow using transcript + RAG.
+- [x] 14-03: Add command job endpoint and queue.
+- [x] 14-04: Add frontend command UX.
+- [x] 14-05: Add intelligence workflow tests.
 
 ### Phase 15: Observability and Backups
 **Goal**: Operators can trust, debug, and recover the service.  
@@ -85,10 +85,10 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 2. Backup script and restore drill work on VPS.
 3. Status endpoint reports DB/Redis/worker/provider health.
 **Plans**: 4 plans.
-- [ ] 15-01: Add structured request/job/provider logging.
-- [ ] 15-02: Add enhanced health/status endpoint.
-- [ ] 15-03: Add VPS backup script and timer docs.
-- [ ] 15-04: Add restore drill to release gate smoke.
+- [x] 15-01: Add structured request/job/provider logging.
+- [x] 15-02: Add enhanced health/status endpoint.
+- [x] 15-03: Add VPS backup script and timer docs.
+- [x] 15-04: Add restore drill to release gate smoke.
 
 ### Phase 16: Public Exposure Readiness
 **Goal**: Public launch can be approved safely later.  
@@ -99,9 +99,9 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 2. Security checklist is complete.
 3. No public surface changes occur without explicit user approval.
 **Plans**: 3 plans.
-- [ ] 16-01: Document reverse proxy/domain/TLS plan.
-- [ ] 16-02: Add production security checklist and env validation.
-- [ ] 16-03: Prepare public exposure approval packet.
+- [x] 16-01: Document reverse proxy/domain/TLS plan.
+- [x] 16-02: Add production security checklist and env validation.
+- [x] 16-03: Prepare public exposure approval packet.
 
 ## Progress
 
@@ -109,10 +109,10 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 |---|---:|---|---|
 | 11. Auth and Workspace UX | 5/5 | Complete | 2026-05-16 |
 | 12. Meeting Dashboard UX | 5/5 | Complete | 2026-05-16 |
-| 13. Real CPU Provider Integrations | 4/6 | In progress | - |
-| 14. Meeting Intelligence Workflows | 0/5 | Not started | - |
-| 15. Observability and Backups | 0/4 | Not started | - |
-| 16. Public Exposure Readiness | 0/3 | Not started | - |
+| 13. Real CPU Provider Integrations | 6/6 | Complete | 2026-05-16 |
+| 14. Meeting Intelligence Workflows | 5/5 | Complete | 2026-05-16 |
+| 15. Observability and Backups | 4/4 | Complete | 2026-05-16 |
+| 16. Public Exposure Readiness | 3/3 | Complete | 2026-05-16 |
 
 ---
 *Roadmap initialized: 2026-05-16 for v1.1 Product Hardening.*

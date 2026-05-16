@@ -5,10 +5,14 @@ from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
 from .models import (
+    ActionItem,
     AudioChunk,
     GeneratedArtifact,
     JobRun,
     Meeting,
+    MeetingCommand,
+    MeetingDecision,
+    MeetingSummary,
     OutboxEvent,
     ProviderHealth,
     TranscriptSegment,
@@ -110,6 +114,101 @@ class GeneratedArtifactSerializer(serializers.ModelSerializer):
         model = GeneratedArtifact
         fields = ["id", "workspace", "meeting", "kind", "title", "status", "content_json", "file_path", "error_message", "created_at"]
         read_only_fields = ["id", "workspace", "status", "content_json", "file_path", "error_message", "created_at"]
+
+
+class MeetingDecisionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MeetingDecision
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "transcript_segment",
+            "title",
+            "description",
+            "status",
+            "source",
+            "decided_by",
+            "decided_at",
+            "confidence",
+            "metadata",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "workspace", "source", "confidence", "metadata", "created_at", "updated_at"]
+
+
+class ActionItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ActionItem
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "transcript_segment",
+            "title",
+            "description",
+            "status",
+            "source",
+            "owner_label",
+            "due_at",
+            "completed_at",
+            "confidence",
+            "metadata",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "workspace", "source", "confidence", "metadata", "created_at", "updated_at"]
+
+
+class MeetingCommandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MeetingCommand
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "job",
+            "transcript_segment",
+            "source",
+            "command_text",
+            "command_type",
+            "status",
+            "result",
+            "result_text",
+            "error_message",
+            "metadata",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "workspace", "job", "source", "command_type", "status", "result", "result_text", "error_message", "metadata", "created_at", "updated_at"]
+
+
+class MeetingSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MeetingSummary
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "job",
+            "status",
+            "source",
+            "revision",
+            "summary_text",
+            "key_points",
+            "open_questions",
+            "context_refs",
+            "transcript_segment_count",
+            "from_segment",
+            "to_segment",
+            "model_name",
+            "error_message",
+            "metadata",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
 
 
 class JobRunSerializer(serializers.ModelSerializer):

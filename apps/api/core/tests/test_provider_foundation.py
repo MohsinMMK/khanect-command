@@ -17,12 +17,33 @@ class ProviderRuntimeSettingsTests(TestCase):
         self.assertEqual(settings.CELERY_TASK_DEFAULT_QUEUE, "default")
         self.assertEqual(settings.CELERY_TASK_ROUTES["core.generate_artifact"]["queue"], "artifacts")
         self.assertEqual(settings.CELERY_TASK_ROUTES["core.generate_with_ollama"]["queue"], "llm")
+        self.assertEqual(settings.CELERY_TASK_ROUTES["core.process_meeting_command"]["queue"], "llm")
+        self.assertEqual(settings.CELERY_TASK_ROUTES["core.update_meeting_summary"]["queue"], "llm")
         self.assertEqual(settings.CELERY_TASK_ROUTES["core.health_probe"]["queue"], "maintenance")
         self.assertEqual(settings.CELERY_TASK_ROUTES["core.run_searxng_search"]["queue"], "research")
         self.assertEqual(settings.CELERY_TASK_ROUTES["core.transcribe_audio_chunk"]["queue"], "stt")
 
+    def test_provider_retry_timeout_and_circuit_settings_are_configurable(self):
+        self.assertGreaterEqual(settings.PROVIDER_FAILURE_THRESHOLD, 1)
+        self.assertGreaterEqual(settings.PROVIDER_COOLDOWN_SECONDS, 1)
+        self.assertGreaterEqual(settings.PROVIDER_TIMEOUT_SECONDS, 1)
+        self.assertGreaterEqual(settings.PROVIDER_MAX_RETRIES, 0)
+        self.assertGreaterEqual(settings.STT_PROVIDER_MAX_RETRIES, 0)
+        self.assertGreaterEqual(settings.STT_TASK_SOFT_TIME_LIMIT_SECONDS, 1)
+        self.assertGreaterEqual(settings.STT_TASK_TIME_LIMIT_SECONDS, settings.STT_TASK_SOFT_TIME_LIMIT_SECONDS)
+        self.assertEqual(settings.CELERY_TASK_ANNOTATIONS["core.transcribe_audio_chunk"]["soft_time_limit"], settings.STT_TASK_SOFT_TIME_LIMIT_SECONDS)
+        self.assertEqual(settings.CELERY_TASK_ANNOTATIONS["core.process_meeting_command"]["soft_time_limit"], settings.COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS)
+        self.assertGreaterEqual(settings.COMMAND_TASK_TIME_LIMIT_SECONDS, settings.COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS)
+
 
 class ProviderHealthFoundationTests(TestCase):
+    def test_provider_failure_clamps_invalid_threshold_and_cooldown(self):
+        health = record_provider_failure("ollama", "timeout", failure_threshold=0, cooldown_seconds=0)
+
+        self.assertEqual(health.status, ProviderHealth.Status.DOWN)
+        self.assertIsNotNone(health.circuit_open_until)
+        self.assertGreater(health.circuit_open_until, timezone.now())
+
     def test_provider_failure_opens_circuit_after_threshold(self):
         first = record_provider_failure("ollama", "timeout", failure_threshold=3, cooldown_seconds=60)
         second = record_provider_failure("ollama", "timeout", failure_threshold=3, cooldown_seconds=60)

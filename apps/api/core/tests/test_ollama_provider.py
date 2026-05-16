@@ -77,7 +77,7 @@ class OllamaGenerationClientTests(SimpleTestCase):
             fp=BytesIO(b'{"error":"model unavailable"}'),
         )
 
-        result = OllamaGenerationClient().generate("summarize")
+        result = OllamaGenerationClient(max_retries=0).generate("summarize")
 
         self.assertFalse(result.ok)
         self.assertEqual(result.status_code, 503)
@@ -87,10 +87,23 @@ class OllamaGenerationClientTests(SimpleTestCase):
     def test_generate_returns_failure_for_network_errors(self, urlopen_mock):
         urlopen_mock.side_effect = URLError("connection refused")
 
-        result = OllamaGenerationClient().generate("summarize")
+        result = OllamaGenerationClient(max_retries=0).generate("summarize")
 
         self.assertFalse(result.ok)
         self.assertIn("connection refused", result.error)
+
+    @patch("core.llm.urlopen")
+    def test_generate_retries_transient_network_errors(self, urlopen_mock):
+        urlopen_mock.side_effect = [
+            TimeoutError("timed out"),
+            StubResponse(json.dumps({"response": "Recovered", "done": True}).encode()),
+        ]
+
+        result = OllamaGenerationClient(max_retries=1).generate("summarize")
+
+        self.assertTrue(result.ok)
+        self.assertEqual(result.text, "Recovered")
+        self.assertEqual(urlopen_mock.call_count, 2)
 
     @patch("core.llm.urlopen")
     def test_generate_returns_failure_for_invalid_json(self, urlopen_mock):

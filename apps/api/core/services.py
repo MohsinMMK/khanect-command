@@ -13,7 +13,7 @@ from django.core.files.storage import FileSystemStorage
 from channels.layers import get_channel_layer
 from django.db import transaction
 
-from .models import AudioChunk, ContextChunk, GeneratedArtifact, JobRun, OutboxEvent, TranscriptSegment, UploadedContext
+from .models import ActionItem, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, TranscriptSegment, UploadedContext
 
 
 def serialize_event(event: OutboxEvent) -> dict[str, Any]:
@@ -77,6 +77,141 @@ def emit_event(*, workspace, aggregate_type: str, aggregate_id: str, event_type:
     return event
 
 
+def serialize_command_payload(command: MeetingCommand) -> dict[str, Any]:
+    return {
+        "id": str(command.id),
+        "workspace": str(command.workspace_id),
+        "meeting": str(command.meeting_id),
+        "job": str(command.job_id) if command.job_id else None,
+        "transcript_segment": str(command.transcript_segment_id) if command.transcript_segment_id else None,
+        "source": command.source,
+        "command_text": command.command_text,
+        "command_type": command.command_type,
+        "status": command.status,
+        "result": command.result,
+        "result_text": command.result_text,
+        "error_message": command.error_message,
+        "metadata": command.metadata,
+        "created_at": command.created_at.isoformat(),
+        "updated_at": command.updated_at.isoformat(),
+    }
+
+
+@transaction.atomic
+def request_meeting_command(*, workspace, meeting, command_text: str, transcript_segment: TranscriptSegment | None = None, source: str = "manual") -> MeetingCommand:
+    job = JobRun.objects.create(
+        workspace=workspace,
+        job_type="command.process",
+        provider="local-command-router",
+        input={"meeting_id": str(meeting.id), "command_text": command_text, "transcript_segment_id": str(transcript_segment.id) if transcript_segment else None},
+    )
+    command = MeetingCommand.objects.create(
+        workspace=workspace,
+        meeting=meeting,
+        job=job,
+        transcript_segment=transcript_segment,
+        source=source,
+        command_text=command_text,
+        status=MeetingCommand.Status.QUEUED,
+    )
+    job.input["command_id"] = str(command.id)
+    job.save(update_fields=["input", "updated_at"])
+    emit_event(
+        workspace=workspace,
+        aggregate_type="meeting_command",
+        aggregate_id=str(command.id),
+        event_type="meeting.command.queued",
+        payload={"meeting_id": str(meeting.id), "command_id": str(command.id), "job_id": str(job.id), "command": serialize_command_payload(command)},
+    )
+
+    def enqueue() -> None:
+        from .tasks import process_meeting_command
+
+        process_meeting_command.apply_async(args=[str(command.id), str(job.id)], queue="llm")
+
+    transaction.on_commit(enqueue)
+    return command
+
+
+def serialize_summary_payload(summary: MeetingSummary) -> dict[str, Any]:
+    return {
+        "id": str(summary.id),
+        "workspace": str(summary.workspace_id),
+        "meeting": str(summary.meeting_id),
+        "job": str(summary.job_id) if summary.job_id else None,
+        "status": summary.status,
+        "source": summary.source,
+        "revision": summary.revision,
+        "summary_text": summary.summary_text,
+        "key_points": summary.key_points,
+        "open_questions": summary.open_questions,
+        "context_refs": summary.context_refs,
+        "transcript_segment_count": summary.transcript_segment_count,
+        "from_segment": str(summary.from_segment_id) if summary.from_segment_id else None,
+        "to_segment": str(summary.to_segment_id) if summary.to_segment_id else None,
+        "model_name": summary.model_name,
+        "error_message": summary.error_message,
+        "metadata": summary.metadata,
+        "created_at": summary.created_at.isoformat(),
+        "updated_at": summary.updated_at.isoformat(),
+    }
+
+
+@transaction.atomic
+def request_summary_update(*, workspace, meeting, trigger: str, transcript_segment: TranscriptSegment | None = None, source: str = MeetingSummary.Source.AUTO) -> MeetingSummary:
+    meeting.__class__.objects.select_for_update().get(id=meeting.id)
+    pending = MeetingSummary.objects.filter(
+        workspace=workspace,
+        meeting=meeting,
+        status__in=[MeetingSummary.Status.QUEUED, MeetingSummary.Status.RUNNING],
+    ).order_by("-created_at").first()
+    if pending:
+        return pending
+    latest = MeetingSummary.objects.filter(workspace=workspace, meeting=meeting).order_by("-revision", "-created_at").first()
+    revision = (latest.revision + 1) if latest else 1
+    segment_count = TranscriptSegment.objects.filter(workspace=workspace, meeting=meeting).count()
+    first_segment = TranscriptSegment.objects.filter(workspace=workspace, meeting=meeting).order_by("start_ms", "created_at").first()
+    last_segment = TranscriptSegment.objects.filter(workspace=workspace, meeting=meeting).order_by("-start_ms", "-created_at").first()
+    job = JobRun.objects.create(
+        workspace=workspace,
+        job_type="llm.summary_update",
+        provider="ollama",
+        input={
+            "meeting_id": str(meeting.id),
+            "trigger": trigger,
+            "transcript_segment_id": str(transcript_segment.id) if transcript_segment else None,
+        },
+    )
+    summary = MeetingSummary.objects.create(
+        workspace=workspace,
+        meeting=meeting,
+        job=job,
+        status=MeetingSummary.Status.QUEUED,
+        source=source,
+        revision=revision,
+        transcript_segment_count=segment_count,
+        from_segment=first_segment,
+        to_segment=last_segment,
+    )
+    job.input["summary_id"] = str(summary.id)
+    job.save(update_fields=["input", "updated_at"])
+    emit_event(
+        workspace=workspace,
+        aggregate_type="meeting_summary",
+        aggregate_id=str(summary.id),
+        event_type="meeting.summary.queued",
+        payload={"meeting_id": str(meeting.id), "summary_id": str(summary.id), "job_id": str(job.id), "summary": serialize_summary_payload(summary)},
+    )
+
+    def enqueue() -> None:
+        from .tasks import update_meeting_summary
+
+        update_meeting_summary.apply_async(args=[str(summary.id), str(job.id)], queue="llm")
+
+    transaction.on_commit(enqueue)
+    return summary
+
+
 @transaction.atomic
 def create_transcript_segment(**data) -> TranscriptSegment:
     segment = TranscriptSegment.objects.create(**data)
@@ -102,6 +237,9 @@ def create_transcript_segment(**data) -> TranscriptSegment:
             },
         },
     )
+    count = TranscriptSegment.objects.filter(workspace=segment.workspace, meeting=segment.meeting).count()
+    if count % settings.SUMMARY_TRIGGER_SEGMENT_COUNT == 0:
+        request_summary_update(workspace=segment.workspace, meeting=segment.meeting, trigger="transcript_threshold", transcript_segment=segment)
     return segment
 
 
@@ -146,6 +284,71 @@ def retrieve_context(workspace, query: str, *, limit: int = 5) -> list[dict]:
             scored.append((score, chunk))
     scored.sort(key=lambda item: item[0], reverse=True)
     return [{"id": str(chunk.id), "text": chunk.text, "score": score} for score, chunk in scored[:limit]]
+
+
+@transaction.atomic
+def create_meeting_decision(**data) -> MeetingDecision:
+    decision = MeetingDecision.objects.create(**data)
+    emit_event(
+        workspace=decision.workspace,
+        aggregate_type="decision",
+        aggregate_id=str(decision.id),
+        event_type="decision.created",
+        payload={
+            "meeting_id": str(decision.meeting_id),
+            "decision_id": str(decision.id),
+            "decision": {
+                "id": str(decision.id),
+                "workspace": str(decision.workspace_id),
+                "meeting": str(decision.meeting_id),
+                "transcript_segment": str(decision.transcript_segment_id) if decision.transcript_segment_id else None,
+                "title": decision.title,
+                "description": decision.description,
+                "status": decision.status,
+                "source": decision.source,
+                "decided_by": decision.decided_by,
+                "decided_at": decision.decided_at.isoformat() if decision.decided_at else None,
+                "confidence": decision.confidence,
+                "metadata": decision.metadata,
+                "created_at": decision.created_at.isoformat(),
+                "updated_at": decision.updated_at.isoformat(),
+            },
+        },
+    )
+    return decision
+
+
+@transaction.atomic
+def create_action_item(**data) -> ActionItem:
+    item = ActionItem.objects.create(**data)
+    emit_event(
+        workspace=item.workspace,
+        aggregate_type="action_item",
+        aggregate_id=str(item.id),
+        event_type="action_item.created",
+        payload={
+            "meeting_id": str(item.meeting_id),
+            "action_item_id": str(item.id),
+            "action_item": {
+                "id": str(item.id),
+                "workspace": str(item.workspace_id),
+                "meeting": str(item.meeting_id),
+                "transcript_segment": str(item.transcript_segment_id) if item.transcript_segment_id else None,
+                "title": item.title,
+                "description": item.description,
+                "status": item.status,
+                "source": item.source,
+                "owner_label": item.owner_label,
+                "due_at": item.due_at.isoformat() if item.due_at else None,
+                "completed_at": item.completed_at.isoformat() if item.completed_at else None,
+                "confidence": item.confidence,
+                "metadata": item.metadata,
+                "created_at": item.created_at.isoformat(),
+                "updated_at": item.updated_at.isoformat(),
+            },
+        },
+    )
+    return item
 
 
 def request_artifact(artifact: GeneratedArtifact) -> JobRun:

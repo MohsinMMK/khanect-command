@@ -1,12 +1,23 @@
 """Provider interfaces."""
 from __future__ import annotations
 
+import logging
+import time
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from django.conf import settings
 
 from .llm import OllamaGenerationClient
+from .logging import duration_ms, emit_structured
 from .search import SearxngSearchProvider
+
+provider_logger = logging.getLogger("core.provider")
+
+
+def _base_url_host(base_url: str) -> str:
+    parsed = urlparse(base_url)
+    return parsed.netloc or parsed.path
 
 
 @dataclass(frozen=True)
@@ -31,39 +42,54 @@ class FasterWhisperProvider:
         compute_type: str | None = None,
         beam_size: int | None = None,
         language: str | None = None,
+        max_retries: int | None = None,
     ):
         self.model = model or settings.FASTER_WHISPER_MODEL
         self.device = device or settings.FASTER_WHISPER_DEVICE
         self.compute_type = compute_type or settings.FASTER_WHISPER_COMPUTE_TYPE
         self.beam_size = beam_size or settings.FASTER_WHISPER_BEAM_SIZE
         self.language = language or settings.FASTER_WHISPER_LANGUAGE
+        self.max_retries = max_retries if max_retries is not None else settings.STT_PROVIDER_MAX_RETRIES
 
     def transcribe_chunk(self, storage_path: str) -> ProviderResult:
-        try:
-            from faster_whisper import WhisperModel
+        started = time.perf_counter()
+        attempts = max(0, self.max_retries) + 1
+        emit_structured(provider_logger, logging.INFO, "provider.call.started", provider=self.name, operation="transcribe", model=self.model, max_retries=self.max_retries)
+        last_error = ""
+        for attempt in range(attempts):
+            try:
+                from faster_whisper import WhisperModel
 
-            model = WhisperModel(self.model, device=self.device, compute_type=self.compute_type)
-            segments, info = model.transcribe(storage_path, beam_size=self.beam_size, language=self.language)
-            segment_rows = [
-                {"start": segment.start, "end": segment.end, "text": segment.text.strip()}
-                for segment in segments
-                if segment.text.strip()
-            ]
-            text = " ".join(segment["text"] for segment in segment_rows).strip()
-            return ProviderResult(
-                True,
-                {
-                    "storage_path": storage_path,
-                    "model": self.model,
-                    "text": text,
-                    "language": getattr(info, "language", self.language),
-                    "language_probability": getattr(info, "language_probability", None),
-                    "duration": getattr(info, "duration", None),
-                    "segments": segment_rows,
-                },
-            )
-        except Exception as exc:
-            return ProviderResult(False, {"storage_path": storage_path, "model": self.model}, str(exc))
+                model = WhisperModel(self.model, device=self.device, compute_type=self.compute_type)
+                segments, info = model.transcribe(storage_path, beam_size=self.beam_size, language=self.language)
+                segment_rows = [
+                    {"start": segment.start, "end": segment.end, "text": segment.text.strip()}
+                    for segment in segments
+                    if segment.text.strip()
+                ]
+                text = " ".join(segment["text"] for segment in segment_rows).strip()
+                result = ProviderResult(
+                    True,
+                    {
+                        "storage_path": storage_path,
+                        "model": self.model,
+                        "text": text,
+                        "language": getattr(info, "language", self.language),
+                        "language_probability": getattr(info, "language_probability", None),
+                        "duration": getattr(info, "duration", None),
+                        "segments": segment_rows,
+                    },
+                )
+                emit_structured(provider_logger, logging.INFO, "provider.call.completed", provider=self.name, operation="transcribe", model=self.model, ok=True, duration_ms=duration_ms(started), retry_count=attempt, segment_count=len(segment_rows))
+                return result
+            except Exception as exc:
+                last_error = str(exc)
+                if attempt >= attempts - 1:
+                    break
+        if attempts > 1:
+            last_error = f"{last_error} after {attempts} attempts"
+        emit_structured(provider_logger, logging.WARNING, "provider.call.failed", provider=self.name, operation="transcribe", model=self.model, ok=False, duration_ms=duration_ms(started), retry_count=max(0, attempts - 1), error=last_error)
+        return ProviderResult(False, {"storage_path": storage_path, "model": self.model}, last_error)
 
 
 class OllamaProvider:
@@ -76,20 +102,25 @@ class OllamaProvider:
         model: str | None = None,
         timeout_seconds: int | None = None,
         num_predict: int | None = None,
+        max_retries: int | None = None,
     ):
         self.base_url = (base_url or settings.OLLAMA_BASE_URL).rstrip("/")
         self.model = model or settings.OLLAMA_MODEL
         self.timeout_seconds = timeout_seconds or settings.PROVIDER_TIMEOUT_SECONDS
         self.num_predict = num_predict or settings.OLLAMA_NUM_PREDICT
+        self.max_retries = max_retries if max_retries is not None else settings.PROVIDER_MAX_RETRIES
 
     def generate(self, prompt: str) -> ProviderResult:
+        started = time.perf_counter()
+        emit_structured(provider_logger, logging.INFO, "provider.call.started", provider=self.name, operation="generate", model=self.model, base_url_host=_base_url_host(self.base_url), max_retries=self.max_retries)
         result = OllamaGenerationClient(
             base_url=self.base_url,
             model=self.model,
             timeout_seconds=self.timeout_seconds,
             max_tokens=self.num_predict,
+            max_retries=self.max_retries,
         ).generate(prompt)
-        return ProviderResult(
+        payload = ProviderResult(
             result.ok,
             {
                 "text": result.text,
@@ -100,6 +131,8 @@ class OllamaProvider:
             },
             result.error,
         )
+        emit_structured(provider_logger, logging.INFO if payload.ok else logging.WARNING, "provider.call.completed" if payload.ok else "provider.call.failed", provider=self.name, operation="generate", model=self.model, base_url_host=_base_url_host(self.base_url), ok=payload.ok, duration_ms=duration_ms(started), status=result.status, status_code=result.status_code, error=payload.error)
+        return payload
 
 
 class SearxngProvider:
@@ -112,20 +145,26 @@ class SearxngProvider:
         timeout_seconds: int | None = None,
         max_results: int | None = None,
         language: str | None = None,
+        max_retries: int | None = None,
     ):
         self.base_url = (base_url or settings.SEARXNG_BASE_URL).rstrip("/")
         self.timeout_seconds = timeout_seconds or settings.PROVIDER_TIMEOUT_SECONDS
         self.max_results = max_results or settings.SEARXNG_MAX_RESULTS
         self.language = language or settings.SEARXNG_LANGUAGE
+        self.max_retries = max_retries if max_retries is not None else settings.PROVIDER_MAX_RETRIES
 
     def search(self, query: str, *, max_results: int | None = None) -> ProviderResult:
+        started = time.perf_counter()
+        bounded_results = max(1, min(max_results or self.max_results, 10))
+        emit_structured(provider_logger, logging.INFO, "provider.call.started", provider=self.name, operation="search", base_url_host=_base_url_host(self.base_url), max_results=bounded_results, max_retries=self.max_retries)
         result = SearxngSearchProvider(
             base_url=self.base_url,
             timeout_seconds=self.timeout_seconds,
-            max_results=max(1, min(max_results or self.max_results, 10)),
+            max_results=bounded_results,
             default_params={"language": self.language},
+            max_retries=self.max_retries,
         ).search(query)
-        return ProviderResult(
+        payload = ProviderResult(
             result.ok,
             {
                 "query": result.query,
@@ -147,3 +186,5 @@ class SearxngProvider:
             },
             result.error,
         )
+        emit_structured(provider_logger, logging.INFO if payload.ok else logging.WARNING, "provider.call.completed" if payload.ok else "provider.call.failed", provider=self.name, operation="search", base_url_host=_base_url_host(self.base_url), ok=payload.ok, duration_ms=duration_ms(started), status=result.status, result_count=len(result.results), error=payload.error)
+        return payload

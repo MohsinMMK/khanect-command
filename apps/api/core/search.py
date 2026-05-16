@@ -42,11 +42,13 @@ class SearxngSearchProvider:
         timeout_seconds: float = 5.0,
         max_results: int = 5,
         default_params: dict[str, str] | None = None,
+        max_retries: int = 1,
     ):
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self.max_results = max(0, max_results)
         self.default_params = default_params or {}
+        self.max_retries = max(0, max_retries)
 
     def search(self, query: str, *, params: dict[str, str] | None = None) -> SearchProviderResponse:
         normalized_query = query.strip()
@@ -55,16 +57,30 @@ class SearxngSearchProvider:
         if not self.base_url:
             return self._degraded(normalized_query, "base_url required")
 
+        request = Request(self._search_url(normalized_query, params), headers={"Accept": "application/json"})
+        attempt_errors: list[str] = []
+        for attempt in range(self.max_retries + 1):
+            try:
+                with urlopen(request, timeout=self.timeout_seconds) as response:
+                    status_code = getattr(response, "status", 200)
+                    body = response.read()
+                if 200 <= status_code < 300:
+                    break
+                error = f"HTTP {status_code} from SearXNG"
+                if status_code < 500 or attempt >= self.max_retries:
+                    return self._degraded(normalized_query, self._with_attempts(error, attempt_errors))
+                attempt_errors.append(error)
+            except HTTPError as exc:
+                error = f"HTTP {exc.code} from SearXNG"
+                if exc.code < 500 or attempt >= self.max_retries:
+                    return self._degraded(normalized_query, self._with_attempts(error, attempt_errors))
+                attempt_errors.append(error)
+            except (URLError, OSError, TimeoutError) as exc:
+                if attempt >= self.max_retries:
+                    return self._degraded(normalized_query, self._with_attempts(str(exc), attempt_errors))
+                attempt_errors.append(str(exc))
         try:
-            request = Request(self._search_url(normalized_query, params), headers={"Accept": "application/json"})
-            with urlopen(request, timeout=self.timeout_seconds) as response:
-                status_code = getattr(response, "status", 200)
-                body = response.read()
-            if status_code < 200 or status_code >= 300:
-                return self._degraded(normalized_query, f"HTTP {status_code} from SearXNG")
             payload = json.loads(body.decode("utf-8"))
-        except (HTTPError, URLError, OSError, TimeoutError) as exc:
-            return self._degraded(normalized_query, str(exc))
         except (JSONDecodeError, UnicodeDecodeError) as exc:
             return self._degraded(normalized_query, f"Invalid JSON from SearXNG: {exc}")
 
@@ -80,6 +96,11 @@ class SearxngSearchProvider:
     def _search_url(self, query: str, params: dict[str, str] | None) -> str:
         query_params = {"q": query, "format": "json", **self.default_params, **(params or {})}
         return f"{self.base_url}/search?{urlencode(query_params)}"
+
+    def _with_attempts(self, error: str, previous_errors: list[str]) -> str:
+        if not previous_errors:
+            return error
+        return f"{error} after {len(previous_errors) + 1} attempts"
 
     def _normalize_result(self, item: dict[str, Any]) -> SearchResult:
         return SearchResult(

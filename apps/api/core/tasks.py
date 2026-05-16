@@ -1,14 +1,47 @@
 """Celery tasks."""
 from __future__ import annotations
 
+import logging
+import time
+
+from celery.signals import task_failure, task_postrun, task_prerun
+from django.db import transaction
+
 from config.celery import app
 
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
-from .models import AudioChunk, GeneratedArtifact, JobRun
+from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary
+from .logging import duration_ms, emit_structured
 from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
 from .providers import FasterWhisperProvider, OllamaProvider, SearxngProvider
-from .services import create_transcript_segment, emit_event
+from .services import create_transcript_segment, emit_event, request_artifact, request_research_search, request_summary_update, serialize_command_payload, serialize_summary_payload
+
+task_logger = logging.getLogger("core.task")
+_task_starts: dict[str, float] = {}
+
+
+@task_prerun.connect
+def log_task_started(sender=None, task_id=None, task=None, args=None, kwargs=None, **extra):
+    task_name = getattr(sender, "name", None) or getattr(task, "name", None) or "unknown"
+    key = task_id or task_name
+    _task_starts[key] = time.perf_counter()
+    emit_structured(task_logger, logging.INFO, "task.started", task_id=task_id, task_name=task_name)
+
+
+@task_postrun.connect
+def log_task_completed(sender=None, task_id=None, task=None, retval=None, state=None, **extra):
+    task_name = getattr(sender, "name", None) or getattr(task, "name", None) or "unknown"
+    key = task_id or task_name
+    started = _task_starts.pop(key, None)
+    emit_structured(task_logger, logging.INFO, "task.completed", task_id=task_id, task_name=task_name, state=state, duration_ms=duration_ms(started) if started else None)
+
+
+@task_failure.connect
+def log_task_failed(sender=None, task_id=None, exception=None, einfo=None, **extra):
+    task_name = getattr(sender, "name", None) or "unknown"
+    started = _task_starts.pop(task_id, None) if task_id else None
+    emit_structured(task_logger, logging.ERROR, "task.failed", task_id=task_id, task_name=task_name, duration_ms=duration_ms(started) if started else None, error=str(exception or "task failed"))
 
 
 @app.task(name="core.health_probe")
@@ -128,6 +161,174 @@ def generate_with_ollama(job_id: str) -> dict:
                 "status": job.status,
                 "error": error,
             },
+        )
+        raise
+
+
+@app.task(name="core.process_meeting_command")
+def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
+    with transaction.atomic():
+        command = MeetingCommand.objects.select_for_update().select_related("workspace", "meeting").get(id=command_id)
+        job = JobRun.objects.filter(id=job_id or command.job_id).first()
+        if job and (job.workspace_id != command.workspace_id or str(job.input.get("meeting_id")) != str(command.meeting_id) or str(job.input.get("command_id")) != str(command.id)):
+            raise RuntimeError("command job does not match command")
+        if command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
+            return {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
+        if job and job.status != JobRun.Status.SUCCEEDED:
+            job = start_job(job)
+        command.status = MeetingCommand.Status.RUNNING
+        command.error_message = ""
+        command.save(update_fields=["status", "error_message", "updated_at"])
+    emit_event(
+        workspace=command.workspace,
+        aggregate_type="meeting_command",
+        aggregate_id=str(command.id),
+        event_type="meeting.command.running",
+        payload={"meeting_id": str(command.meeting_id), "command_id": str(command.id), "job_id": str(job.id) if job else None, "command": serialize_command_payload(command)},
+    )
+    try:
+        from .commands import classify_command
+
+        intent = classify_command(command.command_text)
+        command.command_type = intent.command_type
+        if intent.command_type == MeetingCommand.CommandType.SUMMARY_REFRESH:
+            summary = request_summary_update(workspace=command.workspace, meeting=command.meeting, trigger="command", source=MeetingSummary.Source.MANUAL)
+            command.status = MeetingCommand.Status.COMPLETED
+            command.result = {"summary_id": str(summary.id), "summary_status": summary.status}
+            command.result_text = "Summary refresh queued."
+        elif intent.command_type == MeetingCommand.CommandType.RESEARCH_SEARCH:
+            child_job = request_research_search(workspace=command.workspace, meeting=command.meeting, query=intent.payload.get("query") or command.command_text)
+            command.status = MeetingCommand.Status.COMPLETED
+            command.result = {"job_id": str(child_job.id), "query": child_job.input.get("query")}
+            command.result_text = "Research job queued."
+        elif intent.command_type == MeetingCommand.CommandType.ARTIFACT_REQUEST:
+            artifact = GeneratedArtifact.objects.create(
+                workspace=command.workspace,
+                meeting=command.meeting,
+                kind=intent.payload.get("kind") or GeneratedArtifact.Kind.CHART,
+                title=intent.payload.get("title") or "Meeting artifact",
+                status="queued",
+            )
+            child_job = request_artifact(artifact)
+            command.status = MeetingCommand.Status.COMPLETED
+            command.result = {"artifact_id": str(artifact.id), "job_id": str(child_job.id), "kind": artifact.kind}
+            command.result_text = "Artifact job queued."
+        else:
+            command.status = MeetingCommand.Status.UNSUPPORTED
+            command.result = intent.payload
+            command.result_text = intent.payload.get("reason", "Unsupported command.")
+        with transaction.atomic():
+            command.save(update_fields=["command_type", "status", "result", "result_text", "updated_at"])
+            output = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
+            if job:
+                job = succeed_job(job, output=output)
+            emit_event(
+                workspace=command.workspace,
+                aggregate_type="meeting_command",
+                aggregate_id=str(command.id),
+                event_type="meeting.command.completed" if command.status == MeetingCommand.Status.COMPLETED else "meeting.command.unsupported",
+                payload=output,
+            )
+        return output
+    except Exception as exc:
+        error = str(exc)
+        command.status = MeetingCommand.Status.FAILED
+        command.error_message = error[:4000]
+        with transaction.atomic():
+            command.save(update_fields=["command_type", "status", "error_message", "updated_at"])
+            if job:
+                job = fail_job(job, error)
+            payload = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "status": command.status, "error": command.error_message, "command": serialize_command_payload(command)}
+            emit_event(
+                workspace=command.workspace,
+                aggregate_type="meeting_command",
+                aggregate_id=str(command.id),
+                event_type="meeting.command.failed",
+                payload=payload,
+            )
+        raise
+
+
+@app.task(name="core.update_meeting_summary")
+def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
+    summary = MeetingSummary.objects.select_related("workspace", "meeting", "job").get(id=summary_id)
+    job = JobRun.objects.filter(id=job_id or summary.job_id).first()
+    if job and (job.workspace_id != summary.workspace_id or str(job.input.get("meeting_id")) != str(summary.meeting_id) or str(job.input.get("summary_id")) != str(summary.id)):
+        raise RuntimeError("summary job does not match summary")
+    if job:
+        job = start_job(job)
+    summary.status = MeetingSummary.Status.RUNNING
+    summary.error_message = ""
+    summary.save(update_fields=["status", "error_message", "updated_at"])
+    try:
+        assert_provider_available("ollama")
+        from .summaries import build_summary_prompt, collect_summary_inputs, context_refs, parse_summary_response
+
+        inputs = collect_summary_inputs(summary.meeting)
+        prompt = build_summary_prompt(summary.meeting, **inputs)
+        result = OllamaProvider().generate(prompt)
+        if not result.ok:
+            raise RuntimeError(result.error or "ollama summary failed")
+        parsed = parse_summary_response(str(result.data.get("text", "")))
+        summary.summary_text = parsed["summary_text"]
+        summary.key_points = parsed["key_points"]
+        summary.open_questions = parsed["open_questions"]
+        summary.context_refs = context_refs(inputs["context_results"])
+        summary.transcript_segment_count = len(inputs["segments"])
+        summary.from_segment = inputs["segments"][0] if inputs["segments"] else None
+        summary.to_segment = inputs["segments"][-1] if inputs["segments"] else None
+        summary.model_name = str(result.data.get("model", ""))
+        summary.status = MeetingSummary.Status.READY
+        summary.metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code")}
+        summary.save(
+            update_fields=[
+                "summary_text",
+                "key_points",
+                "open_questions",
+                "context_refs",
+                "transcript_segment_count",
+                "from_segment",
+                "to_segment",
+                "model_name",
+                "status",
+                "metadata",
+                "updated_at",
+            ]
+        )
+        output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
+        record_provider_success("ollama")
+        if job:
+            job = succeed_job(job, output=output)
+        emit_event(
+            workspace=summary.workspace,
+            aggregate_type="meeting_summary",
+            aggregate_id=str(summary.id),
+            event_type="meeting.summary.updated",
+            payload=output,
+        )
+        return output
+    except Exception as exc:
+        error = str(exc)
+        summary.status = MeetingSummary.Status.FAILED
+        summary.error_message = error[:4000]
+        summary.save(update_fields=["status", "error_message", "updated_at"])
+        record_provider_failure("ollama", error)
+        if job:
+            job = fail_job(job, error)
+        payload = {
+            "job_id": str(job.id) if job else None,
+            "meeting_id": str(summary.meeting_id),
+            "summary_id": str(summary.id),
+            "status": summary.status,
+            "error": summary.error_message,
+            "summary": serialize_summary_payload(summary),
+        }
+        emit_event(
+            workspace=summary.workspace,
+            aggregate_type="meeting_summary",
+            aggregate_id=str(summary.id),
+            event_type="meeting.summary.failed",
+            payload=payload,
         )
         raise
 

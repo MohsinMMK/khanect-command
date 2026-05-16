@@ -44,6 +44,27 @@ docker compose -f infra/docker/compose.prod.yml ps
 curl -fsS http://127.0.0.1:8000/api/health/
 ```
 
+## Public Exposure Readiness
+
+Reverse proxy/domain/TLS plan lives in `docs/implementation/public-exposure-plan.md`.
+
+Approval packet lives in `docs/implementation/public-exposure-approval-packet.md`.
+
+No public DNS, proxy, firewall, TLS, or Compose binding changes are allowed without explicit approval recorded in the packet. Current deployment remains private on `127.0.0.1:8000` and `127.0.0.1:5173`.
+
+## Backups
+
+Database backup script and timer docs live in `docs/implementation/vps-backups.md`.
+
+Manual VPS backup:
+
+```bash
+cd /opt/khanect/infra/meeting-ai
+./scripts/vps-backup.sh
+```
+
+Default backup path: `/opt/khanect/backups/meeting-ai`. Phase 15 15-03 covers DB backups only; production restore remains approval-gated and restore drill uses a temporary database.
+
 ## Resource Guardrails
 
 - Keep stack around 4GB RAM cap.
@@ -52,6 +73,8 @@ curl -fsS http://127.0.0.1:8000/api/health/
 - Check disk before model downloads.
 
 ## Rollback
+
+`docker compose down` requires explicit approval before execution.
 
 ```bash
 cd /opt/khanect/infra/meeting-ai

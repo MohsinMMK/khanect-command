@@ -13,6 +13,7 @@ DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
 DEFAULT_OLLAMA_MODEL = "qwen3:1.7b"
 DEFAULT_OLLAMA_TIMEOUT_SECONDS = 30
 DEFAULT_OLLAMA_MAX_TOKENS = 256
+DEFAULT_OLLAMA_MAX_RETRIES = 1
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,7 @@ class OllamaGenerationClient:
         timeout_seconds: int | float | None = None,
         max_tokens: int | None = None,
         options: dict[str, Any] | None = None,
+        max_retries: int | None = None,
     ):
         self.base_url = (base_url or os.getenv("OLLAMA_BASE_URL") or DEFAULT_OLLAMA_BASE_URL).rstrip("/")
         self.model = model or os.getenv("LLM_MODEL") or DEFAULT_OLLAMA_MODEL
@@ -44,6 +46,7 @@ class OllamaGenerationClient:
             os.getenv("OLLAMA_TIMEOUT_SECONDS", str(DEFAULT_OLLAMA_TIMEOUT_SECONDS))
         )
         self.max_tokens = max_tokens or int(os.getenv("OLLAMA_MAX_TOKENS", str(DEFAULT_OLLAMA_MAX_TOKENS)))
+        self.max_retries = max(0, max_retries if max_retries is not None else int(os.getenv("OLLAMA_MAX_RETRIES", str(DEFAULT_OLLAMA_MAX_RETRIES))))
         self.options = dict(options or {})
 
     def generate(
@@ -76,14 +79,21 @@ class OllamaGenerationClient:
             method="POST",
         )
 
-        try:
-            with urlopen(request, timeout=self.timeout_seconds) as response:
-                status_code = getattr(response, "status", None)
-                body = response.read().decode("utf-8")
-        except HTTPError as exc:
-            return self._failure(self._http_error_message(exc), status_code=exc.code)
-        except (TimeoutError, URLError, OSError) as exc:
-            return self._failure(str(exc))
+        attempt_errors: list[str] = []
+        for attempt in range(self.max_retries + 1):
+            try:
+                with urlopen(request, timeout=self.timeout_seconds) as response:
+                    status_code = getattr(response, "status", None)
+                    body = response.read().decode("utf-8")
+                break
+            except HTTPError as exc:
+                if exc.code < 500 or attempt >= self.max_retries:
+                    return self._failure(self._with_attempts(self._http_error_message(exc), attempt_errors), status_code=exc.code)
+                attempt_errors.append(self._http_error_message(exc))
+            except (TimeoutError, URLError, OSError) as exc:
+                if attempt >= self.max_retries:
+                    return self._failure(self._with_attempts(str(exc), attempt_errors))
+                attempt_errors.append(str(exc))
 
         try:
             data = json.loads(body)
@@ -125,6 +135,12 @@ class OllamaGenerationClient:
             status_code=status_code,
             raw=raw or {},
         )
+
+    @staticmethod
+    def _with_attempts(error: str, previous_errors: list[str]) -> str:
+        if not previous_errors:
+            return error
+        return f"{error} after {len(previous_errors) + 1} attempts"
 
     @staticmethod
     def _http_error_message(exc: HTTPError) -> str:

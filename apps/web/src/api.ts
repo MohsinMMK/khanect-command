@@ -63,6 +63,81 @@ export type GeneratedArtifact = {
   created_at: string;
 };
 
+export type MeetingDecision = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  transcript_segment: string | null;
+  title: string;
+  description: string;
+  status: 'proposed' | 'accepted' | 'superseded' | 'reversed';
+  source: 'manual' | 'ai' | 'imported';
+  decided_by: string;
+  decided_at: string | null;
+  confidence: number | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ActionItem = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  transcript_segment: string | null;
+  title: string;
+  description: string;
+  status: 'open' | 'in_progress' | 'done' | 'blocked' | 'canceled';
+  source: 'manual' | 'ai' | 'imported';
+  owner_label: string;
+  due_at: string | null;
+  completed_at: string | null;
+  confidence: number | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MeetingCommand = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  job: string | null;
+  transcript_segment: string | null;
+  source: string;
+  command_text: string;
+  command_type: 'summary_refresh' | 'research_search' | 'artifact_request' | 'unsupported';
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'unsupported';
+  result: Record<string, unknown>;
+  result_text: string;
+  error_message: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MeetingSummary = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  job: string | null;
+  status: 'queued' | 'running' | 'ready' | 'failed';
+  source: 'auto' | 'manual';
+  revision: number;
+  summary_text: string;
+  key_points: string[];
+  open_questions: string[];
+  context_refs: Array<Record<string, unknown>>;
+  transcript_segment_count: number;
+  from_segment: string | null;
+  to_segment: string | null;
+  model_name: string;
+  error_message: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
 export type JobRun = {
   id: string;
   workspace: string | null;
@@ -95,6 +170,10 @@ export type MeetingSnapshot = {
   segments: TranscriptSegment[];
   artifacts: GeneratedArtifact[];
   jobs: JobRun[];
+  decisions: MeetingDecision[];
+  action_items: ActionItem[];
+  summary: MeetingSummary | null;
+  commands: MeetingCommand[];
   events: OutboxEvent[];
 };
 
@@ -218,6 +297,18 @@ export async function requestArtifact(meeting: string, kind: GeneratedArtifact['
     headers: { 'Idempotency-Key': idempotencyKey('artifact') },
     body: JSON.stringify({ meeting, kind, title }),
   });
+}
+
+export async function requestMeetingCommand(meetingId: string, commandText: string): Promise<MeetingCommand> {
+  return apiFetch<MeetingCommand>(`/api/meetings/${meetingId}/commands/`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('command') },
+    body: JSON.stringify({ command_text: commandText, source: 'typed' }),
+  });
+}
+
+export async function listCommands(meetingId: string): Promise<MeetingCommand[]> {
+  return apiFetch<MeetingCommand[]>(`/api/commands/?meeting=${encodeURIComponent(meetingId)}`);
 }
 
 export async function listJobs(meetingId: string): Promise<JobRun[]> {

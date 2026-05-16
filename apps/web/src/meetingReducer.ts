@@ -1,4 +1,4 @@
-import type { GeneratedArtifact, JobRun, Meeting, MeetingSnapshot, OutboxEvent, TranscriptSegment } from './api';
+import type { ActionItem, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSnapshot, MeetingSummary, OutboxEvent, TranscriptSegment } from './api';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
@@ -7,6 +7,10 @@ export type MeetingState = {
   segments: TranscriptSegment[];
   artifacts: GeneratedArtifact[];
   jobs: JobRun[];
+  decisions: MeetingDecision[];
+  actionItems: ActionItem[];
+  summary: MeetingSummary | null;
+  commands: MeetingCommand[];
   events: OutboxEvent[];
   connectionStatus: ConnectionStatus;
   lastSnapshotAt: string | null;
@@ -17,6 +21,8 @@ export type MeetingAction =
   | { type: 'eventReceived'; event: OutboxEvent }
   | { type: 'segmentCreated'; segment: TranscriptSegment }
   | { type: 'artifactRequested'; artifact: GeneratedArtifact }
+  | { type: 'commandRequested'; command: MeetingCommand }
+  | { type: 'commandsLoaded'; commands: MeetingCommand[] }
   | { type: 'jobsLoaded'; jobs: JobRun[] }
   | { type: 'meetingEnded'; meeting: Meeting }
   | { type: 'connectionChanged'; status: ConnectionStatus };
@@ -26,6 +32,10 @@ export const initialMeetingState: MeetingState = {
   segments: [],
   artifacts: [],
   jobs: [],
+  decisions: [],
+  actionItems: [],
+  summary: null,
+  commands: [],
   events: [],
   connectionStatus: 'idle',
   lastSnapshotAt: null,
@@ -53,9 +63,49 @@ function sortJobs(items: JobRun[]): JobRun[] {
   return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
+function sortDecisions(items: MeetingDecision[]): MeetingDecision[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function sortActionItems(items: ActionItem[]): ActionItem[] {
+  return byId(items).sort((a, b) => a.status.localeCompare(b.status) || (a.due_at ?? '').localeCompare(b.due_at ?? '') || b.created_at.localeCompare(a.created_at));
+}
+
+function sortCommands(items: MeetingCommand[]): MeetingCommand[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
 function segmentFromEvent(event: OutboxEvent): TranscriptSegment | null {
   if (event.event_type !== 'transcript.segment.created') return null;
   return event.payload.segment ?? null;
+}
+
+function decisionFromEvent(event: OutboxEvent): MeetingDecision | null {
+  if (event.event_type !== 'decision.created') return null;
+  return event.payload.decision ?? null;
+}
+
+function actionItemFromEvent(event: OutboxEvent): ActionItem | null {
+  if (event.event_type !== 'action_item.created') return null;
+  return event.payload.action_item ?? null;
+}
+
+function commandFromEvent(event: OutboxEvent): MeetingCommand | null {
+  if (!['meeting.command.queued', 'meeting.command.running', 'meeting.command.completed', 'meeting.command.failed', 'meeting.command.unsupported'].includes(event.event_type)) return null;
+  return event.payload.command ?? null;
+}
+
+function summaryFromEvent(event: OutboxEvent): MeetingSummary | null {
+  if (!['meeting.summary.queued', 'meeting.summary.updated', 'meeting.summary.failed'].includes(event.event_type)) return null;
+  return event.payload.summary ?? null;
+}
+
+function newerSummary(current: MeetingSummary | null, incoming: MeetingSummary | null): MeetingSummary | null {
+  if (!incoming) return current;
+  if (!current) return incoming;
+  if (incoming.revision > current.revision) return incoming;
+  if (incoming.revision === current.revision && incoming.updated_at >= current.updated_at) return incoming;
+  return current;
 }
 
 export function meetingReducer(state: MeetingState, action: MeetingAction): MeetingState {
@@ -67,14 +117,26 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
         segments: sortSegments(action.snapshot.segments),
         artifacts: sortArtifacts(action.snapshot.artifacts),
         jobs: sortJobs(action.snapshot.jobs ?? []),
+        decisions: sortDecisions(action.snapshot.decisions ?? []),
+        actionItems: sortActionItems(action.snapshot.action_items ?? []),
+        summary: action.snapshot.summary ?? null,
+        commands: sortCommands(action.snapshot.commands ?? []),
         events: sortEvents(action.snapshot.events),
         lastSnapshotAt: new Date().toISOString(),
       };
     case 'eventReceived': {
       const segment = segmentFromEvent(action.event);
+      const decision = decisionFromEvent(action.event);
+      const actionItem = actionItemFromEvent(action.event);
+      const command = commandFromEvent(action.event);
+      const summary = summaryFromEvent(action.event);
       return {
         ...state,
         segments: segment ? sortSegments([...state.segments, segment]) : state.segments,
+        decisions: decision ? sortDecisions([...state.decisions, decision]) : state.decisions,
+        actionItems: actionItem ? sortActionItems([...state.actionItems, actionItem]) : state.actionItems,
+        summary: newerSummary(state.summary, summary),
+        commands: command ? sortCommands([...state.commands, command]) : state.commands,
         events: sortEvents([...state.events, action.event]),
       };
     }
@@ -82,6 +144,10 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
       return { ...state, segments: sortSegments([...state.segments, action.segment]) };
     case 'artifactRequested':
       return { ...state, artifacts: sortArtifacts([...state.artifacts, action.artifact]) };
+    case 'commandRequested':
+      return { ...state, commands: sortCommands([...state.commands, action.command]) };
+    case 'commandsLoaded':
+      return { ...state, commands: sortCommands([...state.commands, ...action.commands]) };
     case 'jobsLoaded':
       return { ...state, jobs: sortJobs([...state.jobs, ...action.jobs]) };
     case 'meetingEnded':

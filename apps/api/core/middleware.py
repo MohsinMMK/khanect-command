@@ -3,13 +3,61 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import time
+import uuid
 
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 
+from .logging import duration_ms, emit_structured
 from .models import IdempotencyKey, Workspace
 
 ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
+request_logger = logging.getLogger("core.request")
+
+
+class RequestLoggingMiddleware:
+    """Emit safe structured request logs with correlation id."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        started = time.perf_counter()
+        request_id = request.headers.get("X-Request-Id") or uuid.uuid4().hex
+        request.request_id = request_id
+        try:
+            response = self.get_response(request)
+        except Exception:
+            emit_structured(
+                request_logger,
+                logging.ERROR,
+                "request.failed",
+                request_id=request_id,
+                method=request.method,
+                path=request.path,
+                user_id=str(request.user.id) if getattr(request, "user", None) and request.user.is_authenticated else None,
+                workspace_id=request.headers.get("X-Workspace-Id") or request.session.get(ACTIVE_WORKSPACE_SESSION_KEY),
+                duration_ms=duration_ms(started),
+            )
+            raise
+        response["X-Request-Id"] = request_id
+        emit_structured(
+            request_logger,
+            logging.INFO,
+            "request.completed",
+            request_id=request_id,
+            method=request.method,
+            path=request.path,
+            status_code=response.status_code,
+            user_id=str(request.user.id) if getattr(request, "user", None) and request.user.is_authenticated else None,
+            workspace_id=request.headers.get("X-Workspace-Id") or request.session.get(ACTIVE_WORKSPACE_SESSION_KEY),
+            idempotency_key_present=bool(request.headers.get("Idempotency-Key")),
+            duration_ms=duration_ms(started),
+        )
+        return response
+
 
 
 class IdempotencyMiddleware:
@@ -43,16 +91,21 @@ class IdempotencyMiddleware:
             return JsonResponse({"detail": "Idempotency-Key body mismatch"}, status=409)
         if existing and existing.response_status is not None:
             return JsonResponse(existing.response_body, status=existing.response_status, safe=False)
+        if existing:
+            return JsonResponse({"detail": "Idempotency-Key request is still in progress"}, status=409)
+        created = False
         if not existing:
             try:
                 with transaction.atomic():
-                    existing, _created = IdempotencyKey.objects.get_or_create(**scope, defaults={"request_hash": body_hash})
+                    existing, created = IdempotencyKey.objects.get_or_create(**scope, defaults={"request_hash": body_hash})
             except IntegrityError:
                 existing = IdempotencyKey.objects.filter(**scope).first()
             if existing and existing.request_hash != body_hash:
                 return JsonResponse({"detail": "Idempotency-Key body mismatch"}, status=409)
             if existing and existing.response_status is not None:
                 return JsonResponse(existing.response_body, status=existing.response_status, safe=False)
+            if existing and not created:
+                return JsonResponse({"detail": "Idempotency-Key request is still in progress"}, status=409)
         response = self.get_response(request)
         if existing and response.get("Content-Type", "").startswith("application/json"):
             try:

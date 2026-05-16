@@ -100,7 +100,7 @@ class SearxngSearchProviderTests(SimpleTestCase):
     @patch("core.search.urlopen")
     def test_search_returns_degraded_response_for_network_error(self, urlopen):
         urlopen.side_effect = TimeoutError("timed out")
-        provider = SearxngSearchProvider(base_url="https://search.local")
+        provider = SearxngSearchProvider(base_url="https://search.local", max_retries=0)
 
         response = provider.search("django")
 
@@ -108,6 +108,17 @@ class SearxngSearchProviderTests(SimpleTestCase):
         self.assertEqual(response.status, "degraded")
         self.assertEqual(response.results, [])
         self.assertIn("timed out", response.error)
+
+    @patch("core.search.urlopen")
+    def test_search_retries_transient_network_errors(self, urlopen):
+        urlopen.side_effect = [TimeoutError("timed out"), _HttpResponse({"results": []})]
+        provider = SearxngSearchProvider(base_url="https://search.local", max_retries=1)
+
+        response = provider.search("django")
+
+        self.assertTrue(response.ok)
+        self.assertEqual(response.status, "ok")
+        self.assertEqual(urlopen.call_count, 2)
 
     def test_search_rejects_blank_query_without_network_call(self):
         provider = SearxngSearchProvider(base_url="https://search.local")

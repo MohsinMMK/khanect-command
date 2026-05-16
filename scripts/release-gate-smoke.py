@@ -4,13 +4,25 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
+import uuid
+from pathlib import Path
 
 
-def run(cmd: list[str], *, input_text: str | None = None) -> str:
-    return subprocess.check_output(cmd, input=input_text, text=True, stderr=subprocess.STDOUT)
+def run(cmd: list[str], *, input_text: str | None = None, cwd: str | None = None, env: dict[str, str] | None = None) -> str:
+    return subprocess.check_output(cmd, input=input_text, text=True, stderr=subprocess.STDOUT, cwd=cwd, env=env)
+
+
+def run_with_stdin_file(cmd: list[str], path: Path) -> str:
+    with path.open("rb") as handle:
+        completed = subprocess.run(cmd, stdin=handle, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True)
+    return completed.stdout.decode(errors="replace")
 
 
 def compose(base: list[str], *args: str) -> list[str]:
@@ -25,8 +37,34 @@ def last_json_line(output: str) -> dict:
     for line in reversed(output.strip().splitlines()):
         line = line.strip()
         if line.startswith("{") and line.endswith("}"):
-            return json.loads(line)
+            data = json.loads(line)
+            if isinstance(data, dict) and "logger" in data and "event" in data:
+                continue
+            return data
     raise ValueError(f"No JSON object line found in output: {output[-500:]}")
+
+
+def check_health_status(base: list[str]) -> dict:
+    code = r'''
+import json
+from django.test import Client
+client=Client(HTTP_HOST='localhost')
+health=client.get('/api/health/')
+status=client.get('/api/status/')
+body=status.json()
+print(json.dumps({
+  'health': health.status_code,
+  'status_code': status.status_code,
+  'overall': body.get('status'),
+  'database': body.get('dependencies', {}).get('database', {}).get('status'),
+  'redis': body.get('dependencies', {}).get('redis', {}).get('status'),
+  'worker': body.get('dependencies', {}).get('worker', {}).get('status'),
+  'worker_count': body.get('dependencies', {}).get('worker', {}).get('worker_count', 0),
+  'provider_count': len(body.get('providers', [])),
+  'job_keys': sorted(body.get('jobs', {}).keys()),
+}))
+'''
+    return last_json_line(django_shell(base, code))
 
 
 def check_auth_workspace(base: list[str]) -> dict:
@@ -196,38 +234,183 @@ function anonymousRejected() {{
     return json.loads(output.strip().splitlines()[-1])
 
 
-def check_backup_restore(base: list[str]) -> dict:
-    stamp = int(time.time())
-    dump_path = f"/tmp/meeting_ai_gate_{stamp}.dump"
-    run(compose(base, "exec", "-T", "db", "pg_dump", "-U", "meeting_ai", "-d", "meeting_ai", "-Fc", "-f", dump_path))
-    run(compose(base, "exec", "-T", "db", "createdb", "-U", "meeting_ai", "meeting_ai_restore_gate"))
+def _safe_temp_db_name() -> str:
+    return f"meeting_ai_restore_gate_{int(time.time())}_{uuid.uuid4().hex[:8]}"
+
+
+def _ensure_safe_temp_db_name(name: str) -> None:
+    if not re.fullmatch(r"meeting_ai_restore_gate_[0-9]+_[0-9a-f]{8}", name):
+        raise ValueError(f"unsafe restore drill database name: {name}")
+
+
+def _latest_dump_from_backup_output(output: str, backup_dir: Path) -> Path:
+    for line in output.splitlines():
+        if "backup_created=" in line:
+            value = line.split("backup_created=", 1)[1].split(" ", 1)[0].strip()
+            return Path(value)
+    dumps = sorted(backup_dir.glob("meeting-ai-db-*.dump"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not dumps:
+        raise RuntimeError(f"backup script did not create dump in {backup_dir}")
+    return dumps[0]
+
+
+def _verify_sha256_if_present(dump_path: Path) -> bool:
+    sha_path = Path(f"{dump_path}.sha256")
+    if not sha_path.exists():
+        return False
+    run(["sha256sum", "-c", sha_path.name], cwd=str(dump_path.parent))
+    return True
+
+
+def _verify_metadata_if_present(dump_path: Path) -> bool:
+    meta_path = Path(f"{dump_path}.json")
+    if not meta_path.exists():
+        return False
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    expected_size = dump_path.stat().st_size
+    if int(meta.get("size_bytes", -1)) != expected_size:
+        raise RuntimeError("backup metadata size mismatch")
+    if meta.get("sha256"):
+        actual = run(["sha256sum", str(dump_path)]).split()[0]
+        if actual != meta["sha256"]:
+            raise RuntimeError("backup metadata sha256 mismatch")
+    return True
+
+
+def _pipe_dump_to_db(base: list[str], dump_path: Path, script: str, temp_db: str) -> str:
+    return run_with_stdin_file(
+        compose(base, "exec", "-T", "-e", f"TEMP_DB={temp_db}", "db", "sh", "-lc", script),
+        dump_path,
+    )
+
+
+def _count_restored_rows(base: list[str], temp_db: str, table: str) -> int:
+    query = f"select count(*) from {table};"
+    output = run(compose(base, "exec", "-T", "-e", f"TEMP_DB={temp_db}", "-e", f"QUERY={query}", "db", "sh", "-lc", 'psql -U "$POSTGRES_USER" -d "$TEMP_DB" -Atc "$QUERY"'))
+    return int(output.strip() or "0")
+
+
+def _drop_temp_db(base: list[str], temp_db: str) -> None:
+    run(compose(base, "exec", "-T", "-e", f"TEMP_DB={temp_db}", "db", "sh", "-lc", 'dropdb -U "$POSTGRES_USER" --maintenance-db "$POSTGRES_DB" --if-exists "$TEMP_DB"'))
+
+
+def check_backup_restore(
+    base: list[str],
+    *,
+    compose_file: str,
+    restore_drill_from_dump: str | None = None,
+    keep_db: bool = False,
+    keep_backup: bool = False,
+    backup_dir: str | None = None,
+) -> dict:
+    temp_db = _safe_temp_db_name()
+    _ensure_safe_temp_db_name(temp_db)
+    generated_backup_dir: Path | None = None
+    backup_output = ""
+    if restore_drill_from_dump:
+        dump_path = Path(restore_drill_from_dump)
+        if not dump_path.exists():
+            raise FileNotFoundError(f"restore drill dump not found: {dump_path}")
+    else:
+        generated_backup_dir = Path(backup_dir) if backup_dir else Path(tempfile.mkdtemp(prefix="meeting-ai-gate-backup-"))
+        generated_backup_dir.mkdir(parents=True, exist_ok=True)
+        env = {**os.environ, "COMPOSE_FILE": compose_file, "BACKUP_DIR": str(generated_backup_dir)}
+        backup_output = run(["bash", "scripts/vps-backup.sh", "--no-prune"], env=env)
+        dump_path = _latest_dump_from_backup_output(backup_output, generated_backup_dir)
+
+    backup_generated = restore_drill_from_dump is None
     try:
-        run(compose(base, "exec", "-T", "db", "pg_restore", "-U", "meeting_ai", "-d", "meeting_ai_restore_gate", dump_path))
-        count = run(compose(base, "exec", "-T", "db", "psql", "-U", "meeting_ai", "-d", "meeting_ai_restore_gate", "-Atc", "select count(*) from core_workspace;"))
-        return {"restored": True, "workspace_count": int(count.strip() or "0")}
+        sha_verified = _verify_sha256_if_present(dump_path)
+        metadata_verified = _verify_metadata_if_present(dump_path)
+        catalog_script = 'set -e; tmp=$(mktemp); trap "rm -f \"$tmp\"" EXIT; cat > "$tmp"; pg_restore -l "$tmp" >/dev/null'
+        _pipe_dump_to_db(base, dump_path, catalog_script, temp_db)
+        catalog_verified = True
+        _drop_temp_db(base, temp_db)
+        run(compose(base, "exec", "-T", "-e", f"TEMP_DB={temp_db}", "db", "sh", "-lc", 'createdb -U "$POSTGRES_USER" --maintenance-db "$POSTGRES_DB" "$TEMP_DB"'))
+        restore_script = 'set -e; tmp=$(mktemp); trap "rm -f \"$tmp\"" EXIT; cat > "$tmp"; pg_restore --no-owner --no-privileges -U "$POSTGRES_USER" -d "$TEMP_DB" "$tmp"'
+        _pipe_dump_to_db(base, dump_path, restore_script, temp_db)
+        workspace_count = _count_restored_rows(base, temp_db, "core_workspace")
+        meeting_count = _count_restored_rows(base, temp_db, "core_meeting")
+        migration_count = _count_restored_rows(base, temp_db, "django_migrations")
+        restored = migration_count > 0
+        return {
+            "restored": restored,
+            "backup_path": str(dump_path),
+            "backup_generated": backup_generated,
+            "sha_verified": sha_verified,
+            "metadata_verified": metadata_verified,
+            "catalog_verified": catalog_verified,
+            "temp_db": temp_db,
+            "cleanup": "kept" if keep_db else "dropped",
+            "workspace_count": workspace_count,
+            "meeting_count": meeting_count,
+            "migration_count": migration_count,
+        }
     finally:
-        run(compose(base, "exec", "-T", "db", "dropdb", "-U", "meeting_ai", "--if-exists", "meeting_ai_restore_gate"))
-        run(compose(base, "exec", "-T", "db", "rm", "-f", dump_path))
+        if not keep_db:
+            _drop_temp_db(base, temp_db)
+        if generated_backup_dir and not keep_backup and not backup_dir:
+            shutil.rmtree(generated_backup_dir, ignore_errors=True)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--compose-file", default="infra/docker/compose.local.yml")
+    parser.add_argument("--skip-backup-restore", action="store_true", help="Skip non-destructive backup restore drill.")
+    parser.add_argument("--restore-drill-from-dump", help="Restore drill from existing host-side pg_dump custom-format file.")
+    parser.add_argument("--restore-drill-keep-db", action="store_true", help="Keep temporary restore database for inspection.")
+    parser.add_argument("--backup-dir", help="Directory for release-gate generated backup artifact. Defaults to temporary directory.")
+    parser.add_argument("--keep-backup", action="store_true", help="Keep release-gate generated temporary backup artifact.")
+    parser.add_argument("--restore-drill-only", action="store_true", help="Run only the non-destructive backup restore drill.")
     args = parser.parse_args()
     base = ["docker", "compose", "-f", args.compose_file]
+    backup_restore = {"skipped": True} if args.skip_backup_restore else check_backup_restore(
+        base,
+        compose_file=args.compose_file,
+        restore_drill_from_dump=args.restore_drill_from_dump,
+        keep_db=args.restore_drill_keep_db,
+        keep_backup=args.keep_backup,
+        backup_dir=args.backup_dir,
+    )
+    backup_ok = (
+        backup_restore.get("skipped") is True
+        or (
+            backup_restore.get("restored") is True
+            and (backup_restore.get("sha_verified") is True or backup_restore.get("backup_generated") is False)
+            and (backup_restore.get("metadata_verified") is True or backup_restore.get("backup_generated") is False)
+            and backup_restore.get("catalog_verified") is True
+            and backup_restore.get("migration_count", 0) > 0
+        )
+    )
+    if args.restore_drill_only:
+        results = {"backup_restore": backup_restore}
+        print(json.dumps(results, indent=2))
+        return 0 if backup_ok else 1
     results = {
+        "health_status": check_health_status(base),
         "auth_workspace": check_auth_workspace(base),
         "meeting_dashboard": check_meeting_dashboard(base),
         "websocket_reconnect": check_websocket(base),
         "idempotency": check_idempotency(base),
         "failed_job": check_failed_job(base),
-        "backup_restore": check_backup_restore(base),
+        "backup_restore": backup_restore,
     }
     print(json.dumps(results, indent=2))
+    health_status = results["health_status"]
     auth = results["auth_workspace"]
     dashboard = results["meeting_dashboard"]
     ok = (
-        auth["anonymous_workspaces"] in {401, 403}
+        health_status["health"] == 200
+        and health_status["status_code"] == 200
+        and health_status["overall"] in {"ok", "degraded"}
+        and health_status["database"] == "ok"
+        and health_status["redis"] == "ok"
+        and health_status["worker"] == "ok"
+        and health_status["worker_count"] >= 1
+        and health_status["provider_count"] >= 3
+        and "counts" in health_status["job_keys"]
+        and "dead_letter_count" in health_status["job_keys"]
+        and auth["anonymous_workspaces"] in {401, 403}
         and auth["login"] == 200
         and auth["create_workspace"] == 201
         and auth["switch"] == 200
@@ -258,7 +441,7 @@ def main() -> int:
         and results["idempotency"]["second"] == 201
         and results["idempotency"]["mismatch"] == 409
         and results["failed_job"]["job_status"] in {"failed", "dead_letter"}
-        and results["backup_restore"]["restored"] is True
+        and backup_ok
     )
     return 0 if ok else 1
 

@@ -111,6 +111,147 @@ class GeneratedArtifact(TimestampedModel):
     error_message = models.TextField(blank=True)
 
 
+class MeetingDecision(TimestampedModel):
+    class Status(models.TextChoices):
+        PROPOSED = "proposed", "Proposed"
+        ACCEPTED = "accepted", "Accepted"
+        SUPERSEDED = "superseded", "Superseded"
+        REVERSED = "reversed", "Reversed"
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Manual"
+        AI = "ai", "AI"
+        IMPORTED = "imported", "Imported"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="decisions")
+    transcript_segment = models.ForeignKey(TranscriptSegment, on_delete=models.SET_NULL, null=True, blank=True, related_name="decisions")
+    title = models.CharField(max_length=220)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.ACCEPTED)
+    source = models.CharField(max_length=30, choices=Source.choices, default=Source.MANUAL)
+    decided_by = models.CharField(max_length=160, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    confidence = models.FloatField(null=True, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "created_at"], name="core_decision_work_meet_idx"),
+            models.Index(fields=["workspace", "meeting", "status"], name="core_decision_status_idx"),
+        ]
+
+
+class ActionItem(TimestampedModel):
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        IN_PROGRESS = "in_progress", "In progress"
+        DONE = "done", "Done"
+        BLOCKED = "blocked", "Blocked"
+        CANCELED = "canceled", "Canceled"
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Manual"
+        AI = "ai", "AI"
+        IMPORTED = "imported", "Imported"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="action_items")
+    transcript_segment = models.ForeignKey(TranscriptSegment, on_delete=models.SET_NULL, null=True, blank=True, related_name="action_items")
+    title = models.CharField(max_length=220)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.OPEN)
+    source = models.CharField(max_length=30, choices=Source.choices, default=Source.MANUAL)
+    owner_label = models.CharField(max_length=160, blank=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    confidence = models.FloatField(null=True, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["status", "due_at", "-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "created_at"], name="core_action_work_meet_idx"),
+            models.Index(fields=["workspace", "meeting", "status"], name="core_action_status_idx"),
+        ]
+
+
+class MeetingCommand(TimestampedModel):
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+        UNSUPPORTED = "unsupported", "Unsupported"
+
+    class CommandType(models.TextChoices):
+        SUMMARY_REFRESH = "summary_refresh", "Summary refresh"
+        RESEARCH_SEARCH = "research_search", "Research search"
+        ARTIFACT_REQUEST = "artifact_request", "Artifact request"
+        UNSUPPORTED = "unsupported", "Unsupported"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="commands")
+    transcript_segment = models.ForeignKey(TranscriptSegment, on_delete=models.SET_NULL, null=True, blank=True, related_name="commands")
+    job = models.ForeignKey("JobRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="meeting_commands")
+    source = models.CharField(max_length=30, default="manual")
+    command_text = models.TextField()
+    command_type = models.CharField(max_length=40, choices=CommandType.choices, default=CommandType.UNSUPPORTED)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.QUEUED)
+    result = models.JSONField(default=dict, blank=True)
+    result_text = models.TextField(blank=True)
+    error_message = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "created_at"], name="core_command_work_meet_idx"),
+            models.Index(fields=["workspace", "meeting", "status"], name="core_command_status_idx"),
+        ]
+
+
+class MeetingSummary(TimestampedModel):
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
+    class Source(models.TextChoices):
+        AUTO = "auto", "Auto"
+        MANUAL = "manual", "Manual"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="summaries")
+    job = models.ForeignKey("JobRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="meeting_summaries")
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.QUEUED)
+    source = models.CharField(max_length=30, choices=Source.choices, default=Source.AUTO)
+    revision = models.PositiveIntegerField(default=1)
+    summary_text = models.TextField(blank=True)
+    key_points = models.JSONField(default=list, blank=True)
+    open_questions = models.JSONField(default=list, blank=True)
+    context_refs = models.JSONField(default=list, blank=True)
+    transcript_segment_count = models.PositiveIntegerField(default=0)
+    from_segment = models.ForeignKey(TranscriptSegment, on_delete=models.SET_NULL, null=True, blank=True, related_name="summary_starts")
+    to_segment = models.ForeignKey(TranscriptSegment, on_delete=models.SET_NULL, null=True, blank=True, related_name="summary_ends")
+    model_name = models.CharField(max_length=120, blank=True)
+    error_message = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-revision", "-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "revision"], name="core_summary_revision_idx"),
+            models.Index(fields=["workspace", "meeting", "status"], name="core_summary_status_idx"),
+        ]
+
+
 class IdempotencyKey(TimestampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True)
