@@ -6,7 +6,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 
 ## Phases
 
-- [ ] **Phase 17: Stabilization and Test Confidence** - Pin dependencies, expand frontend tests, and harden release gates.
+- [x] **Phase 17: Stabilization and Test Confidence** - Pin dependencies, expand frontend tests, and harden release gates.
 - [ ] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
 - [ ] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
 - [ ] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
@@ -22,11 +22,11 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 1. Frontend dependencies are pinned and lockfile/build remain clean.
 2. Frontend auth/workspace/meeting/command/reconnect flows have automated coverage.
 3. Backend regression suite and release gate run with clear local/VPS pass-fail evidence.
-**Plans**: 4 planned.
-- [ ] 17-01: Pin frontend dependencies and verify reproducible build.
-- [ ] 17-02: Add frontend component/browser smoke coverage for core flows.
-- [ ] 17-03: Run and harden backend regression suite after dependency/config updates.
-- [ ] 17-04: Improve release gate output and documentation for beta go/no-go.
+**Plans**: 4 complete.
+- [x] 17-01: Pin frontend dependencies and verify reproducible build.
+- [x] 17-02: Add frontend component/browser smoke coverage for core flows.
+- [x] 17-03: Run and harden backend regression suite after dependency/config updates.
+- [x] 17-04: Improve release gate output and documentation for beta go/no-go.
 
 ### Phase 18: Production Operations Readiness
 **Goal**: Operators can recover, monitor, and safely retain data before real users.  
@@ -89,7 +89,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 
 | Phase | Plans Complete | Status | Completed |
 |---|---:|---|---|
-| 17. Stabilization and Test Confidence | 0/4 | Planned | - |
+| 17. Stabilization and Test Confidence | 4/4 | Complete | 2026-05-16 |
 | 18. Production Operations Readiness | 0/4 | Planned | - |
 | 19. Live Provider Runtime Validation | 0/4 | Planned | - |
 | 20. Product Beta UX | 0/4 | Planned | - |

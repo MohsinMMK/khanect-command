@@ -1,0 +1,197 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GeneratedArtifact, Meeting, MeetingCommand, MeetingSnapshot, TranscriptSegment } from '../api';
+import { MeetingDashboard } from './MeetingDashboard';
+
+vi.mock('../api', async () => {
+  return {
+    createTranscriptSegment: vi.fn(),
+    endMeeting: vi.fn(),
+    getMeetingSnapshot: vi.fn(),
+    listCommands: vi.fn(),
+    listJobs: vi.fn(),
+    requestArtifact: vi.fn(),
+    requestMeetingCommand: vi.fn(),
+  };
+});
+
+vi.mock('../meetingSocket', () => ({
+  connectMeetingSocket: vi.fn(() => vi.fn()),
+}));
+
+import { createTranscriptSegment, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand } from '../api';
+import { connectMeetingSocket } from '../meetingSocket';
+
+const now = '2026-05-16T00:00:00.000Z';
+
+function meeting(overrides: Partial<Meeting> = {}): Meeting {
+  return {
+    id: 'meeting-1',
+    workspace: 'workspace-1',
+    title: 'Beta Readiness',
+    status: 'active',
+    started_at: now,
+    ended_at: null,
+    created_at: now,
+    updated_at: now,
+    ...overrides,
+  };
+}
+
+function segment(overrides: Partial<TranscriptSegment> = {}): TranscriptSegment {
+  return {
+    id: 'segment-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    speaker: 'Ada',
+    text: 'Stabilize tests.',
+    source: 'manual',
+    start_ms: 0,
+    end_ms: 1000,
+    confidence: null,
+    revision: 1,
+    created_at: now,
+    ...overrides,
+  };
+}
+
+function artifact(overrides: Partial<GeneratedArtifact> = {}): GeneratedArtifact {
+  return {
+    id: 'artifact-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    kind: 'chart',
+    title: 'Beta chart',
+    status: 'queued',
+    content_json: {},
+    file_path: '',
+    error_message: '',
+    created_at: now,
+    ...overrides,
+  };
+}
+
+function command(overrides: Partial<MeetingCommand> = {}): MeetingCommand {
+  return {
+    id: 'command-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    job: null,
+    transcript_segment: null,
+    source: 'user',
+    command_text: 'summarize this meeting',
+    command_type: 'summary_refresh',
+    status: 'queued',
+    result: {},
+    result_text: '',
+    error_message: '',
+    metadata: {},
+    created_at: now,
+    updated_at: now,
+    ...overrides,
+  };
+}
+
+function snapshot(overrides: Partial<MeetingSnapshot> = {}): MeetingSnapshot {
+  return {
+    meeting: meeting(),
+    segments: [],
+    artifacts: [],
+    jobs: [],
+    decisions: [],
+    action_items: [],
+    summary: null,
+    commands: [],
+    events: [],
+    ...overrides,
+  };
+}
+
+const mockedSnapshot = vi.mocked(getMeetingSnapshot);
+const mockedCreateTranscriptSegment = vi.mocked(createTranscriptSegment);
+const mockedRequestCommand = vi.mocked(requestMeetingCommand);
+const mockedRequestArtifact = vi.mocked(requestArtifact);
+const mockedListJobs = vi.mocked(listJobs);
+const mockedListCommands = vi.mocked(listCommands);
+const mockedConnectMeetingSocket = vi.mocked(connectMeetingSocket);
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.clearAllMocks();
+  mockedSnapshot.mockResolvedValue(snapshot());
+  mockedCreateTranscriptSegment.mockResolvedValue(segment());
+  mockedRequestCommand.mockResolvedValue(command());
+  mockedRequestArtifact.mockResolvedValue(artifact());
+  mockedListJobs.mockResolvedValue([]);
+  mockedListCommands.mockResolvedValue([]);
+  mockedConnectMeetingSocket.mockReturnValue(vi.fn());
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('MeetingDashboard', () => {
+  it('loads snapshot, renders meeting, and connects socket', async () => {
+    const onMeetingUpdated = vi.fn();
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={onMeetingUpdated} />);
+
+    expect(await screen.findByText('Beta Readiness')).toBeInTheDocument();
+    expect(onMeetingUpdated).toHaveBeenCalledWith(expect.objectContaining({ id: 'meeting-1' }));
+    expect(mockedConnectMeetingSocket).toHaveBeenCalledWith(expect.objectContaining({ meetingId: 'meeting-1' }));
+  });
+
+  it('submits transcript text through API and reloads snapshot', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+
+    await screen.findByText('Beta Readiness');
+    await user.type(screen.getByPlaceholderText('Speaker'), 'Ada');
+    await user.type(screen.getByPlaceholderText('Add transcript text'), 'Ship safer tests');
+    await user.click(screen.getByRole('button', { name: 'Add transcript' }));
+
+    await waitFor(() => expect(mockedCreateTranscriptSegment).toHaveBeenCalledWith({ meeting: 'meeting-1', speaker: 'Ada', text: 'Ship safer tests' }));
+  });
+
+  it('submits meeting commands through API', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+
+    await screen.findByText('Beta Readiness');
+    await user.click(screen.getByRole('button', { name: 'summarize this meeting' }));
+    await user.click(screen.getByRole('button', { name: 'Run command' }));
+
+    await waitFor(() => expect(mockedRequestCommand).toHaveBeenCalledWith('meeting-1', 'summarize this meeting'));
+  });
+
+  it('requests artifacts through API', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+
+    await screen.findByText('Beta Readiness');
+    await user.type(screen.getByPlaceholderText('Artifact title'), 'Launch chart');
+    await user.click(screen.getByRole('button', { name: 'Request' }));
+
+    await waitFor(() => expect(mockedRequestArtifact).toHaveBeenCalledWith('meeting-1', 'chart', 'Launch chart'));
+  });
+
+  it('dispatches socket events into visible transcript state', async () => {
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+    await screen.findByText('Beta Readiness');
+
+    const options = mockedConnectMeetingSocket.mock.calls[0][0];
+    options.onEvent({
+      id: 'event-1',
+      workspace: 'workspace-1',
+      aggregate_type: 'transcript_segment',
+      aggregate_id: 'segment-2',
+      event_type: 'transcript.segment.created',
+      payload: { segment: segment({ id: 'segment-2', text: 'Live update landed.' }) },
+      published_at: null,
+      created_at: now,
+    });
+
+    await waitFor(() => expect(screen.getAllByText('Live update landed.').length).toBeGreaterThanOrEqual(1));
+  });
+});

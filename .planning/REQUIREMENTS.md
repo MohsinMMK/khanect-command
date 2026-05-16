@@ -7,10 +7,10 @@
 
 ### Stabilization and Test Confidence
 
-- [ ] **STAB-01**: Frontend dependencies are pinned to concrete versions and build reproducibility is verified.
-- [ ] **STAB-02**: Frontend reducer/component/browser tests cover auth, workspace, meeting dashboard, command UX, and reconnect behavior.
-- [ ] **STAB-03**: Backend regression tests cover all critical v1.1 flows after dependency/config changes.
-- [ ] **STAB-04**: Release gate produces clear pass/fail output for local and VPS smoke checks.
+- [x] **STAB-01**: Frontend dependencies are pinned to concrete versions and build reproducibility is verified.
+- [x] **STAB-02**: Frontend reducer/component/browser tests cover auth, workspace, meeting dashboard, command UX, and reconnect behavior.
+- [x] **STAB-03**: Backend regression tests cover all critical v1.1 flows after dependency/config changes.
+- [x] **STAB-04**: Release gate produces clear pass/fail output for local and VPS smoke checks.
 
 ### Production Operations
 
@@ -61,7 +61,7 @@
 
 | Requirement Area | Planned Phase | Status |
 |---|---|---|
-| STAB | Phase 17 | Planned |
+| STAB | Phase 17 | Complete |
 | OPS12 | Phase 18 | Planned |
 | PRODPROV | Phase 19 | Planned |
 | BETA | Phase 20 | Planned |

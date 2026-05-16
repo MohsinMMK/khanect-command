@@ -43,11 +43,17 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [ ] v1.2 Production Beta Readiness: stabilization, production ops, provider runtime, beta UX, and approval-gated public exposure.
+- [ ] v1.2 Production Beta Readiness: production ops, provider runtime, beta UX, and approval-gated public exposure.
 - [ ] Public exposure execution only after explicit approval packet acceptance.
 - [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
 - [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
-- [ ] Frontend component/browser test coverage for auth/workspace/meeting/command/reconnect flows.
+
+### Validated in v1.2
+
+- ✓ Frontend dependency pins and reproducible build/test commands.
+- ✓ Frontend Vitest/React Testing Library coverage for reducer, WebSocket reconnect, command panel, and meeting dashboard flows.
+- ✓ Backend critical regression coverage inventory and regression suite documentation.
+- ✓ Local/release gate scripts now emit clearer named pass/fail checks.
 
 ### Out of Scope
 
@@ -107,4 +113,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after v1.2 scope selection.*
+*Last updated: 2026-05-16 after Phase 17 completion.*

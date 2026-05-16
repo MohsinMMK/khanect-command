@@ -10,12 +10,12 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 ## Current Position
 
 Milestone: v1.2 Production Beta Readiness  
-Phase: 17 of 21 (Stabilization and Test Confidence)
-Plan: 4 of 4 in current phase planned
-Status: Phase 17 planned; ready to execute
-Last activity: 2026-05-16 - Planned Phase 17 `Stabilization and Test Confidence` with 4 executable plans.
+Phase: 18 of 21 (Production Operations Readiness)
+Plan: 0 of 4 in current phase
+Status: Phase 17 complete; ready to plan Phase 18
+Last activity: 2026-05-16 - Completed Phase 17 `Stabilization and Test Confidence` with dependency pins, frontend tests, backend regression guard, and release gate output/docs.
 
-Progress: [----------] 0% for v1.2
+Progress: [██--------] 20% for v1.2
 
 ## GSD Configuration
 
@@ -45,7 +45,7 @@ Delivered:
 
 ## v1.2 Scope
 
-- Stabilization and test confidence. *(Phase 17 planned.)*
+- Stabilization and test confidence. *(Phase 17 complete.)*
 - Production operations readiness. *(Phase 18 planned.)*
 - Live provider runtime validation. *(Phase 19 planned.)*
 - Product beta UX. *(Phase 20 planned.)*
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Execute Phase 17: Stabilization and Test Confidence.
+- Plan Phase 18: Production Operations Readiness.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -105,10 +105,10 @@ Delivered:
 - Secrets remain local `.env`; production secret process is documented and validated, but real public exposure secrets must be reviewed before launch.
 - Channels layer defaults to in-memory for local compatibility but can switch to Redis with `CHANNEL_LAYER_BACKEND=redis`; durable outbox dispatcher is still v1.2 work.
 - Phase 13 VPS smoke did not run live Ollama/SearXNG services because they are not deployed in the private stack; adapters degraded safely on DNS failures. v1.2 must decide deploy vs honest stub before beta demos.
-- Frontend dependency versions currently use `latest`; v1.2 Phase 17 should pin versions.
+- Local backend pytest outside Compose can fail with `psycopg.OperationalError: failed to resolve host 'db'`; run DB-backed tests in Compose/VPS environment or start local DB before treating as app regression.
 
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 17 planned. Ready to execute Phase 17 `Stabilization and Test Confidence`.  
-Resume file: `.planning/phases/17-stabilization-and-test-confidence/17-01-PLAN.md`
+Stopped at: Phase 17 complete. Ready to plan Phase 18 `Production Operations Readiness`.  
+Resume file: `.planning/ROADMAP.md`

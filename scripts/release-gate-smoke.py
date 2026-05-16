@@ -382,10 +382,25 @@ def main() -> int:
             and backup_restore.get("migration_count", 0) > 0
         )
     )
+    checks: list[dict] = []
+
+    def record(name: str, passed: bool, detail: str, data: dict | None = None) -> None:
+        checks.append({"name": name, "status": "PASS" if passed else "FAIL", "detail": detail, "data": data or {}})
+
     if args.restore_drill_only:
-        results = {"backup_restore": backup_restore}
+        record(
+            "backup_restore",
+            backup_ok,
+            "restore drill passed" if backup_ok else "restore drill failed",
+            backup_restore,
+        )
+        results = {"backup_restore": backup_restore, "checks": checks}
         print(json.dumps(results, indent=2))
+        print("\nRelease gate summary")
+        for check in checks:
+            print(f"{check['status']:4} {check['name']}: {check['detail']}")
         return 0 if backup_ok else 1
+
     results = {
         "health_status": check_health_status(base),
         "auth_workspace": check_auth_workspace(base),
@@ -395,11 +410,12 @@ def main() -> int:
         "failed_job": check_failed_job(base),
         "backup_restore": backup_restore,
     }
-    print(json.dumps(results, indent=2))
     health_status = results["health_status"]
     auth = results["auth_workspace"]
     dashboard = results["meeting_dashboard"]
-    ok = (
+
+    record(
+        "health_status",
         health_status["health"] == 200
         and health_status["status_code"] == 200
         and health_status["overall"] in {"ok", "degraded"}
@@ -409,8 +425,13 @@ def main() -> int:
         and health_status["worker_count"] >= 1
         and health_status["provider_count"] >= 3
         and "counts" in health_status["job_keys"]
-        and "dead_letter_count" in health_status["job_keys"]
-        and auth["anonymous_workspaces"] in {401, 403}
+        and "dead_letter_count" in health_status["job_keys"],
+        f"overall={health_status.get('overall')} db={health_status.get('database')} redis={health_status.get('redis')} worker={health_status.get('worker')}",
+        health_status,
+    )
+    record(
+        "auth_workspace",
+        auth["anonymous_workspaces"] in {401, 403}
         and auth["login"] == 200
         and auth["create_workspace"] == 201
         and auth["switch"] == 200
@@ -418,8 +439,13 @@ def main() -> int:
         and auth["meeting_workspace"] == auth["active_workspace"]
         and auth["other_switch"] == 404
         and auth["logout"] == 200
-        and auth["post_logout_workspaces"] in {401, 403}
-        and dashboard["create"] == 201
+        and auth["post_logout_workspaces"] in {401, 403},
+        f"login={auth.get('login')} workspace={auth.get('create_workspace')} isolation={auth.get('other_switch')}",
+        auth,
+    )
+    record(
+        "meeting_dashboard",
+        dashboard["create"] == 201
         and dashboard["replay"] == 201
         and dashboard["same_meeting"] is True
         and dashboard["snapshot_meeting"] is True
@@ -433,16 +459,46 @@ def main() -> int:
         and "artifact.ready" in dashboard["event_types"]
         and dashboard["end"] == 200
         and dashboard["ended_status"] == "ended"
-        and dashboard["ended_segment"] == 400
-        and results["websocket_reconnect"]["first"] == "connected"
-        and results["websocket_reconnect"]["second"] == "connected"
-        and results["websocket_reconnect"]["anonymous_rejected"] is True
-        and results["idempotency"]["first"] == 201
-        and results["idempotency"]["second"] == 201
-        and results["idempotency"]["mismatch"] == 409
-        and results["failed_job"]["job_status"] in {"failed", "dead_letter"}
-        and backup_ok
+        and dashboard["ended_segment"] == 400,
+        f"meeting={dashboard.get('create')} segments={dashboard.get('segment_count')} artifacts={dashboard.get('snapshot_artifacts')}",
+        dashboard,
     )
+    record(
+        "websocket_reconnect",
+        results["websocket_reconnect"]["first"] == "connected"
+        and results["websocket_reconnect"]["second"] == "connected"
+        and results["websocket_reconnect"]["anonymous_rejected"] is True,
+        f"first={results['websocket_reconnect'].get('first')} second={results['websocket_reconnect'].get('second')}",
+        results["websocket_reconnect"],
+    )
+    record(
+        "idempotency",
+        results["idempotency"]["first"] == 201
+        and results["idempotency"]["second"] == 201
+        and results["idempotency"]["mismatch"] == 409,
+        f"first={results['idempotency'].get('first')} second={results['idempotency'].get('second')} mismatch={results['idempotency'].get('mismatch')}",
+        results["idempotency"],
+    )
+    record(
+        "failed_job",
+        results["failed_job"]["job_status"] in {"failed", "dead_letter"},
+        f"job_status={results['failed_job'].get('job_status')}",
+        results["failed_job"],
+    )
+    record(
+        "backup_restore",
+        backup_ok,
+        "skipped" if backup_restore.get("skipped") is True else f"restored={backup_restore.get('restored')} catalog={backup_restore.get('catalog_verified')}",
+        backup_restore,
+    )
+
+    results["checks"] = checks
+    print(json.dumps(results, indent=2))
+    print("\nRelease gate summary")
+    for check in checks:
+        print(f"{check['status']:4} {check['name']}: {check['detail']}")
+
+    ok = all(check["status"] == "PASS" for check in checks)
     return 0 if ok else 1
 
 
