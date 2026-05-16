@@ -1,6 +1,7 @@
 """Core API views and viewsets."""
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.db import connection, models
@@ -14,8 +15,9 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .models import GeneratedArtifact, JobRun, Meeting, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
+from .models import AudioChunk, GeneratedArtifact, JobRun, Meeting, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
 from .serializers import (
+    AudioChunkSerializer,
     AuthSessionSerializer,
     GeneratedArtifactSerializer,
     JobRunSerializer,
@@ -27,7 +29,17 @@ from .serializers import (
     UploadedContextSerializer,
     WorkspaceSerializer,
 )
-from .services import create_transcript_segment, emit_event, ingest_context, request_artifact, retrieve_context
+from .services import (
+    create_transcript_segment,
+    emit_event,
+    ingest_context,
+    request_artifact,
+    request_audio_transcription,
+    request_llm_generation,
+    request_research_search,
+    retrieve_context,
+    store_audio_file,
+)
 
 ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
 
@@ -213,6 +225,30 @@ class MeetingViewSet(WorkspaceScopedViewSet):
             }
         )
 
+    @action(detail=True, methods=["post"])
+    def generate(self, request, pk=None):
+        meeting = self.get_object()
+        prompt = str(request.data.get("prompt", "")).strip()
+        if not prompt:
+            raise ValidationError({"prompt": "Prompt is required."})
+        purpose = str(request.data.get("purpose", "generate")).strip() or "generate"
+        job = request_llm_generation(workspace=meeting.workspace, meeting=meeting, prompt=prompt, purpose=purpose)
+        return Response(JobRunSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["post"])
+    def research(self, request, pk=None):
+        meeting = self.get_object()
+        query = str(request.data.get("query", "")).strip()
+        if not query:
+            raise ValidationError({"query": "Query is required."})
+        try:
+            max_results = int(request.data.get("max_results", settings.SEARXNG_MAX_RESULTS))
+        except (TypeError, ValueError):
+            raise ValidationError({"max_results": "Must be an integer."})
+        max_results = max(1, min(max_results, 10))
+        job = request_research_search(workspace=meeting.workspace, meeting=meeting, query=query, max_results=max_results)
+        return Response(JobRunSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
 
 class TranscriptSegmentViewSet(WorkspaceScopedViewSet):
     queryset = TranscriptSegment.objects.select_related("workspace", "meeting").order_by("start_ms", "created_at")
@@ -244,6 +280,31 @@ class UploadedContextViewSet(WorkspaceScopedViewSet):
         workspace_id = request.query_params.get("workspace")
         workspace = get_owned_workspace_or_404(request, workspace_id) if workspace_id else self.require_active_workspace()
         return Response({"results": retrieve_context(workspace, query)})
+
+
+class AudioChunkViewSet(WorkspaceScopedViewSet):
+    queryset = AudioChunk.objects.select_related("workspace", "meeting").order_by("-created_at")
+    serializer_class = AudioChunkSerializer
+
+    def perform_create(self, serializer):
+        workspace = self.require_active_workspace()
+        meeting = serializer.validated_data["meeting"]
+        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+        if meeting.status == Meeting.Status.ENDED:
+            raise ValidationError({"meeting": "Cannot add audio chunks to an ended meeting."})
+        file_obj = serializer.validated_data["file"]
+        if file_obj.size > settings.AUDIO_CHUNK_MAX_BYTES:
+            raise ValidationError({"file": "Audio chunk is too large."})
+        chunk = store_audio_file(
+            workspace=workspace,
+            meeting=meeting,
+            file_obj=file_obj,
+            start_ms=serializer.validated_data.get("start_ms", 0),
+            end_ms=serializer.validated_data.get("end_ms", 0),
+        )
+        request_audio_transcription(chunk)
+        serializer.instance = chunk
 
 
 class GeneratedArtifactViewSet(WorkspaceScopedViewSet):

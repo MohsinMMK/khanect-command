@@ -3,6 +3,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
+    AudioChunkViewSet,
     GeneratedArtifactViewSet,
     JobRunViewSet,
     MeetingViewSet,
@@ -22,6 +23,7 @@ router.register("workspaces", WorkspaceViewSet, basename="workspace")
 router.register("meetings", MeetingViewSet, basename="meeting")
 router.register("transcript-segments", TranscriptSegmentViewSet, basename="transcriptsegment")
 router.register("context-uploads", UploadedContextViewSet, basename="contextupload")
+router.register("audio-chunks", AudioChunkViewSet, basename="audiochunk")
 router.register("artifacts", GeneratedArtifactViewSet, basename="artifact")
 router.register("jobs", JobRunViewSet, basename="jobrun")
 router.register("provider-health", ProviderHealthViewSet, basename="providerhealth")

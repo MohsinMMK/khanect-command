@@ -28,6 +28,9 @@
 - Release-gate smoke script passed locally and on VPS: WebSocket reconnect, idempotency mismatch=409, failed artifact job `dead_letter`, pg_dump/restore into temporary DB
 - Phase 11 local smoke passed: anonymous private API denied, login/logout works, workspace create/switch works, meeting write uses active workspace, unauthorized workspace switch returns 404
 - Phase 12 local smoke passed: meeting create/idempotent replay/snapshot/end, two unique transcript segments after snapshot resync, artifact/job snapshot visibility, and ended-meeting transcript rejection
+- Phase 13 foundation local smoke passed after API/worker rebuild: provider circuit tests, shared job lifecycle tests, named Celery queue routing, `channels_redis` import, frontend build, reducer smoke, and full release-gate smoke.
+- Phase 13 audio path local smoke passed after API/worker rebuild: audio chunk upload validation, raw audio storage before STT, `stt` queue task routing, mocked faster-whisper success/failure paths, `faster_whisper`/`ctranslate2` imports, frontend build, reducer smoke, and full release-gate smoke.
+- Phase 13 Ollama/SearXNG local smoke passed after API/worker rebuild: bounded non-streaming Ollama client tests, source-aware SearXNG adapter tests, meeting-scoped async `generate` and `research` job endpoints, `llm`/`research` queue task routing, provider health success/failure paths, frontend build, reducer smoke, and full release-gate smoke.
 - Resources: 2.2GiB/7.8GiB RAM used, 37G/96G disk used
 
 ## Public Exposure Gate

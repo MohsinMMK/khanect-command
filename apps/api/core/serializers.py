@@ -5,6 +5,7 @@ from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
 from .models import (
+    AudioChunk,
     GeneratedArtifact,
     JobRun,
     Meeting,
@@ -81,6 +82,27 @@ class UploadedContextSerializer(serializers.ModelSerializer):
         model = UploadedContext
         fields = ["id", "workspace", "name", "mime_type", "content", "status", "created_at"]
         read_only_fields = ["id", "workspace", "status", "created_at"]
+
+
+class AudioChunkSerializer(serializers.ModelSerializer):
+    file = serializers.FileField(write_only=True, required=True)
+
+    class Meta:
+        model = AudioChunk
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "file",
+            "storage_path",
+            "start_ms",
+            "end_ms",
+            "status",
+            "attempts",
+            "last_error",
+            "created_at",
+        ]
+        read_only_fields = ["id", "workspace", "storage_path", "status", "attempts", "last_error", "created_at"]
 
 
 class GeneratedArtifactSerializer(serializers.ModelSerializer):

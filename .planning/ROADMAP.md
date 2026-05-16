@@ -54,10 +54,10 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 2. Ollama prompt jobs time out safely and update ProviderHealth.
 3. SearXNG queries return source-aware results or graceful degraded status.
 **Plans**: 6 plans.
-- [ ] 13-01: Add provider settings and runtime health checks.
-- [ ] 13-02: Implement faster-whisper chunk transcribe path.
-- [ ] 13-03: Implement Ollama generation adapter.
-- [ ] 13-04: Implement SearXNG search adapter.
+- [x] 13-01: Add provider settings and runtime health checks.
+- [x] 13-02: Implement faster-whisper chunk transcribe path.
+- [x] 13-03: Implement Ollama generation adapter.
+- [x] 13-04: Implement SearXNG search adapter.
 - [ ] 13-05: Add circuit breaker/timeouts/retry tests.
 - [ ] 13-06: Add VPS resource smoke for provider jobs.
 
@@ -109,7 +109,7 @@ v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues
 |---|---:|---|---|
 | 11. Auth and Workspace UX | 5/5 | Complete | 2026-05-16 |
 | 12. Meeting Dashboard UX | 5/5 | Complete | 2026-05-16 |
-| 13. Real CPU Provider Integrations | 0/6 | Not started | - |
+| 13. Real CPU Provider Integrations | 4/6 | In progress | - |
 | 14. Meeting Intelligence Workflows | 0/5 | Not started | - |
 | 15. Observability and Backups | 0/4 | Not started | - |
 | 16. Public Exposure Readiness | 0/3 | Not started | - |

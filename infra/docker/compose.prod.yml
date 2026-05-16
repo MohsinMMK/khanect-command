@@ -75,7 +75,7 @@ services:
       context: ../..
       dockerfile: infra/docker/api.Dockerfile
     restart: unless-stopped
-    command: ["celery", "-A", "config.celery", "worker", "--loglevel=INFO", "--concurrency=1", "--prefetch-multiplier=1"]
+    command: ["celery", "-A", "config.celery", "worker", "--loglevel=INFO", "--concurrency=1", "--prefetch-multiplier=1", "-Q", "default,stt,llm,research,artifacts,outbox,maintenance"]
     env_file:
       - path: ../../.env.example
       - path: ../../.env

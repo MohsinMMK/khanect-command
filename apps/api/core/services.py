@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import hashlib
+import uuid
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 from asgiref.sync import async_to_sync
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from channels.layers import get_channel_layer
 from django.db import transaction
-from django.utils import timezone
 
-from .models import ContextChunk, GeneratedArtifact, JobRun, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext
+from .models import AudioChunk, ContextChunk, GeneratedArtifact, JobRun, OutboxEvent, TranscriptSegment, UploadedContext
 
 
 def serialize_event(event: OutboxEvent) -> dict[str, Any]:
@@ -167,15 +170,95 @@ def request_artifact(artifact: GeneratedArtifact) -> JobRun:
     return job
 
 
+def store_audio_file(*, workspace, meeting, file_obj, start_ms: int = 0, end_ms: int = 0) -> AudioChunk:
+    extension = ""
+    if "." in file_obj.name:
+        extension = "." + file_obj.name.rsplit(".", 1)[1].lower()
+    relative_path = f"audio_chunks/{workspace.id}/{meeting.id}/{uuid.uuid4()}{extension}"
+    media_root = Path(settings.MEDIA_ROOT)
+    storage = FileSystemStorage(location=media_root)
+    saved_path = storage.save(relative_path, file_obj)
+    absolute_path = str((media_root / saved_path).resolve())
+    return AudioChunk.objects.create(
+        workspace=workspace,
+        meeting=meeting,
+        storage_path=absolute_path,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        status="queued",
+    )
+
+
+def request_audio_transcription(audio_chunk: AudioChunk) -> JobRun:
+    job = JobRun.objects.create(
+        workspace=audio_chunk.workspace,
+        job_type="stt.transcribe",
+        provider="faster-whisper",
+        input={"audio_chunk_id": str(audio_chunk.id), "meeting_id": str(audio_chunk.meeting_id)},
+    )
+    emit_event(
+        workspace=audio_chunk.workspace,
+        aggregate_type="audio_chunk",
+        aggregate_id=str(audio_chunk.id),
+        event_type="audio_chunk.queued",
+        payload={
+            "audio_chunk_id": str(audio_chunk.id),
+            "job_id": str(job.id),
+            "meeting_id": str(audio_chunk.meeting_id),
+            "status": audio_chunk.status,
+        },
+    )
+    from .tasks import transcribe_audio_chunk
+
+    transcribe_audio_chunk.apply_async(args=[str(audio_chunk.id), str(job.id)], queue="stt")
+    return job
+
+
+def request_llm_generation(*, workspace, meeting, prompt: str, purpose: str = "generate") -> JobRun:
+    job = JobRun.objects.create(
+        workspace=workspace,
+        job_type=f"llm.{purpose}",
+        provider="ollama",
+        input={"meeting_id": str(meeting.id), "prompt": prompt, "purpose": purpose},
+    )
+    emit_event(
+        workspace=workspace,
+        aggregate_type="job",
+        aggregate_id=str(job.id),
+        event_type="llm.queued",
+        payload={"job_id": str(job.id), "meeting_id": str(meeting.id), "purpose": purpose},
+    )
+    from .tasks import generate_with_ollama
+
+    generate_with_ollama.apply_async(args=[str(job.id)], queue="llm")
+    return job
+
+
+def request_research_search(*, workspace, meeting, query: str, max_results: int | None = None) -> JobRun:
+    job = JobRun.objects.create(
+        workspace=workspace,
+        job_type="research.search",
+        provider="searxng",
+        input={"meeting_id": str(meeting.id), "query": query, "max_results": max_results or settings.SEARXNG_MAX_RESULTS},
+    )
+    emit_event(
+        workspace=workspace,
+        aggregate_type="job",
+        aggregate_id=str(job.id),
+        event_type="research.queued",
+        payload={"job_id": str(job.id), "meeting_id": str(meeting.id), "query": query},
+    )
+    from .tasks import run_searxng_search
+
+    run_searxng_search.apply_async(args=[str(job.id)], queue="research")
+    return job
+
+
 def stable_hash(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
-def mark_provider_failure(provider: str, error: str) -> ProviderHealth:
-    health, _ = ProviderHealth.objects.get_or_create(provider=provider)
-    health.failure_count += 1
-    health.status = ProviderHealth.Status.DEGRADED if health.failure_count < 3 else ProviderHealth.Status.DOWN
-    health.last_error = error[:4000]
-    health.checked_at = timezone.now()
-    health.save()
-    return health
+def mark_provider_failure(provider: str, error: str):
+    from .provider_health import record_provider_failure
+
+    return record_provider_failure(provider, error)

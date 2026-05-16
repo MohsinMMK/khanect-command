@@ -80,7 +80,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/api.Dockerfile
-    command: ["celery", "-A", "config.celery", "worker", "--loglevel=INFO", "--concurrency=1", "--prefetch-multiplier=1"]
+    command: ["celery", "-A", "config.celery", "worker", "--loglevel=INFO", "--concurrency=1", "--prefetch-multiplier=1", "-Q", "default,stt,llm,research,artifacts,outbox,maintenance"]
     env_file:
       - ../../.env.example
     environment:
