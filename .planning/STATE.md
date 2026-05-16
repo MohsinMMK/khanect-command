@@ -11,9 +11,9 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 Milestone: v1.2 Production Beta Readiness  
 Phase: 17 of 21 (Stabilization and Test Confidence)
-Plan: 0 of 4 in current phase
-Status: v1.2 planned; ready to plan Phase 17
-Last activity: 2026-05-16 - Created v1.2 combined roadmap covering stabilization, production operations, live provider runtime, beta UX, and approval-gated public exposure.
+Plan: 4 of 4 in current phase planned
+Status: Phase 17 planned; ready to execute
+Last activity: 2026-05-16 - Planned Phase 17 `Stabilization and Test Confidence` with 4 executable plans.
 
 Progress: [----------] 0% for v1.2
 
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Plan Phase 17: Stabilization and Test Confidence.
+- Execute Phase 17: Stabilization and Test Confidence.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -110,5 +110,5 @@ Delivered:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: v1.2 roadmap created. Ready to plan Phase 17 `Stabilization and Test Confidence`.  
-Resume file: `.planning/ROADMAP.md`
+Stopped at: Phase 17 planned. Ready to execute Phase 17 `Stabilization and Test Confidence`.  
+Resume file: `.planning/phases/17-stabilization-and-test-confidence/17-01-PLAN.md`
