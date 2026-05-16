@@ -45,7 +45,7 @@ VPS after explicit approval:
 
 ## Subagents
 
-- Planner produced `phase14/subagent-14-05-plan.md`.
+- Planner produced `docs/history/v1.1/phase14/subagent-14-05-plan.md`.
 - Context-builder identified coverage gaps.
 - Reviewers found gaps:
   - missing combined snapshot test

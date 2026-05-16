@@ -25,7 +25,7 @@ Explicit approval is required before any of these actions:
 - Production restore, DB drop, volume deletion, Docker prune, reboot.
 - Domain purchase, billing, or registrar changes.
 
-Phase 16 16-01 is docs-only. Public launch remains opt-in. Final approval packet: `docs/implementation/public-exposure-approval-packet.md`.
+Phase 16 16-01 is docs-only. Public launch remains opt-in. Final approval packet: `docs/operations/public-exposure-approval-packet.md`.
 
 ## Proposed Public Architecture
 
@@ -119,9 +119,9 @@ Before any firewall mutation:
 - Backup script runs and restore drill passes.
 - Disk below guardrail; backup path verified.
 - Secrets reviewed; no real secrets committed.
-- Production security checklist complete: `docs/implementation/production-security-checklist.md`.
+- Production security checklist complete: `docs/operations/production-security-checklist.md`.
 - Env validator passes: `python manage.py validate_production_env --strict --domain <app-domain>`.
-- Approval packet accepted: `docs/implementation/public-exposure-approval-packet.md`.
+- Approval packet accepted: `docs/operations/public-exposure-approval-packet.md`.
 
 ## Cutover Runbook Draft
 

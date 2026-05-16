@@ -8,14 +8,15 @@ A production-minded real-time AI meeting assistant and workflow automation SaaS.
 
 Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## Current Milestone: v1.1 Product Hardening
+## Current Milestone: v1.1 Product Hardening — Complete
 
 **Goal:** Turn v1.0 private scaffold into a usable product slice with auth UX, meeting workspace UI, real CPU-safe providers, observability/backups, and public exposure readiness.
 
-**Target features:**
+**Delivered features:**
 - Product-grade login/workspace/meeting UI.
-- Real STT/Ollama/SearXNG provider integrations behind existing reliability primitives.
-- Operator-ready observability, recurring backups, and public exposure plan.
+- Real CPU-safe faster-whisper/Ollama/SearXNG integrations behind reliability primitives.
+- Meeting intelligence workflows for decisions, actions, summaries, and commands.
+- Operator-ready structured logs, health/status, backups, restore drills, and public exposure approval docs.
 
 ## Requirements
 
@@ -29,13 +30,20 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - ✓ Async jobs are retryable, observable, and can dead-letter - v1.0 release gate.
 - ✓ MVP deploys safely to Hostinger VPS within resource budget - v1.0 private deploy.
 
+### Validated in v1.1
+
+- ✓ Product-grade auth and workspace UX.
+- ✓ Meeting dashboard UX for create/open/end, transcript entry, activity, jobs, artifacts, and reconnect snapshots.
+- ✓ Real STT integration for CPU audio chunks with raw chunk storage and serialized worker routing.
+- ✓ Bounded Ollama/search provider integrations with provider health, circuit breakers, and visible degraded status.
+- ✓ Meeting command UX for actions, decisions, summaries, research, and artifact jobs.
+- ✓ Structured logs, `/api/status/`, VPS DB backup script, and release-gate restore drill.
+- ✓ Public exposure readiness docs, security checklist, env validator, and approval packet.
+
 ### Active
 
-- [ ] Product-grade auth and workspace UX.
-- [ ] Real STT integration for 5-10 second CPU audio chunks.
-- [ ] Real Ollama/search provider integration.
-- [ ] Meeting command UX for actions, decisions, summaries, and research tasks.
-- [ ] Public exposure with proxy/domain after explicit approval.
+- [ ] Public exposure execution only after explicit approval packet acceptance.
+- [ ] v1.2 scope definition.
 
 ### Out of Scope
 
@@ -70,8 +78,8 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 | Django 5.2 LTS + Python 3.12 | Stable ecosystem and wheel compatibility | ✓ Good |
 | PostgreSQL + pgvector | Single durable relational/vector store | ✓ Good |
 | Celery + Redis | Reliable async queue on VPS | ✓ Good |
-| faster-whisper INT8 CPU | Free local STT within VPS constraints | Pending v1.1 integration |
-| Ollama small models only | Avoid paid API default while respecting RAM | Pending v1.1 integration |
+| faster-whisper INT8 CPU | Free local STT within VPS constraints | ✓ Integrated behind queued CPU-safe path |
+| Ollama small models only | Avoid paid API default while respecting RAM | ✓ Integrated with bounded calls and degradation |
 | GSD fine granularity + quality profile | User selected detailed, high-quality execution | ✓ Good |
 | Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | ✓ Good |
 
@@ -94,4 +102,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after v1.1 milestone start.*
+*Last updated: 2026-05-16 after v1.1 completion.*

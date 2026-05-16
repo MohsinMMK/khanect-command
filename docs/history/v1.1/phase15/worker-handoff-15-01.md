@@ -60,8 +60,8 @@ VPS after explicit approval:
 
 ## Subagents
 
-- Planner produced `.planning/phase-15-15-01-structured-logging-plan.md`.
-- Context-builder produced `phase15/context.md` and `phase15/meta-prompt.md`.
+- Planner produced `docs/history/v1.1/phase15/phase-15-15-01-structured-logging-plan.md`.
+- Context-builder produced `docs/history/v1.1/phase15/context.md` and `docs/history/v1.1/phase15/meta-prompt.md`.
 - Reviewers found blockers around assertLogs formatting, missing task boundary logs, missing job fields, and sensitive error leakage risk.
 - All reviewer blockers fixed.
 - Final reviewer returned no blockers.

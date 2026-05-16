@@ -41,7 +41,7 @@
 - `apps/web/src/styles.css`
 - `apps/web/src/vite-env.d.ts`
 - `apps/web/tsconfig.json`
-- `docs/implementation/release-gate.md`
+- `docs/operations/release-gate.md`
 - `scripts/release-gate-smoke.py`
 
 ## Validation

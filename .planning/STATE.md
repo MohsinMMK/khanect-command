@@ -5,7 +5,7 @@
 See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 **Core value:** Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.  
-**Current focus:** Phase 16: Public Exposure Readiness
+**Current focus:** v1.1 complete; next milestone/scope TBD
 
 ## Current Position
 
@@ -88,7 +88,7 @@ v1.0 MVP Foundation complete and archived. Tag: `v1.0`.
 
 - CPU-heavy STT/LLM tasks must stay serialized.
 - Public proxy/domain exposure still requires explicit approval.
-- Secrets remain local `.env`; production secret process needs v1.1 hardening.
+- Secrets remain local `.env`; production secret process is documented and validated, but real public exposure secrets must be reviewed before launch.
 - Channels layer defaults to in-memory for local compatibility but can now switch to Redis with `CHANNEL_LAYER_BACKEND=redis`; durable outbox dispatcher is still future work.
 - Phase 13 VPS smoke did not run live Ollama/SearXNG services because they are not deployed in the private stack; adapters degraded safely on DNS failures. Add actual local-provider services later before user-facing AI demos.
 - VPS deploy recreated API/worker and DB containers; DB volume persisted and release gate passed after migration.
@@ -97,4 +97,4 @@ v1.0 MVP Foundation complete and archived. Tag: `v1.0`.
 
 Last session: 2026-05-16  
 Stopped at: Phase 16 `16-03` complete. v1.1 implementation is complete. Public exposure remains not approved; no DNS/proxy/firewall/TLS/Compose public binding changes should occur without explicit packet approval.
-Resume file: `phase16/worker-handoff-16-03.md`
+Resume file: `docs/history/v1.1/phase16/worker-handoff-16-03.md`

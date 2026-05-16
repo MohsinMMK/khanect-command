@@ -1,5 +1,50 @@
 # Milestones
 
+## v1.1 Product Hardening — Complete
+
+**Completed:** 2026-05-16
+**Status:** Passed private VPS release gates
+**Tag:** `v1.1`
+
+### Delivered
+
+- Product-grade auth/session/workspace UX.
+- Browser meeting dashboard with transcript, activity, jobs, artifacts, and reconnect snapshot flow.
+- CPU-safe provider integrations:
+  - faster-whisper INT8 CPU STT
+  - bounded Ollama generation
+  - source-aware SearXNG search
+- Durable meeting intelligence:
+  - decisions
+  - action items
+  - summaries
+  - command jobs
+- Structured JSON request/job/provider/task logs with safe redaction.
+- `/api/health/` liveness and `/api/status/` readiness.
+- VPS database backup script, checksum/metadata/catalog verification, and restore drill in release gate.
+- Public exposure readiness docs:
+  - reverse proxy/domain/TLS plan
+  - production security checklist and env validator
+  - public exposure approval packet
+
+### Archived Artifacts
+
+- `docs/history/v1.1/phase11/`
+- `docs/history/v1.1/phase12/`
+- `docs/history/v1.1/phase13/`
+- `docs/history/v1.1/phase14/`
+- `docs/history/v1.1/phase15/`
+- `docs/history/v1.1/phase16/`
+
+### Remaining for v1.2+
+
+- Public exposure execution only after explicit approval packet acceptance.
+- Static production frontend serving decision.
+- Rate-limit/auth abuse implementation beyond checklist policy.
+- Media/audio backup plan before real user uploads.
+- Live Ollama/SearXNG deployment and resource testing if user-facing AI demos require them.
+- Durable multi-process outbox dispatcher.
+
 ## v1.0 MVP Foundation — Complete
 
 **Completed:** 2026-05-16  
@@ -48,10 +93,6 @@
 - `.planning/milestones/v1.0/v1.0-REQUIREMENTS.md`
 - `.planning/milestones/v1.0/v1.0-MILESTONE-AUDIT.md`
 
-### Remaining for v1.1+
+### Remaining after v1.0
 
-- Product auth UX beyond Django scaffold.
-- Real STT/LLM/search provider integration.
-- Full meeting workspace UI.
-- Public proxy/domain after explicit approval.
-- Observability dashboard and recurring backups.
+Handled in v1.1: product auth UX, real provider integrations, meeting workspace UI, observability, recurring backups, and public exposure readiness docs. Public proxy/domain execution still requires explicit approval.

@@ -19,10 +19,10 @@
 - Added tests:
   - `apps/api/core/tests/test_production_env_validation.py`
 - Updated `.env.example` with commented production security placeholders only; no real secrets/domains.
-- Added `docs/implementation/production-security-checklist.md` covering secrets, hosts/CSRF, TLS/proxy/cookies, status/admin/rate-limit policy, Redis WebSockets, backups, logs, release gate, and non-negotiable approval gates.
+- Added `docs/operations/production-security-checklist.md` covering secrets, hosts/CSRF, TLS/proxy/cookies, status/admin/rate-limit policy, Redis WebSockets, backups, logs, release gate, and non-negotiable approval gates.
 - Updated docs:
-  - `docs/implementation/release-gate.md`
-  - `docs/implementation/public-exposure-plan.md`
+  - `docs/operations/release-gate.md`
+  - `docs/operations/public-exposure-plan.md`
 - Updated planning:
   - `.planning/ROADMAP.md`: `16-02` complete, Phase 16 `2/3`.
   - `.planning/REQUIREMENTS.md`: `PUB-02` complete.

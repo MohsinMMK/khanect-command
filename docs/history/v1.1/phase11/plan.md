@@ -85,7 +85,7 @@ Deliver Phase 11 auth and workspace UX so browser users can sign in/out, create/
 14. **Update release gate smoke for auth boundary**: Extend smoke checks to reject anonymous private reads and verify login/workspace flow if test credentials provided.
    - File: `scripts/release-gate-smoke.py`
    - Changes: Add anonymous private endpoint denial assertions; add optional env-driven authenticated smoke: login, create workspace, switch, create meeting under active workspace, logout.
-   - File: `docs/implementation/release-gate.md`
+   - File: `docs/operations/release-gate.md`
    - Changes: Document Phase 11 auth/workspace evidence and required env vars for authenticated smoke.
    - Acceptance: Smoke fails if anonymous private data readable; docs list exact Phase 11 checks.
 
@@ -120,7 +120,7 @@ Deliver Phase 11 auth and workspace UX so browser users can sign in/out, create/
 - `apps/web/src/main.tsx` - login/logout/authenticated state and workspace create/switch UI.
 - `apps/web/src/styles.css` - UI styles for forms, auth header, workspace controls.
 - `scripts/release-gate-smoke.py` - Phase 11 auth/workspace smoke checks.
-- `docs/implementation/release-gate.md` - Phase 11 validation evidence contract.
+- `docs/operations/release-gate.md` - Phase 11 validation evidence contract.
 
 ## New Files
 - `apps/api/core/tests/test_auth_workspace.py` - backend tests for AUTHUX-01..04.

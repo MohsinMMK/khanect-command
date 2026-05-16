@@ -2,7 +2,7 @@
 
 ## Implemented
 
-- Added `docs/implementation/public-exposure-plan.md`.
+- Added `docs/operations/public-exposure-plan.md`.
   - Current private baseline: VPS path, compose file, localhost-only API/web bindings, backup/release gate paths.
   - Explicit approval gates for DNS, firewall, proxy, TLS, Compose binding, destructive Docker, restore, billing/domain actions.
   - Proposed same-origin HTTPS architecture:
@@ -14,11 +14,11 @@
   - Django/app prerequisites for Phase 16 follow-up.
   - Firewall plan and rollback plan.
   - Open decisions: domain, proxy, TLS challenge, status exposure policy, frontend serving, media backup.
-- Updated `docs/implementation/deployment-runbook.md`.
+- Updated `docs/operations/deployment-runbook.md`.
   - Linked public exposure plan.
   - Re-stated no public DNS/proxy/firewall/Compose binding changes without explicit approval.
   - Added explicit approval gate before `docker compose down` rollback command.
-- Updated `docs/implementation/release-gate.md`.
+- Updated `docs/operations/release-gate.md`.
   - Linked public exposure plan.
   - Expanded public exposure gate to require security checklist, backup/restore, rollback review, and explicit approval.
 - Updated planning:

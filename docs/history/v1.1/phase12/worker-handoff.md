@@ -59,7 +59,7 @@
 - `apps/web/src/components/ActivityFeed.tsx`
 - `apps/web/src/components/JobStatusPanel.tsx`
 - `apps/web/src/components/ArtifactPanel.tsx`
-- `docs/implementation/release-gate.md`
+- `docs/operations/release-gate.md`
 - `scripts/release-gate-smoke.py`
 
 ## Validation

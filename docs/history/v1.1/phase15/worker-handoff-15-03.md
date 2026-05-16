@@ -13,7 +13,7 @@
   - free-space guard via `MIN_FREE_MB`
   - retention pruning for script-owned `meeting-ai-db-*.dump*` only
   - `--help`, `--dry-run`, `--no-prune`
-- Added `docs/implementation/vps-backups.md`:
+- Added `docs/operations/vps-backups.md`:
   - manual backup command
   - backup paths and files
   - checksum/catalog verification
@@ -21,8 +21,8 @@
   - systemd service/timer examples
   - `systemd-analyze verify` step
   - safety warnings against production restore/destructive DB changes
-- Updated `docs/implementation/deployment-runbook.md` with backup section/link.
-- Updated `docs/implementation/release-gate.md` with backup script/timer documentation note.
+- Updated `docs/operations/deployment-runbook.md` with backup section/link.
+- Updated `docs/operations/release-gate.md` with backup script/timer documentation note.
 
 ## Validation
 

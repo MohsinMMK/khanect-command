@@ -3,7 +3,7 @@
 ## Files Retrieved
 1. `.planning/REQUIREMENTS.md` (lines 1-61) - v1.1 requirement map; MEETUI-01..04 pending.
 2. `.planning/ROADMAP.md` (lines 1-129) - Phase 12 success criteria and planned work 12-01..12-05.
-3. `docs/implementation/release-gate.md` (lines 1-35) - current release gate evidence and existing smoke claims.
+3. `docs/operations/release-gate.md` (lines 1-35) - current release gate evidence and existing smoke claims.
 4. `scripts/release-gate-smoke.py` (lines 1-197) - current API/Node smoke; auth/workspace, WS reconnect, idempotency, failed job, backup restore.
 5. `apps/api/core/tests/test_auth_workspace.py` (lines 1-181) - current Django tests; auth/session/workspace boundaries and idempotency.
 6. `apps/api/core/views.py` (lines 1-240) - REST entry points for sessions, workspaces, meetings, snapshots, transcript segments, artifacts, jobs.

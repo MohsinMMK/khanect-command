@@ -70,7 +70,7 @@ Without a statement like this, no public action is authorized.
 - [ ] `./scripts/vps-backup.sh --no-prune` succeeds.
 - [ ] Restore drill passes.
 - [ ] `python manage.py validate_production_env --strict --domain <app-domain>` passes with production `.env`.
-- [ ] `docs/implementation/production-security-checklist.md` complete.
+- [ ] `docs/operations/production-security-checklist.md` complete.
 - [ ] Logs reviewed for redaction and request IDs.
 - [ ] RAM/disk within guardrails.
 - [ ] Rollback owner and maintenance window recorded.

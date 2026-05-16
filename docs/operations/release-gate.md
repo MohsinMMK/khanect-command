@@ -44,7 +44,7 @@
 
 ## Backup Automation Note
 
-Recurring VPS backup script/timer docs are in `docs/implementation/vps-backups.md`. Release gate restore drill is non-destructive: it restores into a unique `meeting_ai_restore_gate_*` temporary database, validates restored tables, and drops the temp DB by default.
+Recurring VPS backup script/timer docs are in `docs/operations/vps-backups.md`. Release gate restore drill is non-destructive: it restores into a unique `meeting_ai_restore_gate_*` temporary database, validates restored tables, and drops the temp DB by default.
 
 Default full gate creates app smoke data in the target DB, then creates a temporary host backup artifact with `scripts/vps-backup.sh --no-prune`, verifies checksum/metadata/catalog, restores it into a temp DB, and cleans up generated files:
 
@@ -65,7 +65,7 @@ Production restore remains approval-gated and is not part of release-gate smoke.
 
 ## Public Exposure Gate
 
-Plan: `docs/implementation/public-exposure-plan.md`.
+Plan: `docs/operations/public-exposure-plan.md`.
 
 Public DNS/proxy/firewall changes allowed only after:
 
@@ -73,10 +73,10 @@ Public DNS/proxy/firewall changes allowed only after:
 2. Logs reviewed.
 3. Secrets moved out of repo.
 4. Backup path verified and restore drill current.
-5. Production security checklist complete: `docs/implementation/production-security-checklist.md`.
+5. Production security checklist complete: `docs/operations/production-security-checklist.md`.
 6. Production env validator passes in API container: `python manage.py validate_production_env --strict --domain <app-domain>`.
 7. Reverse proxy/domain/TLS rollback plan reviewed.
-8. Public exposure approval packet completed: `docs/implementation/public-exposure-approval-packet.md`.
+8. Public exposure approval packet completed: `docs/operations/public-exposure-approval-packet.md`.
 9. Explicit user approval recorded in the packet.
 
 Current API/web Compose bindings must remain localhost-only until approved.

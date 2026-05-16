@@ -21,8 +21,8 @@
   - `--keep-backup`
   - `--skip-backup-restore`
 - Updated docs:
-  - `docs/implementation/release-gate.md`
-  - `docs/implementation/vps-backups.md`
+  - `docs/operations/release-gate.md`
+  - `docs/operations/vps-backups.md`
 - Clarified that full release gate creates normal smoke data in target DB; restore-only mode is the non-destructive backup-artifact drill.
 
 ## Validation

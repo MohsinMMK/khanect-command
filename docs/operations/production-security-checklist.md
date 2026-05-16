@@ -68,7 +68,7 @@ The command must pass without printing secret values. Warnings require documente
 - [ ] `docker compose -f infra/docker/compose.prod.yml config` passes.
 - [ ] `python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml` passes privately.
 - [ ] `python manage.py validate_production_env --strict --domain <app-domain>` passes.
-- [ ] Reverse proxy/domain/TLS plan reviewed: `docs/implementation/public-exposure-plan.md`.
+- [ ] Reverse proxy/domain/TLS plan reviewed: `docs/operations/public-exposure-plan.md`.
 - [ ] Rollback plan reviewed.
 - [ ] Explicit public exposure approval captured in Phase 16 16-03 packet.
 

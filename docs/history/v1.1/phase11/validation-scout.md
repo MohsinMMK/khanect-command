@@ -2,7 +2,7 @@
 
 ## Files Retrieved
 1. `.planning/REQUIREMENTS.md` (lines 1-80) - Phase 11 AUTHUX requirements and public security checklist scope.
-2. `docs/implementation/release-gate.md` (lines 1-34) - current release-gate evidence; idempotency checked, auth not checked.
+2. `docs/operations/release-gate.md` (lines 1-34) - current release-gate evidence; idempotency checked, auth not checked.
 3. `scripts/release-gate-smoke.py` (lines 1-129) - smoke contract; idempotency allows weak auth outcomes.
 4. `apps/api/config/settings.py` (lines 1-103) - middleware order, CSRF/session enabled, DRF default permission.
 5. `apps/api/config/urls.py` (lines 1-8) - admin and API routing only; no auth/session API routes.

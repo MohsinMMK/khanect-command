@@ -87,7 +87,7 @@ Deliver Phase 12 Meeting Dashboard UX so authenticated user can create/open/end 
 14. **Upgrade release-gate smoke for Phase 12**: Add API/browser-ish smoke for meeting dashboard flow.
     - File: `scripts/release-gate-smoke.py`
     - Changes: Extend smoke after auth/workspace: create meeting with idempotency; open snapshot; connect WS; submit transcript; verify segment in snapshot/live or snapshot fallback; simulate reconnect by closing WS, create second segment, reconnect, refetch snapshot, assert exactly 2 unique segments; request local-template artifact and verify job/artifact visible; end meeting and verify status.
-    - File: `docs/implementation/release-gate.md`
+    - File: `docs/operations/release-gate.md`
     - Changes: Update evidence checklist to state Phase 12 reconnect means snapshot resync + duplicate prevention, not only two WS connects.
     - Acceptance: Smoke script exits 0 in local stack; release-gate doc no longer overstates current WS validation.
 
@@ -106,7 +106,7 @@ Deliver Phase 12 Meeting Dashboard UX so authenticated user can create/open/end 
 - `apps/api/core/consumers.py` - Send full event envelopes through WebSocket.
 - `apps/api/core/tests/test_meeting_dashboard.py` - Backend Phase 12 contract tests.
 - `scripts/release-gate-smoke.py` - Phase 12 create/open/transcript/reconnect/artifact/end smoke.
-- `docs/implementation/release-gate.md` - Updated Phase 12 validation evidence language.
+- `docs/operations/release-gate.md` - Updated Phase 12 validation evidence language.
 
 ## New Files
 - `apps/web/src/meetingReducer.ts` - Snapshot/live event reducer with ID-based dedupe and sorting.

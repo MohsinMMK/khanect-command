@@ -46,15 +46,15 @@ curl -fsS http://127.0.0.1:8000/api/health/
 
 ## Public Exposure Readiness
 
-Reverse proxy/domain/TLS plan lives in `docs/implementation/public-exposure-plan.md`.
+Reverse proxy/domain/TLS plan lives in `docs/operations/public-exposure-plan.md`.
 
-Approval packet lives in `docs/implementation/public-exposure-approval-packet.md`.
+Approval packet lives in `docs/operations/public-exposure-approval-packet.md`.
 
 No public DNS, proxy, firewall, TLS, or Compose binding changes are allowed without explicit approval recorded in the packet. Current deployment remains private on `127.0.0.1:8000` and `127.0.0.1:5173`.
 
 ## Backups
 
-Database backup script and timer docs live in `docs/implementation/vps-backups.md`.
+Database backup script and timer docs live in `docs/operations/vps-backups.md`.
 
 Manual VPS backup:
 

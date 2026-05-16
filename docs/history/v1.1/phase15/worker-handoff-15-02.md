@@ -21,7 +21,7 @@
 - Removed public provider `last_error` leakage; status exposes `has_error` boolean instead.
 - Added `apps/api/core/tests/test_health_status.py`.
 - Updated `scripts/release-gate-smoke.py` to check `/api/status/` shape and require DB/Redis/worker OK.
-- Documented health/status split in `docs/implementation/release-gate.md`.
+- Documented health/status split in `docs/operations/release-gate.md`.
 
 ## Validation
 

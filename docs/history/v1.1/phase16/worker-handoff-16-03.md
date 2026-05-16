@@ -2,7 +2,7 @@
 
 ## Implemented
 
-- Added `docs/implementation/public-exposure-approval-packet.md`.
+- Added `docs/operations/public-exposure-approval-packet.md`.
   - Status: not approved by default.
   - Current private baseline: VPS, app path, compose file, localhost-only API/web, backup path.
   - Required explicit approval statement.
@@ -13,9 +13,9 @@
   - Rollback summary and forbidden shortcuts.
   - Risk register and approval outcome log.
 - Linked approval packet from:
-  - `docs/implementation/public-exposure-plan.md`
-  - `docs/implementation/release-gate.md`
-  - `docs/implementation/deployment-runbook.md`
+  - `docs/operations/public-exposure-plan.md`
+  - `docs/operations/release-gate.md`
+  - `docs/operations/deployment-runbook.md`
 - Updated planning:
   - `.planning/ROADMAP.md`: `16-03` complete; Phase 16 `3/3 Complete`; top-level Phase 16 checked.
   - `.planning/REQUIREMENTS.md`: `PUB-03` complete; PUB traceability complete.
@@ -27,7 +27,7 @@ Docs/static only:
 - `git diff --check` -> OK
 - `python scripts/release-gate-smoke.py --help` -> OK
 - `python -m py_compile apps/api/core/management/commands/validate_production_env.py` -> OK
-- Packet links found in implementation docs.
+- Packet links found in operations docs.
 - Prod Compose remains private:
   - API `127.0.0.1:8000:8000`
   - Web `127.0.0.1:5173:5173`

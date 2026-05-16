@@ -6,7 +6,7 @@ Implement structured logging for backend request lifecycle, job lifecycle, and p
 
 ## Context/evidence
 
-Read `phase15/context.md` first. Key facts:
+Read `docs/history/v1.1/phase15/context.md` first. Key facts:
 
 - `structlog>=25.0,<26.0` already exists in `apps/api/pyproject.toml`; no current `structlog` or app logger usage under `apps/api`.
 - Current logging config is plain text only: `apps/api/config/settings.py:85-91`.
