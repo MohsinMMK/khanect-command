@@ -94,7 +94,8 @@ describe('ArtifactPanel', () => {
     const onRequest = vi.fn().mockResolvedValue(undefined);
     render(<ArtifactPanel meeting={meeting()} artifacts={[]} onRequest={onRequest} />);
 
-    await user.selectOptions(screen.getByLabelText('Artifact type'), 'mermaid');
+    await user.click(screen.getByLabelText('Artifact type'));
+    await user.click(await screen.findByText('Mermaid diagram'));
     await user.type(screen.getByPlaceholderText('Artifact title'), 'Decision flow');
     await user.click(screen.getByRole('button', { name: 'Request' }));
 

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx'];
 
@@ -133,9 +134,14 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: P
           await onRequest(kind, title.trim() || `${meeting.title} ${kind}`);
           setTitle('');
         }}>
-          <select aria-label="Artifact type" value={kind} onChange={(event) => setKind(event.target.value as GeneratedArtifact['kind'])} disabled={busy}>
-            {kinds.map((item) => <option key={item} value={item}>{kindLabels[item]}</option>)}
-          </select>
+          <Select value={kind} onValueChange={(value) => setKind(value as GeneratedArtifact['kind'])} disabled={busy}>
+            <SelectTrigger className="w-full" aria-label="Artifact type">
+              <SelectValue placeholder="Artifact type" />
+            </SelectTrigger>
+            <SelectContent>
+              {kinds.map((item) => <SelectItem key={item} value={item}>{kindLabels[item]}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <p className="muted">{kindGuidance[kind]}</p>
           <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Artifact title" disabled={busy} />
           <Button type="submit" disabled={busy}>Request</Button>

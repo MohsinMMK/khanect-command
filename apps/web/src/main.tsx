@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import './index.css';
 import './styles.css';
 
@@ -247,12 +248,16 @@ function App() {
                 <CardDescription>Meeting data writes to this server-validated workspace.</CardDescription>
               </CardHeader>
               <CardContent>
-                <select value={activeWorkspaceId} onChange={(event) => changeWorkspace(event.target.value)} disabled={busy}>
-                  <option value="">No workspace selected</option>
-                  {session?.workspaces.map((workspace) => (
-                    <option value={workspace.id} key={workspace.id}>{workspace.name}</option>
-                  ))}
-                </select>
+                <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
+                  <SelectTrigger className="w-full" aria-label="Active workspace">
+                    <SelectValue placeholder="No workspace selected" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {session?.workspaces.map((workspace) => (
+                      <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </CardContent>
             </Card>
 
