@@ -7,7 +7,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 ## Phases
 
 - [x] **Phase 17: Stabilization and Test Confidence** - Pin dependencies, expand frontend tests, and harden release gates.
-- [ ] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
+- [x] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
 - [ ] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
 - [ ] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
 - [ ] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
@@ -36,11 +36,11 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 1. Backup/restore evidence exists for a disposable restore target.
 2. Media/audio retention and backup policy is documented and, where practical, automated.
 3. Durable outbox dispatcher decision is implemented or explicitly deferred with risk acceptance.
-**Plans**: 4 planned.
-- [ ] 18-01: Run and record backup/restore proof against disposable target.
-- [ ] 18-02: Define media/audio retention, backup, and cleanup policy.
-- [ ] 18-03: Implement or formally defer durable multi-process outbox dispatcher.
-- [ ] 18-04: Extend readiness/status checks for beta operations.
+**Plans**: 4 complete.
+- [x] 18-01: Run and record backup/restore proof against disposable target.
+- [x] 18-02: Define media/audio retention, backup, and cleanup policy.
+- [x] 18-03: Implement or formally defer durable multi-process outbox dispatcher.
+- [x] 18-04: Extend readiness/status checks for beta operations.
 
 ### Phase 19: Live Provider Runtime Validation
 **Goal**: AI/search providers behave honestly and safely on the CPU-only VPS.  
@@ -90,7 +90,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 | Phase | Plans Complete | Status | Completed |
 |---|---:|---|---|
 | 17. Stabilization and Test Confidence | 4/4 | Complete | 2026-05-16 |
-| 18. Production Operations Readiness | 0/4 | Planned | - |
+| 18. Production Operations Readiness | 4/4 | Complete | 2026-05-16 |
 | 19. Live Provider Runtime Validation | 0/4 | Planned | - |
 | 20. Product Beta UX | 0/4 | Planned | - |
 | 21. Public Exposure Approval Path | 0/4 | Planned; approval-gated | - |

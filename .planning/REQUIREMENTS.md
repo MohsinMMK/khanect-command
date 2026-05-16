@@ -14,10 +14,10 @@
 
 ### Production Operations
 
-- [ ] **OPS12-01**: Backup/restore runbook is verified end-to-end against a disposable restore target and recorded as evidence.
-- [ ] **OPS12-02**: Media/audio retention and backup policy exists before real user uploads.
-- [ ] **OPS12-03**: Durable multi-process outbox dispatcher is implemented or explicitly deferred with documented risk.
-- [ ] **OPS12-04**: Status/readiness checks include enough signals for operator go/no-go before beta.
+- [x] **OPS12-01**: Backup/restore runbook is verified end-to-end against a disposable restore target and recorded as evidence.
+- [x] **OPS12-02**: Media/audio retention and backup policy exists before real user uploads.
+- [x] **OPS12-03**: Durable multi-process outbox dispatcher is implemented or explicitly deferred with documented risk.
+- [x] **OPS12-04**: Status/readiness checks include enough signals for operator go/no-go before beta.
 
 ### Live Provider Runtime
 
@@ -62,7 +62,7 @@
 | Requirement Area | Planned Phase | Status |
 |---|---|---|
 | STAB | Phase 17 | Complete |
-| OPS12 | Phase 18 | Planned |
+| OPS12 | Phase 18 | Complete |
 | PRODPROV | Phase 19 | Planned |
 | BETA | Phase 20 | Planned |
 | PUB12 | Phase 21 | Planned; approval-gated |

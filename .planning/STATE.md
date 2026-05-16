@@ -10,12 +10,12 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 ## Current Position
 
 Milestone: v1.2 Production Beta Readiness  
-Phase: 18 of 21 (Production Operations Readiness)
-Plan: 4 of 4 in current phase planned
-Status: Phase 18 planned; ready to execute
-Last activity: 2026-05-16 - Planned Phase 18 `Production Operations Readiness` with 4 executable plans.
+Phase: 19 of 21 (Live Provider Runtime Validation)
+Plan: 0 of 4 in current phase
+Status: Phase 18 complete; ready to plan Phase 19
+Last activity: 2026-05-16 - Completed Phase 18 `Production Operations Readiness` with backup/restore proof docs, media retention controls, durable outbox dispatcher, and beta operations readiness checks.
 
-Progress: [██--------] 20% for v1.2
+Progress: [████------] 40% for v1.2
 
 ## GSD Configuration
 
@@ -46,7 +46,7 @@ Delivered:
 ## v1.2 Scope
 
 - Stabilization and test confidence. *(Phase 17 complete.)*
-- Production operations readiness. *(Phase 18 planned.)*
+- Production operations readiness. *(Phase 18 complete.)*
 - Live provider runtime validation. *(Phase 19 planned.)*
 - Product beta UX. *(Phase 20 planned.)*
 - Public exposure approval path. *(Phase 21 planned; public mutations remain approval-gated.)*
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Execute Phase 18: Production Operations Readiness.
+- Plan Phase 19: Live Provider Runtime Validation.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -110,5 +110,5 @@ Delivered:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 18 planned. Ready to execute Phase 18 `Production Operations Readiness`.  
-Resume file: `.planning/phases/18-production-operations-readiness/18-01-PLAN.md`
+Stopped at: Phase 18 complete. Ready to plan Phase 19 `Live Provider Runtime Validation`.  
+Resume file: `.planning/ROADMAP.md`

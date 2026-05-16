@@ -9,10 +9,11 @@
 ### Delivered
 
 - Stabilization and test confidence.
+- Production operations readiness.
 
 ### Planned
 
-- Production operations readiness.
+- Live provider runtime validation.
 - Live provider runtime validation.
 - Product beta UX.
 - Public exposure approval path.

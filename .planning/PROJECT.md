@@ -43,7 +43,7 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [ ] v1.2 Production Beta Readiness: production ops, provider runtime, beta UX, and approval-gated public exposure.
+- [ ] v1.2 Production Beta Readiness: provider runtime, beta UX, and approval-gated public exposure.
 - [ ] Public exposure execution only after explicit approval packet acceptance.
 - [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
 - [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
@@ -54,6 +54,10 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - ✓ Frontend Vitest/React Testing Library coverage for reducer, WebSocket reconnect, command panel, and meeting dashboard flows.
 - ✓ Backend critical regression coverage inventory and regression suite documentation.
 - ✓ Local/release gate scripts now emit clearer named pass/fail checks.
+- ✓ Backup/restore proof runbooks and evidence templates for disposable restore validation.
+- ✓ Media/audio retention policy and dry-run-first cleanup command.
+- ✓ Durable outbox dispatcher with Celery `outbox` queue and `/api/status/` outbox signals.
+- ✓ Beta operations readiness docs and release-gate readiness summary.
 
 ### Out of Scope
 
@@ -113,4 +117,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after Phase 17 completion.*
+*Last updated: 2026-05-16 after Phase 18 completion.*
