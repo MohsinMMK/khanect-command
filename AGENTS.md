@@ -84,7 +84,7 @@
 - State: running
 - Docker: `29.1.3`
 - Docker Compose: `2.40.3`
-- UFW: active
+- UFW: active; `80/tcp` and `443/tcp` allowed as of May 2026 public exposure cutover.
 - Observed usage after cleanup: CPU load ~0.10 on 2 vCPU, 1.7GB/7.9GB RAM (6.0GB available), 35GB/96GB disk (37%, 62GB free), 375MB/4GB swap used. Cleaned May 2026: removed multica, hyderabad, monitoring, proxy, omni-api, training, grafana, cadvisor, alertmanager, node-exporter, traefik.
 
 ## SSH Access
@@ -97,26 +97,44 @@
   - `codex-hostinger-admin-2026-03-13`
 
 ## VPS Docker State
-- Active containers (6):
-  - `hermes-agent` — nousresearch/hermes-agent:latest, Up, healthy, 127.0.0.1:8642
-  - `agno-app` — agno-automation:local, Up, :8000
-  - `github-runner-omni-2`, `github-runner-omni`, `github-runner-eventconnect`, `github-runner-web` — CI runners
-- Remaining compose paths:
+- Active containers (10):
+  - `khanect-meeting-ai-api-1` — local image `khanect-meeting-ai-api`, Up, healthy, `127.0.0.1:8000`.
+  - `khanect-meeting-ai-worker-1` — local image `khanect-meeting-ai-worker`, Up, Celery concurrency 1.
+  - `khanect-meeting-ai-web-1` — local image `khanect-meeting-ai-web`, Up, `127.0.0.1:5173`.
+  - `khanect-meeting-ai-db-1` — pgvector PostgreSQL 16, Up, healthy, internal only.
+  - `khanect-meeting-ai-redis-1` — Redis 7.4, Up, healthy, internal only.
+  - `hermes-agent` — nousresearch/hermes-agent:latest, Up, healthy, `127.0.0.1:8642`.
+  - `agno-app` — agno-automation:local, Up, `:8000` internal/no public host port observed.
+  - `github-runner-omni-2`, `github-runner-omni`, `github-runner-eventconnect`, `github-runner-web` — CI runners.
+- Compose paths:
+  - `/opt/khanect/infra/meeting-ai/infra/docker/compose.prod.yml`
   - `/opt/khanect/infra/agno/docker-compose.yml`
   - `/opt/khanect/infra/ci-runner/docker-compose.yml`
   - `/opt/agents/docker-compose.yml`
-- Remaining volumes: 7 CI runner cache volumes only.
-- Remaining images: `nousresearch/hermes-agent:latest`, `agno-automation:local`.
-- Remaining networks: `agents_agents-net`, `agno-internal`, `ci-runner-internal`, `edge`.
-- Listening ports: 22 (SSH), 8642 (hermes-agent, localhost only).
-- Disk: 35GB/96GB (37%). Available: ~62GB.
-- Resource budget for new MVP stack: reserve 1.5GB RAM, use max ~4.5GB RAM, keep disk under 70GB used, avoid always-on large LLM.
+- Remaining volumes include meeting AI PostgreSQL/Redis data plus CI runner cache volumes.
+- Remaining images include meeting AI local images, `nousresearch/hermes-agent:latest`, `agno-automation:local`.
+- Remaining networks include meeting AI Compose network, `agents_agents-net`, `agno-internal`, `ci-runner-internal`, `edge`.
+- Listening ports: 22 (SSH), 80/443 (Caddy), 8000/5173/8642 localhost-only.
+- Resource budget for MVP stack: keep worker concurrency 1, reserve 1.5GB RAM, use max ~4.5GB RAM for meeting AI, keep disk under 70GB used, avoid always-on large LLM.
+
+## Public Exposure State
+- Approved/executed May 2026 after user approval: `command.khanect.com` public beta endpoint.
+- DNS: Hostinger `khanect.com` zone has A record `command -> 194.164.149.3`, TTL 300. AAAA intentionally deferred.
+- Proxy: Caddy installed on VPS and active via systemd.
+- Caddy config: `/etc/caddy/Caddyfile`.
+- Caddy serves static frontend from `/opt/khanect/public/command.khanect.com/dist`.
+- Caddy proxies `/api/*` and `/ws/*` to `127.0.0.1:8000`.
+- Caddy blocks `/api/status*` publicly with HTTP 403; `/api/health/` is public.
+- TLS: Caddy automatic HTTPS issued for `command.khanect.com`; HSTS intentionally disabled initially.
+- App env on VPS updated for `DJANGO_ALLOWED_HOSTS=command.khanect.com,localhost,127.0.0.1,api`, CSRF trusted origin `https://command.khanect.com`, secure cookies, proxy SSL header, SSL redirect, Redis channel layer, honest-degraded providers. Do not print or commit `.env` secrets.
+- Verification observed: `https://command.khanect.com/` HTTP 200, `/api/health/` HTTP 200, `/api/status/` HTTP 403, TLS verify result 0, remote IP `194.164.149.3`.
+- Backups of previous VPS `.env`/Caddyfile stored under `/root/khanect-exposure-backups/`.
 
 ## Deployment Safety
-- VPS cleaned May 2026; plenty of room for new services.
-- Do not run without explicit user approval: `docker compose down`, `docker system prune`, `docker volume rm`, force recreate, firewall changes, reboot.
-- Prefer new app path: `/opt/khanect/infra/meeting-ai`.
-- Prefer new Compose project; inspect Traefik/proxy before exposing domain/ports.
+- VPS cleaned May 2026 and now hosts meeting AI beta stack.
+- Do not run without explicit user approval: `docker compose down`, `docker system prune`, `docker volume rm`, force recreate, firewall changes, reboot, DNS mutation, Caddy route removal, TLS/cert destructive changes.
+- App path: `/opt/khanect/infra/meeting-ai`.
+- Keep API/web Compose ports localhost-only; expose only through Caddy on 80/443.
 
 ## Safe Read-Only SSH Commands
 - `ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3 'hostname && uptime && docker ps'`

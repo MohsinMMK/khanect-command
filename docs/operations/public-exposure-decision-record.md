@@ -1,30 +1,47 @@
 # Public Exposure Decision Record
 
-Status: **NOT EXECUTED**.
+Status: **EXECUTED after explicit user approval**.
 
-Recorded: 2026-05-16T18:30:16Z  
-Phase/plan: `21-public-exposure-approval-path` / `21-04`  
+Original record: 2026-05-16T18:30:16Z  
+Execution update: 2026-05-16T19:05:00Z  
+Phase/plan: `21-public-exposure-approval-path` / `21-04` plus user-approved execution follow-up  
 Requirement: `PUB12-04`
 
 ## Decision
 
-Public exposure was **NOT EXECUTED** because no explicit approval statement was present for domain, proxy, TLS method, DNS records, firewall ports, or public mutations.
+Public exposure was originally **NOT EXECUTED** because no explicit approval statement was present for domain, proxy, TLS method, DNS records, firewall ports, or public mutations.
 
-Ambiguous or implicit approval is not authorization. Existing approval packet remains `not approved`.
+The user later approved proceeding with best options for `command.khanect.com`. Approved execution path:
+
+- Domain: `command.khanect.com`.
+- DNS: Hostinger A record `command -> 194.164.149.3`, TTL 300.
+- Proxy: Caddy.
+- TLS: Caddy automatic HTTPS.
+- Firewall: existing UFW 80/443 allowance used; no SSH rule removal.
+- App ports: kept localhost-only; no Compose public app binding.
+- Exclusions: no destructive Docker/volume/database action, billing/domain purchase, VPS reboot, or AAAA record.
 
 ## Execution Result
 
-No public mutation was executed:
+Public exposure was executed with the approved bounded changes:
 
-- No DNS record changes.
-- No firewall/UFW changes.
-- No reverse proxy install, reload, route activation, or public listener change.
-- No TLS certificate issuance.
-- No Compose public binding changes.
-- No production `.env` public host/CSRF changes.
-- No destructive Docker, volume, database, billing, domain, or VPS actions.
+- DNS A record added/updated in Hostinger DNS for `command.khanect.com`.
+- Caddy installed and activated on the VPS.
+- TLS certificate issued automatically by Caddy.
+- Static frontend built and served from `/opt/khanect/public/command.khanect.com/dist`.
+- `/api/*` and `/ws/*` proxy to `127.0.0.1:8000`.
+- `/api/status*` blocked publicly with HTTP 403; `/api/health/` remains public.
+- Production `.env` host/CSRF/proxy/secure-cookie settings updated on VPS without exposing secrets.
+- No Compose public app binding changes were made.
+- No destructive Docker, volume, database, billing, domain purchase, or VPS reboot action was executed.
 
-Requirement `PUB12-04` is satisfied by enforced approval gate, dry-run readiness, rollback rehearsal docs, and this decision record. It is not satisfied by unapproved mutation.
+Verification observed:
+
+- `https://command.khanect.com/` -> HTTP 200.
+- `https://command.khanect.com/api/health/` -> HTTP 200.
+- `https://command.khanect.com/api/status/` -> HTTP 403.
+- TLS verification result: `0`.
+- Remote IP: `194.164.149.3`.
 
 ## Remaining Approval Steps
 
@@ -59,4 +76,4 @@ curl -fsS http://127.0.0.1:8000/api/status/
 python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml
 ```
 
-Do not run DNS/proxy/firewall/TLS/public Compose binding mutations until explicit approval exists.
+Further mutations still require explicit approval: DNS changes beyond current A record, AAAA enablement, firewall changes, Caddy route removal, destructive Docker/DB actions, billing/domain purchases, VPS reboot, or production restore/drop.

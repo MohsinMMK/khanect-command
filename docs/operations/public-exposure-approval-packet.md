@@ -1,8 +1,8 @@
 # Public Exposure Approval Packet
 
-Status: **not approved**. Public exposure is **not executed**. This packet prepares a future yes/no decision only.
+Status: **approved and executed for `command.khanect.com`** after explicit user approval.
 
-Public exposure may proceed only after explicit approval from the user for a named domain, proxy, TLS method, and exact public mutations. No DNS, firewall, reverse proxy, TLS, VPS service, or Compose public-binding mutation is approved by default.
+Public exposure proceeded only for the named domain, proxy, TLS method, and bounded mutations recorded here. Future DNS, firewall, reverse proxy, TLS, VPS service, Compose public-binding, destructive, billing, or rollback mutations still require separate explicit approval.
 
 Related evidence index: `docs/operations/public-exposure-evidence.md`.
 
@@ -14,22 +14,22 @@ Related evidence index: `docs/operations/public-exposure-evidence.md`.
 - API: `127.0.0.1:8000` only.
 - Web: `127.0.0.1:5173` only.
 - Backup path: `/opt/khanect/backups/meeting-ai`.
-- Public DNS/proxy/firewall/TLS: unchanged.
+- Public DNS/proxy/firewall/TLS: `command.khanect.com` A record points to `194.164.149.3`; Caddy active on 80/443 with automatic HTTPS.
 - Provider mode: honest-degraded by default; `faster-whisper` CPU path only, Ollama/SearXNG disabled unless separately approved and validated.
-- Public exposure: approval-gated by Phase 21.
+- Public exposure: executed for `command.khanect.com`; further mutations remain approval-gated.
 
 ## Explicit Approval Decision Table
 
 | Decision item | Current decision | Approved now? | Evidence/condition before yes |
 |---|---|---:|---|
-| Public exposure for beta users | Default no-go | No | User must give explicit approval text below |
-| DNS A record to `194.164.149.3` | Not approved | No | Domain/subdomain and DNS provider/access selected |
-| DNS AAAA record to `2a02:4780:12:d7c2::1` | Deferred | No | IPv6 proxy/firewall path validated |
-| Firewall/UFW open `80/tcp` and `443/tcp` | Not approved | No | SSH preservation plan and rollback confirmed |
-| Reverse proxy public route | Not approved | No | Caddy/nginx/Traefik selected and config reviewed |
-| TLS issuance | Not approved | No | HTTP-01/TLS-ALPN-01/DNS-01 method selected |
-| Compose public app port bindings | Not approved | No | Prefer never; keep API/web localhost-only |
-| Production `.env` public host/CSRF changes | Not approved | No | `validate_production_env --strict --domain <app-domain>` passes |
+| Public exposure for beta users | Approved for `command.khanect.com` | Yes | User approved proceeding with best options |
+| DNS A record to `194.164.149.3` | Hostinger `command` A record, TTL 300 | Yes | Applied and verified |
+| DNS AAAA record to `2a02:4780:12:d7c2::1` | Deferred | No | IPv6 proxy/firewall path not enabled |
+| Firewall/UFW open `80/tcp` and `443/tcp` | Existing UFW allowance used | Yes | SSH preserved |
+| Reverse proxy public route | Caddy route active | Yes | Caddy validates and runs under systemd |
+| TLS issuance | Caddy automatic HTTPS | Yes | TLS verifies for `command.khanect.com` |
+| Compose public app port bindings | Not approved / not changed | No | API/web remain localhost-only |
+| Production `.env` public host/CSRF changes | Updated on VPS without exposing secrets | Yes | Host/CSRF/proxy/secure-cookie settings applied |
 | Destructive Docker/DB actions | Not approved | No | Separate explicit approval required |
 | Domain purchase/billing/registrar changes | Not approved | No | Separate explicit approval required |
 
@@ -63,7 +63,7 @@ Recommended path for first public beta exposure, if user later approves:
 | `/admin/` | Not public, or proxy/IP restricted | Admin path should not be broadly exposed |
 | Provider mode | Honest-degraded | Do not claim Ollama/SearXNG live until separately approved and validated |
 
-This recommendation is **planning only**. It does not approve or execute DNS, firewall, proxy, TLS, VPS, or Compose public-binding changes.
+This recommendation was later approved by the user and executed for `command.khanect.com`. It does not approve future DNS, firewall, proxy, TLS, VPS, destructive, or Compose public-binding changes.
 
 Recommended explicit approval text, to be filled only if user decides to proceed later:
 
