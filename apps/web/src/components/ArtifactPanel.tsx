@@ -1,7 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { GeneratedArtifact, Meeting } from '../api';
 
 const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx'];
+
+const kindLabels: Record<GeneratedArtifact['kind'], string> = {
+  mermaid: 'Mermaid diagram',
+  chart: 'Chart JSON',
+  pptx: 'PPTX outline',
+};
+
+const kindGuidance: Record<GeneratedArtifact['kind'], string> = {
+  mermaid: 'Preview renders source text. Copy into Mermaid Live Editor or docs that support Mermaid.',
+  chart: 'Preview renders JSON. Copy it into chart tooling or download JSON for handoff.',
+  pptx: 'Preview renders slide outline JSON. Copy outline into presentation tooling; binary PPTX download is not available yet.',
+};
 
 type Props = {
   meeting: Meeting;
@@ -9,6 +21,96 @@ type Props = {
   onRequest: (kind: GeneratedArtifact['kind'], title: string) => Promise<void>;
   busy?: boolean;
 };
+
+function hasContent(artifact: GeneratedArtifact): boolean {
+  return Object.keys(artifact.content_json ?? {}).length > 0;
+}
+
+function previewText(artifact: GeneratedArtifact): string {
+  if (!hasContent(artifact)) return '';
+  if (artifact.kind === 'mermaid' && typeof artifact.content_json.diagram === 'string') {
+    return artifact.content_json.diagram;
+  }
+  return JSON.stringify(artifact.content_json, null, 2);
+}
+
+function downloadName(artifact: GeneratedArtifact): string {
+  const safeTitle = artifact.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'artifact';
+  const extension = artifact.kind === 'mermaid' ? 'mmd' : 'json';
+  return `${safeTitle}.${extension}`;
+}
+
+async function copyWithFallback(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand('copy');
+  document.body.removeChild(textarea);
+  if (!copied) throw new Error('Clipboard unavailable');
+}
+
+function downloadArtifact(artifact: GeneratedArtifact): void {
+  const text = previewText(artifact);
+  if (!text) return;
+  const blob = new Blob([text], { type: artifact.kind === 'mermaid' ? 'text/plain' : 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = downloadName(artifact);
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
+function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const text = useMemo(() => previewText(artifact), [artifact]);
+  const canUseContent = artifact.status === 'ready' && Boolean(text);
+
+  async function copyPreview() {
+    if (!text) return;
+    try {
+      await copyWithFallback(text);
+      setCopyStatus('Copied preview to clipboard.');
+    } catch (err) {
+      setCopyStatus(`Copy unavailable: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  return (
+    <div className="artifact-preview">
+      <p className="muted">{kindGuidance[artifact.kind]}</p>
+      {artifact.file_path ? (
+        <p className="muted">Server file recorded. Direct browser download link is not exposed yet; use preview download below.</p>
+      ) : (
+        <p className="muted">No binary download is available for this artifact yet.</p>
+      )}
+      {canUseContent ? (
+        <>
+          <h3>Preview</h3>
+          <pre aria-label={`${artifact.title} preview`}>{text}</pre>
+          <div className="command-actions">
+            <button type="button" onClick={copyPreview}>Copy preview</button>
+            <button type="button" onClick={() => downloadArtifact(artifact)}>Download preview</button>
+          </div>
+          {copyStatus && <p className="muted" role="status">{copyStatus}</p>}
+        </>
+      ) : (
+        <p className="muted">Preview unavailable: generated content is not ready or was not returned.</p>
+      )}
+    </div>
+  );
+}
 
 export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: Props) {
   const [kind, setKind] = useState<GeneratedArtifact['kind']>('chart');
@@ -23,21 +125,23 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: P
         await onRequest(kind, title.trim() || `${meeting.title} ${kind}`);
         setTitle('');
       }}>
-        <select value={kind} onChange={(event) => setKind(event.target.value as GeneratedArtifact['kind'])} disabled={busy}>
-          {kinds.map((item) => <option key={item} value={item}>{item}</option>)}
+        <select aria-label="Artifact type" value={kind} onChange={(event) => setKind(event.target.value as GeneratedArtifact['kind'])} disabled={busy}>
+          {kinds.map((item) => <option key={item} value={item}>{kindLabels[item]}</option>)}
         </select>
+        <p className="muted">{kindGuidance[kind]}</p>
         <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Artifact title" disabled={busy} />
         <button type="submit" disabled={busy}>Request</button>
       </form>
-      {artifacts.length === 0 && <p className="muted">No artifacts yet.</p>}
+      {artifacts.length === 0 && <p className="muted">No artifacts yet. Request one to generate a previewable artifact asynchronously.</p>}
       {artifacts.map((artifact) => (
         <article className="artifact-row" key={artifact.id}>
           <div>
             <strong>{artifact.title}</strong>
-            <p>{artifact.kind}</p>
+            <p>{kindLabels[artifact.kind]}</p>
+            <ArtifactPreview artifact={artifact} />
+            {artifact.error_message && <p className="error">{artifact.error_message}</p>}
           </div>
           <span className="badge" data-status={artifact.status}>{artifact.status}</span>
-          {artifact.error_message && <p className="error">{artifact.error_message}</p>}
         </article>
       ))}
     </section>
