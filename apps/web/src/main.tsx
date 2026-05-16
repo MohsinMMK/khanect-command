@@ -157,37 +157,72 @@ function App() {
 
   return (
     <main className={`shell ${authenticated ? 'app-shell' : 'public-shell'}`}>
+      {!authenticated && (
+        <nav className="public-nav" aria-label="Khanect Command navigation">
+          <a className="public-brand" href="https://khanect.com/" aria-label="Khanect home">
+            <span className="brand-mark">KC</span>
+            <span>KHANECT COMMAND</span>
+          </a>
+          <div className="public-nav-links">
+            <a href="#systems">SYSTEMS</a>
+            <a href="#process">PROCESS</a>
+            <a href="#access">ACCESS</a>
+          </div>
+          <button type="button" className="nav-cta" onClick={() => setShowLogin(true)}>SIGN IN</button>
+        </nav>
+      )}
+
       <section className="hero">
-        <p className="eyebrow">Khanect Command</p>
-        <div className="hero-row">
-          <div>
-            <h1>{authenticated ? 'Meeting AI workspace' : 'AI command center for meeting work.'}</h1>
-            <p className="lede">
-              {authenticated
-                ? 'Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.'
-                : 'Capture decisions, action items, transcripts, artifacts, and follow-up work in one operator-grade workspace.'}
-            </p>
-            {!authenticated && (
+        {authenticated ? (
+          <>
+            <p className="eyebrow">Khanect Command</p>
+            <div className="hero-row">
+              <div>
+                <h1>Meeting AI workspace</h1>
+                <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
+              </div>
+              <div className="status-stack">
+                <div className="status-pill" data-state={apiState}>
+                  <ServerCog size={18} />
+                  API: {health?.status ?? (error ? 'check failed' : 'checking')}
+                </div>
+                {session?.user && (
+                  <button className="ghost-button" onClick={submitLogout} disabled={busy}>
+                    <LogOut size={16} /> Logout {session.user.username}
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="hero-copy">
+              <span className="eyebrow">Private Beta</span>
+              <h1>MEETING OPERATIONS, TURNED INTO COMMAND DATA.</h1>
+              <p className="lede">Khanect Command captures decisions, transcripts, action items, artifacts, and follow-up work in one controlled workspace for teams that need meeting memory with operational discipline.</p>
               <div className="hero-actions">
                 <button type="button" className="primary-cta" onClick={() => setShowLogin(true)}>
-                  Private beta sign in <ArrowRight size={18} />
+                  PRIVATE BETA SIGN IN <ArrowRight size={18} />
                 </button>
-                <a className="secondary-cta" href="mailto:hello@khanect.com?subject=Khanect%20Command%20beta%20access">Request access</a>
+                <a className="secondary-cta" href="mailto:hello@khanect.com?subject=Khanect%20Command%20beta%20access">REQUEST ACCESS</a>
               </div>
-            )}
-          </div>
-          <div className="status-stack">
-            <div className="status-pill" data-state={apiState}>
-              <ServerCog size={18} />
-              API: {health?.status ?? (error ? 'check failed' : 'checking')}
+              <div className="hero-stats" aria-label="Beta system facts">
+                <div><strong>5–10s</strong><span>CPU chunk cadence</span></div>
+                <div><strong>0</strong><span>Public app ports</span></div>
+                <div><strong>403</strong><span>Status endpoint blocked</span></div>
+              </div>
             </div>
-            {authenticated && session?.user && (
-              <button className="ghost-button" onClick={submitLogout} disabled={busy}>
-                <LogOut size={16} /> Logout {session.user.username}
-              </button>
-            )}
-          </div>
-        </div>
+            <div className="nexus-panel" aria-hidden="true">
+              <div className="nexus-grid" />
+              <div className="nexus-core" />
+              <div className="nexus-wire one" />
+              <div className="nexus-wire two" />
+              <span className="nexus-dot dot-a" />
+              <span className="nexus-dot dot-b" />
+              <span className="nexus-dot dot-c" />
+            </div>
+          </>
+        )}
       </section>
 
       {authenticated ? (
@@ -241,29 +276,60 @@ function App() {
         </>
       ) : (
         <>
+          <section id="systems" className="section-header">
+            <div>
+              <span className="section-kicker">What it controls</span>
+              <h2>COMMAND SYSTEMS</h2>
+            </div>
+            <span className="section-count">01—03</span>
+          </section>
+
           <section className="landing-grid" aria-label="Khanect Command capabilities">
             <article className="landing-card index-card">
               <span>01</span>
-              <h2>Meetings become operating data.</h2>
-              <p>Transcript chunks, decisions, action items, context uploads, jobs, and artifacts stay tied to the right workspace.</p>
+              <h2>MEETING MEMORY</h2>
+              <p>Transcript chunks, decisions, action items, summaries, commands, and artifacts stay tied to server-validated workspaces.</p>
             </article>
             <article className="landing-card dark-card">
               <BrainCircuit size={32} />
-              <h2>AI stays honest.</h2>
+              <h2>HONEST AI STATE</h2>
               <p>Provider status is explicit. CPU-safe beta mode avoids fake latency promises and keeps degraded states visible.</p>
             </article>
             <article className="landing-card">
               <ShieldCheck size={32} />
-              <h2>Built for reliability first.</h2>
+              <h2>RELIABILITY FIRST</h2>
               <p>Idempotency keys, durable snapshots, Celery queues, outbox events, and reconnect-safe workflows reduce meeting-data loss.</p>
             </article>
           </section>
 
-          <section className="landing-split">
+          <section id="process" className="process-block">
+            <aside>
+              <span className="section-kicker">How it works</span>
+              <h2>FROM CALL TO COMMAND</h2>
+              <p>No voice-agent fantasy. CPU-safe capture, durable events, async jobs, and honest UI.</p>
+            </aside>
+            <div className="process-steps">
+              {[
+                ['01', 'CAPTURE', 'Record structured meeting data and transcript chunks into the active workspace.'],
+                ['02', 'PROCESS', 'Run summaries, commands, artifacts, and provider calls through controlled async queues.'],
+                ['03', 'RESYNC', 'Reconnect from REST snapshots and replay only what changed.'],
+              ].map(([num, label, text]) => (
+                <article key={num}>
+                  <strong>{num}</strong>
+                  <div>
+                    <h3>{label}</h3>
+                    <p>{text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section id="access" className="landing-split">
             <div>
-              <p className="section-kicker">Private beta</p>
-              <h2>Command work after every call.</h2>
-              <p>Use Khanect Command as a controlled meeting cockpit: create workspaces, run meetings, collect transcripts, preview artifacts, and turn discussion into follow-through.</p>
+              <p className="section-kicker">Start a project</p>
+              <h2>PRIVATE BETA ACCESS</h2>
+              <p>Command is live at command.khanect.com as an invite-only beta. Existing beta users can sign in. New teams can request access.</p>
             </div>
             <form className={`auth-card ${showLogin ? 'is-visible' : ''}`} onSubmit={submitLogin}>
               <LockKeyhole size={28} />
@@ -283,26 +349,30 @@ function App() {
         </>
       )}
 
-      <section className="grid" aria-label="Workflow lanes">
-        {lanes.map(({ icon: Icon, label, value }) => (
-          <article className="card" key={label}>
-            <Icon size={24} />
-            <div>
-              <h2>{label}</h2>
-              <p>{value}</p>
-            </div>
-          </article>
-        ))}
-      </section>
+      {authenticated && (
+        <>
+          <section className="grid" aria-label="Workflow lanes">
+            {lanes.map(({ icon: Icon, label, value }) => (
+              <article className="card" key={label}>
+                <Icon size={24} />
+                <div>
+                  <h2>{label}</h2>
+                  <p>{value}</p>
+                </div>
+              </article>
+            ))}
+          </section>
 
-      <section className="panel">
-        <Database size={22} />
-        <div>
-          <h2>Phase 12 boundary</h2>
-          <p>Dashboard uses durable REST snapshots plus best-effort local WebSocket events. No real AI providers in this phase.</p>
-          {error && <p className="error">{error}</p>}
-        </div>
-      </section>
+          <section className="panel">
+            <Database size={22} />
+            <div>
+              <h2>Beta runtime boundary</h2>
+              <p>Dashboard uses durable REST snapshots plus best-effort WebSocket events. Provider state stays honest.</p>
+              {error && <p className="error">{error}</p>}
+            </div>
+          </section>
+        </>
+      )}
     </main>
   );
 }
