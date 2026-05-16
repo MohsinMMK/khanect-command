@@ -60,12 +60,21 @@ describe('CommandPanel', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('renders CPU-only and degraded beta guidance', () => {
+    render(<CommandPanel commands={[]} onSubmit={vi.fn()} />);
+
+    expect(screen.getByLabelText('Command beta guidance')).toHaveTextContent(/CPU-only latency/);
+    expect(screen.getByLabelText('Command beta guidance')).toHaveTextContent(/Degraded mode/);
+    expect(screen.getByText(/No GPU or paid-API speed promise/)).toBeInTheDocument();
+  });
+
   it('renders command status and errors honestly', () => {
     render(
       <CommandPanel
         onSubmit={vi.fn()}
         commands={[
           command({ id: 'queued', status: 'queued', command_text: 'summarize' }),
+          command({ id: 'running', status: 'running', command_text: 'create chart', result_text: 'Artifact worker running.' }),
           command({ id: 'done', status: 'completed', command_text: 'research', result_text: 'Research complete.' }),
           command({ id: 'failed', status: 'failed', command_text: 'make deck', error_message: 'Provider unavailable' }),
         ]}
@@ -73,8 +82,11 @@ describe('CommandPanel', () => {
     );
 
     expect(screen.getByText('summarize')).toBeInTheDocument();
+    expect(screen.getByText('running')).toBeInTheDocument();
     expect(screen.getByText(/Research complete\./)).toBeInTheDocument();
-    expect(screen.getByText('Provider unavailable')).toBeInTheDocument();
+    expect(screen.getByText(/failed: Provider unavailable/)).toBeInTheDocument();
+    expect(screen.getByText(/Command failed/)).toBeInTheDocument();
+    expect(screen.getByText(/Provider degraded or unavailable/)).toBeInTheDocument();
     expect(screen.getByText('failed')).toBeInTheDocument();
   });
 });
