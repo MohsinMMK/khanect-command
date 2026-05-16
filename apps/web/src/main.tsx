@@ -235,17 +235,17 @@ function App() {
       {authenticated ? (
         <>
           <section className="workspace-layout">
-            <Card className="panel vertical">
+            <Card className="workspace-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><UserCircle size={20} /> Signed in</CardTitle>
                 <CardDescription>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="panel vertical">
+            <Card className="workspace-card">
               <CardHeader>
                 <CardTitle>Active workspace</CardTitle>
-                <CardDescription>Meeting data writes to this server-validated workspace.</CardDescription>
+                <CardDescription>Choose where meeting data writes.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
@@ -261,7 +261,7 @@ function App() {
               </CardContent>
             </Card>
 
-            <Card className="panel vertical">
+            <Card className="workspace-card">
               <CardHeader>
                 <CardTitle>Create workspace</CardTitle>
                 <CardDescription>Create and switch to new workspace.</CardDescription>
@@ -288,7 +288,12 @@ function App() {
               )}
             </section>
           ) : (
-            <Card className="dashboard-card empty-state"><CardHeader><CardTitle>No workspace selected</CardTitle><CardDescription>Create or switch to a workspace before creating meetings.</CardDescription></CardHeader></Card>
+            <Card className="dashboard-card empty-state workspace-empty">
+              <CardHeader>
+                <CardTitle>No workspace selected</CardTitle>
+                <CardDescription>Create or switch to a workspace before creating meetings.</CardDescription>
+              </CardHeader>
+            </Card>
           )}
         </>
       ) : (
@@ -366,7 +371,7 @@ function App() {
         </>
       )}
 
-      {authenticated && (
+      {authenticated && session?.active_workspace && (
         <>
           <section className="grid" aria-label="Workflow lanes">
             {lanes.map(({ icon: Icon, label, value }) => (

@@ -1127,7 +1127,7 @@ textarea {
 .app-shell .workspace-layout,
 .app-shell .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(220px, 0.7fr) minmax(280px, 0.9fr) minmax(320px, 1.1fr);
   gap: 14px;
   margin: 0 0 18px;
 }
@@ -1276,8 +1276,26 @@ textarea {
   background: var(--background);
 }
 
-.app-shell .panel.vertical {
-  min-height: 132px;
+.app-shell .workspace-card {
+  min-height: auto;
+}
+
+.app-shell .workspace-card [data-slot="card-header"] {
+  display: grid;
+  gap: 6px;
+}
+
+.app-shell .workspace-card [data-slot="card-content"] {
+  padding-top: 0;
+}
+
+.app-shell .workspace-card .compact-form {
+  gap: 8px;
+}
+
+.app-shell .workspace-card [data-slot="input"],
+.app-shell .workspace-card [data-slot="select-trigger"] {
+  height: 36px;
 }
 
 .app-shell .artifact-preview {
@@ -1334,8 +1352,19 @@ textarea {
 .app-shell .empty-state {
   min-height: 220px;
   display: grid;
-  place-content: center;
+  place-items: center;
   text-align: center;
+}
+
+.app-shell .workspace-empty {
+  min-height: 180px;
+  margin-top: 0;
+}
+
+.app-shell .workspace-empty [data-slot="card-header"] {
+  display: grid;
+  justify-items: center;
+  max-width: 420px;
 }
 
 @media (max-width: 1100px) {
