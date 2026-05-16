@@ -46,6 +46,34 @@ Accepted risks: <list accepted risks or none>.
 
 Without a statement like this, no public action is authorized.
 
+## Recommended Approval Option
+
+Recommended path for first public beta exposure, if user later approves:
+
+| Decision | Recommended value | Reason |
+|---|---|---|
+| Exposure mode | Single-domain public beta behind reverse proxy | Smallest public surface for MVP |
+| Domain | `<app-domain>` placeholder until user provides real subdomain | Avoid guessing or mutating DNS |
+| DNS | A record to `194.164.149.3`; defer AAAA initially | IPv4 path is simpler; IPv6 can follow after firewall/proxy validation |
+| Reverse proxy | **Caddy** | Simplest config, automatic HTTPS, good WebSocket defaults, best fit for single-VPS MVP |
+| TLS method | Caddy automatic HTTPS via HTTP-01 on ports 80/443 | Minimal certbot/renewal operations |
+| App binding | Keep API/web on `127.0.0.1` only | Avoid direct app exposure |
+| Frontend serving | Prefer Caddy static file serving from built web assets | Avoid exposing Vite dev server publicly |
+| `/api/status/` | `proxy-restricted` or `auth-required` | Avoid publishing operational internals by default |
+| `/admin/` | Not public, or proxy/IP restricted | Admin path should not be broadly exposed |
+| Provider mode | Honest-degraded | Do not claim Ollama/SearXNG live until separately approved and validated |
+
+This recommendation is **planning only**. It does not approve or execute DNS, firewall, proxy, TLS, VPS, or Compose public-binding changes.
+
+Recommended explicit approval text, to be filled only if user decides to proceed later:
+
+```text
+I approve public exposure for <app-domain> using Caddy automatic HTTPS (HTTP-01).
+Approved changes: DNS A record to 194.164.149.3, firewall 80/443, Caddy proxy activation, TLS issuance.
+Not approved: DNS AAAA record, Compose public app bindings, destructive Docker/DB actions, billing/domain purchases, VPS reboot unless separately stated.
+Accepted risks: honest-degraded provider mode; Caddy is a new managed service; HSTS starts disabled.
+```
+
 ## Prerequisites Before Approval
 
 - [ ] Public domain/subdomain selected.
@@ -154,7 +182,7 @@ Forbidden rollback shortcuts without separate approval: `docker compose down -v`
 | Risk | Status | Mitigation required |
 |---|---|---|
 | Vite dev server used for prod web | Open | Replace with static serving or accept temporary MVP risk |
-| Rate limits/auth abuse controls not yet implemented | Open | Complete Phase 21-02 before exposure |
+| Rate limits/auth abuse controls | Implemented | App-level DRF/auth throttles exist; proxy-level rate limits still recommended before exposure |
 | `/api/status/` public policy undecided | Open | Choose public/proxy-restricted/auth-required |
 | `/admin/` exposed | Open | Strong credentials + proxy/IP restriction |
 | Ollama/SearXNG not deployed | Known | Keep UI/provider status honest |
