@@ -8,7 +8,7 @@ Runbook stays blocked until `docs/operations/public-exposure-approval-packet.md`
 
 Required approval wording must name:
 
-- `<app-domain>`.
+- `command.<main-domain>`.
 - Proxy choice: Caddy, nginx, or Traefik.
 - TLS challenge method.
 - DNS records approved.
@@ -73,7 +73,7 @@ Expected output:
 Production env validation, after domain decision but before public mutation:
 
 ```bash
-python manage.py validate_production_env --strict --domain <app-domain>
+python manage.py validate_production_env --strict --domain command.<main-domain>
 ```
 
 Expected output:
@@ -105,8 +105,8 @@ ufw status verbose
 ss -tulpn
 docker ps
 docker compose -f infra/docker/compose.prod.yml ps
-dig <app-domain> A
-dig <app-domain> AAAA
+dig command.<main-domain> A
+dig command.<main-domain> AAAA
 ```
 
 Do not pair inspection with mutation flags. Do not run DNS provider writes, `ufw allow`, proxy reloads, or certificate issuance before approval.

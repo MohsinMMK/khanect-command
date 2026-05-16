@@ -53,7 +53,7 @@ Recommended path for first public beta exposure, if user later approves:
 | Decision | Recommended value | Reason |
 |---|---|---|
 | Exposure mode | Single-domain public beta behind reverse proxy | Smallest public surface for MVP |
-| Domain | `<app-domain>` placeholder until user provides real subdomain | Avoid guessing or mutating DNS |
+| Domain | `command.<main-domain>` | Matches Khanect Command branding while keeping main/root website unchanged |
 | DNS | A record to `194.164.149.3`; defer AAAA initially | IPv4 path is simpler; IPv6 can follow after firewall/proxy validation |
 | Reverse proxy | **Caddy** | Simplest config, automatic HTTPS, good WebSocket defaults, best fit for single-VPS MVP |
 | TLS method | Caddy automatic HTTPS via HTTP-01 on ports 80/443 | Minimal certbot/renewal operations |
@@ -68,15 +68,15 @@ This recommendation is **planning only**. It does not approve or execute DNS, fi
 Recommended explicit approval text, to be filled only if user decides to proceed later:
 
 ```text
-I approve public exposure for <app-domain> using Caddy automatic HTTPS (HTTP-01).
-Approved changes: DNS A record to 194.164.149.3, firewall 80/443, Caddy proxy activation, TLS issuance.
+I approve public exposure for command.<main-domain> using Caddy automatic HTTPS (HTTP-01).
+Approved changes: DNS A record command.<main-domain> -> 194.164.149.3, firewall 80/443, Caddy proxy activation, TLS issuance.
 Not approved: DNS AAAA record, Compose public app bindings, destructive Docker/DB actions, billing/domain purchases, VPS reboot unless separately stated.
 Accepted risks: honest-degraded provider mode; Caddy is a new managed service; HSTS starts disabled.
 ```
 
 ## Prerequisites Before Approval
 
-- [ ] Public domain/subdomain selected.
+- [x] Public subdomain pattern selected: `command.<main-domain>`.
 - [ ] DNS provider/access method confirmed.
 - [ ] Reverse proxy selected: Caddy, nginx, or Traefik.
 - [ ] TLS challenge method selected.
@@ -196,7 +196,7 @@ Forbidden rollback shortcuts without separate approval: `docker compose down -v`
 - Approver: `<name>`
 - Timestamp: `<UTC timestamp>`
 - Decision: `not approved` by default; update only after explicit approval
-- Approved domain: `<app-domain>`
+- Approved domain: `command.<main-domain>`
 - Approved proxy/TLS method: `<proxy> / <tls-method>`
 - Approved public mutations: `<DNS/firewall/proxy/TLS only as listed>`
 - Accepted risks: `<none or list>`
