@@ -1073,207 +1073,95 @@ textarea {
   }
 }
 
-/* Authenticated app shell: shadcn/Base UI product app, separate from brutalist public landing. */
+/* Authenticated app shell: shadcn/Base UI SaaS dashboard */
 :root:has(.app-shell) {
   color: var(--foreground);
   background: var(--background);
 }
 
+/* Dashboard container */
 .app-shell {
-  width: min(1440px, calc(100vw - 32px));
+  width: 100%;
+  max-width: 1440px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 24px 0 40px;
+  padding: 24px 24px 48px;
   color: var(--foreground);
   background: var(--background);
-  font-family: 'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Geist Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* Header / hero section */
 .app-shell .hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 18px;
-  padding: 18px 20px;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 20px 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--card);
-  box-shadow: none;
 }
 
-.app-shell .eyebrow {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-}
-
-.app-shell h1 {
-  font-family: 'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
-  line-height: 1;
-  letter-spacing: -0.045em;
-}
-
-.app-shell .lede,
-.app-shell .muted,
-.app-shell .card p,
-.app-shell .panel p,
-.app-shell .dashboard-card p {
-  color: var(--muted-foreground);
-}
-
-.app-shell .workspace-layout,
-.app-shell .grid {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.7fr) minmax(280px, 0.9fr) minmax(320px, 1.1fr);
-  gap: 14px;
-  margin: 0 0 18px;
-}
-
-.app-shell .meeting-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
-  gap: 18px;
-  margin-top: 0;
-  align-items: start;
-}
-
-.app-shell .meeting-sidebar,
-.app-shell .meeting-dashboard,
-.app-shell .compact-form,
-.app-shell .transcript-form,
-.app-shell .artifact-form,
-.app-shell .command-form {
-  display: grid;
-  gap: 12px;
-}
-
-.app-shell .meeting-sidebar {
-  position: sticky;
-  top: 16px;
-}
-
-.app-shell .dashboard-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.65fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.app-shell .transcript-panel {
-  grid-row: span 4;
-}
-
-.app-shell [data-slot="card"] {
-  border: 1px solid var(--border);
-  background: var(--card);
-}
-
-.app-shell [data-slot="card"] + [data-slot="card"] {
-  margin-top: 0;
-}
-
-.app-shell .dashboard-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0;
-}
-
-.app-shell .dashboard-header [data-slot="card-header"] {
+.app-shell .hero > div:first-child {
   flex: 1;
 }
 
-.app-shell .status-stack {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 14px 16px;
-}
-
-.app-shell .meeting-list {
-  gap: 8px;
-  margin-top: 0;
-}
-
-.app-shell .meeting-list-item {
-  justify-content: space-between;
-  width: 100%;
-  min-height: 40px;
-  padding-inline: 10px;
-}
-
-.app-shell .timeline,
-.app-shell .activity-list,
-.app-shell .memory-results {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-  max-height: 520px;
-  overflow: auto;
-}
-
-.app-shell .timeline-row,
-.app-shell .activity-row,
-.app-shell .job-row,
-.app-shell .artifact-row,
-.app-shell .command-row,
-.app-shell .memory-result-row {
-  display: grid;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--muted);
-}
-
-.app-shell .job-row,
-.app-shell .artifact-row,
-.app-shell .command-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  margin-top: 8px;
-}
-
-.app-shell .command-actions,
-.app-shell .command-examples,
-.app-shell .memory-search-header,
-.app-shell .memory-result-meta,
-.app-shell .lane-card-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.app-shell [data-slot="card-header"] {
-  gap: 0.3rem;
-  padding-inline: 16px;
-}
-
-.app-shell [data-slot="card-title"] {
+.app-shell .hero h1 {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 600;
   letter-spacing: -0.025em;
+  margin: 0;
 }
 
-.app-shell [data-slot="card-content"] {
-  min-width: 0;
-  padding-inline: 16px;
+.app-shell .lede {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 6px 0 0;
 }
 
-.app-shell [data-slot="button"] {
-  cursor: pointer;
+/* Status pill */
+.app-shell .status-stack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
 }
 
-.app-shell [data-slot="button"]:disabled {
-  cursor: not-allowed;
+.app-shell .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 
-.app-shell [data-slot="select-trigger"],
-.app-shell [data-slot="input"],
-.app-shell [data-slot="textarea"] {
-  background: var(--background);
+.app-shell .status-pill[data-state="ok"] {
+  background: rgba(34, 197, 94, 0.1);
+  color: rgba(34, 197, 94, 0.9);
+}
+
+.app-shell .status-pill[data-state="degraded"] {
+  background: rgba(245, 158, 11, 0.1);
+  color: rgba(245, 158, 11, 0.9);
+}
+
+/* Workspace cards row */
+.app-shell .workspace-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .app-shell .workspace-card {
@@ -1281,12 +1169,11 @@ textarea {
 }
 
 .app-shell .workspace-card [data-slot="card-header"] {
-  display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .app-shell .workspace-card [data-slot="card-content"] {
-  padding-top: 0;
+  padding-top: 4px;
 }
 
 .app-shell .workspace-card .compact-form {
@@ -1295,39 +1182,479 @@ textarea {
 
 .app-shell .workspace-card [data-slot="input"],
 .app-shell .workspace-card [data-slot="select-trigger"] {
-  height: 36px;
+  height: 38px;
+  font-size: 0.875rem;
 }
 
-.app-shell .artifact-preview {
-  display: grid;
-  gap: 10px;
-  margin-top: 10px;
+.app-shell .workspace-card [data-slot="label"] {
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
-.app-shell .memory-search-header {
-  justify-content: space-between;
+/* Empty state */
+.app-shell .empty-state,
+.app-shell .workspace-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  text-align: center;
+  margin: 0;
 }
 
-.app-shell .command-guidance {
-  display: grid;
+.app-shell .empty-state [data-slot="card-header"],
+.app-shell .workspace-empty [data-slot="card-header"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px;
+}
+
+.app-shell .empty-state [data-slot="card-title"],
+.app-shell .workspace-empty [data-slot="card-title"] {
+  font-size: 1.125rem;
+}
+
+.app-shell .empty-state [data-slot="card-description"],
+.app-shell .workspace-empty [data-slot="card-description"] {
+  max-width: 320px;
+}
+
+/* Meeting layout: sidebar + main */
+.app-shell .meeting-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.app-shell .meeting-sidebar {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-shell .meeting-sidebar [data-slot="card-content"] {
+  padding-top: 8px;
+}
+
+/* Meeting list */
+.app-shell .meeting-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.app-shell .meeting-list-item {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  padding-inline: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-shell .meeting-list-item[data-active="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* Dashboard grid */
+.app-shell .meeting-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-shell .dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.app-shell .dashboard-header [data-slot="card-header"] {
+  flex: 1;
+  padding-bottom: 0;
+}
+
+.app-shell .dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+/* Cards */
+.app-shell [data-slot="card"] {
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.app-shell [data-slot="card-header"] {
+  gap: 6px;
+  padding: 16px 20px 12px;
+}
+
+.app-shell [data-slot="card-title"] {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.app-shell [data-slot="card-description"] {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.app-shell [data-slot="card-content"] {
+  min-width: 0;
+  padding: 0 20px 16px;
+}
+
+/* Form elements */
+.app-shell [data-slot="input"],
+.app-shell [data-slot="textarea"],
+.app-shell [data-slot="select-trigger"] {
+  background: var(--background);
+  font-size: 0.875rem;
+}
+
+.app-shell .compact-form,
+.app-shell .transcript-form,
+.app-shell .artifact-form,
+.app-shell .command-form {
+  display: grid;
+  gap: 12px;
+}
+
+.app-shell [data-slot="button"] {
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.app-shell [data-slot="button"]:disabled {
+  cursor: not-allowed;
+}
+
+/* Transcript panel */
+.app-shell .transcript-panel {
+  min-height: 400px;
+}
+
+.app-shell .timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.app-shell .timeline::-webkit-scrollbar {
+  width: 6px;
+}
+
+.app-shell .timeline::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-shell .timeline::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: var(--radius-full);
+}
+
+.app-shell .timeline-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--muted);
+  font-size: 0.8125rem;
 }
 
+.app-shell .timeline-row strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-shell .timeline-row p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.app-shell .timeline-row small {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+/* Memory search */
+.app-shell .memory-search {
+  min-height: 360px;
+}
+
+.app-shell .memory-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.app-shell .memory-result-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.app-shell .memory-result-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.app-shell .memory-result-row strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-shell .memory-result-row p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+/* Command panel */
+.app-shell .command-guidance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.app-shell .command-guidance p {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.app-shell .command-form textarea {
+  min-height: 80px;
+}
+
+.app-shell .command-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-shell .command-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.app-shell .command-examples [data-slot="button"] {
+  font-size: 0.75rem;
+}
+
+.app-shell .command-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.app-shell .command-row strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-shell .command-row p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+/* Artifact panel */
+.app-shell .artifact-form {
+  gap: 10px;
+}
+
+.app-shell .artifact-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.app-shell .artifact-row strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-shell .artifact-row p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.app-shell .artifact-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.app-shell .artifact-preview pre {
+  max-height: 200px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  margin: 0;
+}
+
+/* Job status panel */
+.app-shell .job-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.app-shell .job-row strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-shell .job-row p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+/* Activity feed */
+.app-shell .activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.app-shell .activity-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.app-shell .activity-row p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.app-shell .activity-row small {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+/* Workflow lanes */
 .app-shell .grid {
-  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.app-shell .card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
 }
 
 .app-shell .lane-card-content {
-  padding-block: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
 }
 
+.app-shell .lane-card-content > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell .lane-card-content [data-slot="card-title"] {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.app-shell .lane-card-content [data-slot="card-description"] {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+/* Badge */
+.app-shell .badge {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+/* Typography */
 .app-shell strong {
   color: var(--foreground);
+  font-weight: 600;
 }
 
 .app-shell small {
@@ -1335,36 +1662,68 @@ textarea {
   font-size: 0.75rem;
 }
 
-.app-shell pre {
-  max-height: 260px;
-  overflow: auto;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--muted);
-  color: var(--foreground);
+.app-shell .muted,
+.app-shell .muted p {
+  color: var(--muted-foreground);
 }
 
 .app-shell .error {
   color: var(--destructive);
+  font-size: 0.8125rem;
+  margin: 0;
 }
 
-.app-shell .empty-state {
-  min-height: 220px;
-  display: grid;
-  place-items: center;
-  text-align: center;
+/* Responsive */
+@media (max-width: 1100px) {
+  .app-shell {
+    padding: 16px 16px 32px;
+  }
+
+  .app-shell .workspace-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell .meeting-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell .meeting-sidebar {
+    position: static;
+  }
+
+  .app-shell .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.app-shell .workspace-empty {
-  min-height: 180px;
-  margin-top: 0;
-}
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 12px 12px 24px;
+  }
 
-.app-shell .workspace-empty [data-slot="card-header"] {
-  display: grid;
-  justify-items: center;
-  max-width: 420px;
+  .app-shell .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .app-shell .hero h1 {
+    font-size: 1.5rem;
+  }
+
+  .app-shell .status-stack {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .app-shell .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1100px) {

@@ -17,12 +17,17 @@ import {
 } from './api';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { InfoIcon } from 'lucide-react';
 import './index.css';
 import './styles.css';
 
@@ -182,23 +187,21 @@ function App() {
       <section className="hero">
         {authenticated ? (
           <>
-            <p className="eyebrow">Khanect Command</p>
-            <div className="hero-row">
-              <div>
-                <h1>Meeting AI workspace</h1>
-                <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
-              </div>
-              <div className="status-stack">
-                <Badge className="status-pill" data-state={apiState}>
-                  <ServerCog size={18} />
-                  API: {health?.status ?? (error ? 'check failed' : 'checking')}
-                </Badge>
-                {session?.user && (
-                  <Button variant="outline" onClick={submitLogout} disabled={busy}>
-                    <LogOut size={16} /> Logout {session.user.username}
-                  </Button>
-                )}
-              </div>
+            <div className="flex-1">
+              <p className="eyebrow">Khanect Command</p>
+              <h1>Meeting AI workspace</h1>
+              <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
+            </div>
+            <div className="status-stack">
+              <Badge variant="outline" className="gap-1.5 font-mono" data-state={apiState}>
+                <ServerCog size={14} />
+                API: {health?.status ?? (error ? 'check failed' : 'checking')}
+              </Badge>
+              {session?.user && (
+                <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>
+                  <LogOut size={16} /> Logout {session.user.username}
+                </Button>
+              )}
             </div>
           </>
         ) : (
@@ -237,8 +240,15 @@ function App() {
           <section className="workspace-layout">
             <Card className="workspace-card">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><UserCircle size={20} /> Signed in</CardTitle>
-                <CardDescription>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</CardDescription>
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="text-xs font-semibold">{session?.user?.username?.[0]?.toUpperCase() ?? 'U'}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle>Signed in</CardTitle>
+                    <CardDescription>{session?.user?.username} {session?.user?.email ? `· ${session.user.email}` : ''}</CardDescription>
+                  </div>
+                </div>
               </CardHeader>
             </Card>
 
@@ -288,12 +298,11 @@ function App() {
               )}
             </section>
           ) : (
-            <Card className="dashboard-card empty-state workspace-empty">
-              <CardHeader>
-                <CardTitle>No workspace selected</CardTitle>
-                <CardDescription>Create or switch to a workspace before creating meetings.</CardDescription>
-              </CardHeader>
-            </Card>
+            <Alert variant="default" className="border border-dashed bg-muted/30">
+              <InfoIcon size={16} />
+              <AlertTitle>No workspace selected</AlertTitle>
+              <AlertDescription>Create or switch to a workspace above to start capturing meetings.</AlertDescription>
+            </Alert>
           )}
         </>
       ) : (
@@ -403,4 +412,8 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <TooltipProvider>
+    <App />
+  </TooltipProvider>
+);
