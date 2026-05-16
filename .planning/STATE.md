@@ -5,17 +5,17 @@
 See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 **Core value:** Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.  
-**Current focus:** v1.1 complete; next milestone/scope TBD
+**Current focus:** v1.2 Production Beta Readiness
 
 ## Current Position
 
-Milestone: v1.1 Product Hardening  
-Phase: 16 of 16 (Public Exposure Readiness)
-Plan: 3 of 3 in current phase
-Status: v1.1 complete; public exposure not approved
-Last activity: 2026-05-16 - Completed Phase 16 16-03 public exposure approval packet. No public exposure changes made.
+Milestone: v1.2 Production Beta Readiness  
+Phase: 17 of 21 (Stabilization and Test Confidence)
+Plan: 0 of 4 in current phase
+Status: v1.2 planned; ready to plan Phase 17
+Last activity: 2026-05-16 - Created v1.2 combined roadmap covering stabilization, production operations, live provider runtime, beta UX, and approval-gated public exposure.
 
-Progress: [██████████] 100% for v1.1
+Progress: [----------] 0% for v1.2
 
 ## GSD Configuration
 
@@ -32,19 +32,30 @@ Progress: [██████████] 100% for v1.1
 
 v1.0 MVP Foundation complete and archived. Tag: `v1.0`.
 
-## v1.1 Scope
+## v1.1 Summary
 
-- Product-grade auth and workspace UX. *(Phase 11 complete.)*
-- Real meeting dashboard UX. *(Phase 12 complete.)*
-- Real CPU-safe STT/Ollama/SearXNG provider integrations. *(Phase 13 complete.)*
-- Meeting intelligence workflows for decisions/actions/summaries. *(Phase 14 complete.)*
-- Observability and recurring backups.
-- Public exposure readiness docs only, no public DNS/proxy changes without approval.
+v1.1 Product Hardening complete and archived in `docs/history/v1.1/`. Tag: `v1.1`.
+
+Delivered:
+- Product-grade auth/session/workspace UX.
+- Browser meeting dashboard with transcript, activity, jobs, artifacts, and reconnect snapshot flow.
+- CPU-safe faster-whisper/Ollama/SearXNG provider integrations behind reliability primitives.
+- Durable meeting intelligence records and command jobs.
+- Structured logs, `/api/status/`, VPS backup/restore release gate, public exposure approval docs.
+
+## v1.2 Scope
+
+- Stabilization and test confidence. *(Phase 17 planned.)*
+- Production operations readiness. *(Phase 18 planned.)*
+- Live provider runtime validation. *(Phase 19 planned.)*
+- Product beta UX. *(Phase 20 planned.)*
+- Public exposure approval path. *(Phase 21 planned; public mutations remain approval-gated.)*
 
 ## Performance Metrics
 
 **Velocity:**
 - v1.1 plans completed: 28
+- v1.2 plans planned: 20
 - Average duration: N/A
 - Total execution time: N/A
 
@@ -58,7 +69,7 @@ v1.0 MVP Foundation complete and archived. Tag: `v1.0`.
 - Build reliability primitives before AI features.
 - Private VPS deploy complete at `/opt/khanect/infra/meeting-ai`; API/web bound to `127.0.0.1`; public DNS/proxy/firewall untouched.
 - Release gate passed locally and on VPS via `scripts/release-gate-smoke.py`.
-- v1.1 should improve product usability before public exposure.
+- v1.1 improved product usability before public exposure.
 - Phase 11 uses Django session auth, CSRF bootstrap endpoint, and server-side active workspace stored in session.
 - Phase 12 uses REST snapshots as source of truth plus best-effort local WebSocket event bridge; durable multi-process outbox dispatcher remains future reliability work.
 - Phase 13 provider foundation added shared `ProviderHealth` circuit helpers, shared `JobRun` lifecycle helpers, named Celery queues, and optional Redis channel layer configuration.
@@ -73,28 +84,31 @@ v1.0 MVP Foundation complete and archived. Tag: `v1.0`.
 - Phase 14 14-04 added frontend command UX, command submit/list refresh, honest queued/failed display, typed command source, and validation on VPS.
 - Phase 14 14-05 added backend intelligence workflow tests, frontend command reducer smoke coverage, fixed failed command `command_type` persistence, and passed VPS validation.
 - Phase 15 15-01 added structured JSON request/job/provider/task logs, request IDs, safe error redaction, release-gate JSON log handling, and passed VPS validation.
-- Phase 15 15-02 added `/api/status/` readiness with DB/Redis/worker/provider/job summaries, kept `/api/health/` lightweight, updated release gate, and passed VPS validation.
+- Phase 15 15-02 added `/api/status/` readiness with DB/Redis/worker/provider summaries, kept `/api/health/` lightweight, updated release gate, and passed VPS validation.
 - Phase 15 15-03 added VPS PostgreSQL backup script, checksum/metadata/catalog verification, backup/timer docs, and passed approved one-shot VPS backup validation.
 - Phase 15 15-04 hardened release-gate restore drill around backup artifacts, checksum/metadata/catalog verification, unique temp DB restore, cleanup checks, and passed approved VPS validation.
 - Phase 16 16-01 documented reverse proxy/domain/TLS public exposure plan with approval gates and rollback; no public DNS/proxy/firewall/Compose binding changes were made.
 - Phase 16 16-02 added production security checklist, env-driven security settings, `validate_production_env` command, tests, and passed approved VPS validation; no public exposure changes were made.
 - Phase 16 16-03 added public exposure approval packet with decision table, evidence checklist, action authorization matrix, risk register, and rollback summary; no public exposure changes were made.
+- v1.2 scope selected as all directions: production readiness, public exposure path, product features, and stabilization.
+- Public exposure remains approval-gated: no DNS/proxy/firewall/TLS/Compose public binding changes without explicit approval packet acceptance.
 
 ### Pending Todos
 
-- v1.1 implementation complete. Public exposure remains not approved until explicit approval packet acceptance.
+- Plan Phase 17: Stabilization and Test Confidence.
+- Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
 
 - CPU-heavy STT/LLM tasks must stay serialized.
 - Public proxy/domain exposure still requires explicit approval.
 - Secrets remain local `.env`; production secret process is documented and validated, but real public exposure secrets must be reviewed before launch.
-- Channels layer defaults to in-memory for local compatibility but can now switch to Redis with `CHANNEL_LAYER_BACKEND=redis`; durable outbox dispatcher is still future work.
-- Phase 13 VPS smoke did not run live Ollama/SearXNG services because they are not deployed in the private stack; adapters degraded safely on DNS failures. Add actual local-provider services later before user-facing AI demos.
-- VPS deploy recreated API/worker and DB containers; DB volume persisted and release gate passed after migration.
+- Channels layer defaults to in-memory for local compatibility but can switch to Redis with `CHANNEL_LAYER_BACKEND=redis`; durable outbox dispatcher is still v1.2 work.
+- Phase 13 VPS smoke did not run live Ollama/SearXNG services because they are not deployed in the private stack; adapters degraded safely on DNS failures. v1.2 must decide deploy vs honest stub before beta demos.
+- Frontend dependency versions currently use `latest`; v1.2 Phase 17 should pin versions.
 
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 16 `16-03` complete. v1.1 implementation is complete. Public exposure remains not approved; no DNS/proxy/firewall/TLS/Compose public binding changes should occur without explicit packet approval.
-Resume file: `docs/history/v1.1/phase16/worker-handoff-16-03.md`
+Stopped at: v1.2 roadmap created. Ready to plan Phase 17 `Stabilization and Test Confidence`.  
+Resume file: `.planning/ROADMAP.md`

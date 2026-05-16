@@ -1,5 +1,24 @@
 # Milestones
 
+## v1.2 Production Beta Readiness — Planned
+
+**Started:** 2026-05-16  
+**Status:** Planning  
+**Tag:** Pending
+
+### Planned
+
+- Stabilization and test confidence.
+- Production operations readiness.
+- Live provider runtime validation.
+- Product beta UX.
+- Public exposure approval path.
+
+### Safety Notes
+
+- Public exposure execution remains approval-gated.
+- No DNS/proxy/firewall/TLS/Compose public binding changes without explicit approval packet acceptance.
+
 ## v1.1 Product Hardening — Complete
 
 **Completed:** 2026-05-16

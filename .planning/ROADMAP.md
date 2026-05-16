@@ -1,118 +1,99 @@
-# Roadmap: v1.1 Product Hardening
+# Roadmap: v1.2 Production Beta Readiness
 
 ## Overview
 
-v1.1 turns the private v1.0 scaffold into a usable product slice. Work continues from phase 11 to preserve milestone history: auth/workspace UX first, meeting dashboard next, then real providers, meeting intelligence, ops hardening, and public exposure readiness.
+v1.2 moves the completed private v1.1 product slice toward a safe production beta. Scope includes stabilization, production operations, live provider runtime, beta-facing product polish, and a public exposure path. Public exposure execution remains approval-gated: no DNS, proxy, firewall, TLS, or public Compose binding changes without explicit packet approval.
 
 ## Phases
 
-- [x] **Phase 11: Auth and Workspace UX** - Make login/session/workspace flows usable from web app.
-- [x] **Phase 12: Meeting Dashboard UX** - Build real meeting page with transcript, activity, jobs, and artifacts.
-- [x] **Phase 13: Real CPU Provider Integrations** - Wire faster-whisper, Ollama, and SearXNG behind reliability layer.
-- [x] **Phase 14: Meeting Intelligence Workflows** - Extract decisions/actions/summaries and expose command jobs.
-- [x] **Phase 15: Observability and Backups** - Add richer health/status, logs, backup automation, restore drill.
-- [x] **Phase 16: Public Exposure Readiness** - Prepare proxy/domain/security plan without changing public surface.
+- [ ] **Phase 17: Stabilization and Test Confidence** - Pin dependencies, expand frontend tests, and harden release gates.
+- [ ] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
+- [ ] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
+- [ ] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
+- [ ] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
 
 ## Phase Details
 
-### Phase 11: Auth and Workspace UX
-**Goal**: User can authenticate and operate inside an active workspace.  
-**Depends on**: v1.0 complete.  
-**Requirements**: AUTHUX-01, AUTHUX-02, AUTHUX-03, AUTHUX-04.  
+### Phase 17: Stabilization and Test Confidence
+**Goal**: Codebase changes become reproducible and safely testable before beta.  
+**Depends on**: v1.1 complete and `.planning/codebase/` map available.  
+**Requirements**: STAB-01, STAB-02, STAB-03, STAB-04.  
 **Success Criteria**:
-1. Web app supports sign in/out and authenticated state.
-2. Workspace create/switch flow works.
-3. API enforces workspace-scoped data access.
-**Plans**: 5 plans.
-- [x] 11-01: Add auth API/session endpoints and frontend auth state.
-- [x] 11-02: Build login/logout UI.
-- [x] 11-03: Build workspace create/switch UI.
-- [x] 11-04: Enforce authenticated workspace scoping in API.
-- [x] 11-05: Add auth/workspace tests and release gate checks.
+1. Frontend dependencies are pinned and lockfile/build remain clean.
+2. Frontend auth/workspace/meeting/command/reconnect flows have automated coverage.
+3. Backend regression suite and release gate run with clear local/VPS pass-fail evidence.
+**Plans**: 4 planned.
+- [ ] 17-01: Pin frontend dependencies and verify reproducible build.
+- [ ] 17-02: Add frontend component/browser smoke coverage for core flows.
+- [ ] 17-03: Run and harden backend regression suite after dependency/config updates.
+- [ ] 17-04: Improve release gate output and documentation for beta go/no-go.
 
-### Phase 12: Meeting Dashboard UX
-**Goal**: User can run a meeting from browser.  
-**Depends on**: Phase 11.  
-**Requirements**: MEETUI-01, MEETUI-02, MEETUI-03, MEETUI-04.  
+### Phase 18: Production Operations Readiness
+**Goal**: Operators can recover, monitor, and safely retain data before real users.  
+**Depends on**: Phase 17.  
+**Requirements**: OPS12-01, OPS12-02, OPS12-03, OPS12-04.  
 **Success Criteria**:
-1. Create/open/end meeting from UI.
-2. Manual transcript submission streams to UI.
-3. Reconnect snapshot avoids duplicate event rendering.
-**Plans**: 5 plans.
-- [x] 12-01: Build meeting list and create/open/end actions.
-- [x] 12-02: Build transcript input and stream panel.
-- [x] 12-03: Build activity feed and event reducer.
-- [x] 12-04: Build job/artifact status panels.
-- [x] 12-05: Add browser smoke tests for meeting flow.
+1. Backup/restore evidence exists for a disposable restore target.
+2. Media/audio retention and backup policy is documented and, where practical, automated.
+3. Durable outbox dispatcher decision is implemented or explicitly deferred with risk acceptance.
+**Plans**: 4 planned.
+- [ ] 18-01: Run and record backup/restore proof against disposable target.
+- [ ] 18-02: Define media/audio retention, backup, and cleanup policy.
+- [ ] 18-03: Implement or formally defer durable multi-process outbox dispatcher.
+- [ ] 18-04: Extend readiness/status checks for beta operations.
 
-### Phase 13: Real CPU Provider Integrations
-**Goal**: Replace provider placeholders with bounded CPU-safe integrations.  
-**Depends on**: Phase 12.  
-**Requirements**: PROV-01, PROV-02, PROV-03, PROV-04.  
+### Phase 19: Live Provider Runtime Validation
+**Goal**: AI/search providers behave honestly and safely on the CPU-only VPS.  
+**Depends on**: Phase 18.  
+**Requirements**: PRODPROV-01, PRODPROV-02, PRODPROV-03, PRODPROV-04.  
 **Success Criteria**:
-1. STT audio chunk job runs with concurrency=1.
-2. Ollama prompt jobs time out safely and update ProviderHealth.
-3. SearXNG queries return source-aware results or graceful degraded status.
-**Plans**: 6 plans.
-- [x] 13-01: Add provider settings and runtime health checks.
-- [x] 13-02: Implement faster-whisper chunk transcribe path.
-- [x] 13-03: Implement Ollama generation adapter.
-- [x] 13-04: Implement SearXNG search adapter.
-- [x] 13-05: Add circuit breaker/timeouts/retry tests.
-- [x] 13-06: Add VPS resource smoke for provider jobs.
+1. Ollama and SearXNG are deployed for beta or explicitly stubbed with degraded UI.
+2. STT/LLM/search resource usage is measured under representative load.
+3. Provider failure and recovery paths update `ProviderHealth`, `JobRun`, and UI status.
+**Plans**: 4 planned.
+- [ ] 19-01: Decide Ollama/SearXNG beta runtime mode: deploy or honest stub.
+- [ ] 19-02: Validate faster-whisper/Ollama/SearXNG resource limits on VPS.
+- [ ] 19-03: Test provider failure/recovery with real or production-like services.
+- [ ] 19-04: Document provider operating limits and demo readiness.
 
-### Phase 14: Meeting Intelligence Workflows
-**Goal**: Transcript becomes summaries, decisions, actions, and command jobs.  
-**Depends on**: Phase 13.  
-**Requirements**: INTEL-01, INTEL-02, INTEL-03, INTEL-04.  
+### Phase 20: Product Beta UX
+**Goal**: Beta users can understand, search, and use meeting outputs without operator help.  
+**Depends on**: Phase 19.  
+**Requirements**: BETA-01, BETA-02, BETA-03, BETA-04.  
 **Success Criteria**:
-1. Decisions/actions are extracted to durable structures or artifact JSON.
-2. Summary generation uses transcript and context retrieval.
-3. Command jobs run from meeting UI with visible status.
-**Plans**: 5 plans.
-- [x] 14-01: Add decision/action data structures.
-- [x] 14-02: Add summary workflow using transcript + RAG.
-- [x] 14-03: Add command job endpoint and queue.
-- [x] 14-04: Add frontend command UX.
-- [x] 14-05: Add intelligence workflow tests.
+1. Meeting memory/search surfaces transcript, decisions, actions, summaries, and artifacts.
+2. Artifact preview/download/copy paths are clear and honest.
+3. Command UX explains examples, status, failures, and CPU-only latency constraints.
+**Plans**: 4 planned.
+- [ ] 20-01: Add meeting memory/search UX across transcript and intelligence records.
+- [ ] 20-02: Improve artifact preview/download/copy UX.
+- [ ] 20-03: Improve command examples, status, and degraded-provider messaging.
+- [ ] 20-04: Write beta user/operator documentation.
 
-### Phase 15: Observability and Backups
-**Goal**: Operators can trust, debug, and recover the service.  
-**Depends on**: Phase 14.  
-**Requirements**: OPS11-01, OPS11-02, OPS11-03, OPS11-04.  
+### Phase 21: Public Exposure Approval Path
+**Goal**: Public beta exposure can be approved and executed safely later.  
+**Depends on**: Phase 20.  
+**Requirements**: PUB12-01, PUB12-02, PUB12-03, PUB12-04.  
 **Success Criteria**:
-1. Logs carry useful correlation fields.
-2. Backup script and restore drill work on VPS.
-3. Status endpoint reports DB/Redis/worker/provider health.
-**Plans**: 4 plans.
-- [x] 15-01: Add structured request/job/provider logging.
-- [x] 15-02: Add enhanced health/status endpoint.
-- [x] 15-03: Add VPS backup script and timer docs.
-- [x] 15-04: Add restore drill to release gate smoke.
-
-### Phase 16: Public Exposure Readiness
-**Goal**: Public launch can be approved safely later.  
-**Depends on**: Phase 15.  
-**Requirements**: PUB-01, PUB-02, PUB-03.  
-**Success Criteria**:
-1. Proxy/domain/TLS plan exists with rollback.
-2. Security checklist is complete.
-3. No public surface changes occur without explicit user approval.
-**Plans**: 3 plans.
-- [x] 16-01: Document reverse proxy/domain/TLS plan.
-- [x] 16-02: Add production security checklist and env validation.
-- [x] 16-03: Prepare public exposure approval packet.
+1. Approval packet is current with v1.2 evidence.
+2. Rate-limit/auth abuse controls exist before exposure.
+3. Proxy/TLS/DNS/firewall checklist and rollback are dry-run validated.
+4. No public mutation happens unless user explicitly approves the packet.
+**Plans**: 4 planned.
+- [ ] 21-01: Update public exposure approval packet with v1.2 evidence.
+- [ ] 21-02: Implement rate-limit/auth abuse controls required for beta.
+- [ ] 21-03: Dry-run proxy/TLS/DNS/firewall checklist and rollback.
+- [ ] 21-04: Execute public exposure only if explicit approval is granted.
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |---|---:|---|---|
-| 11. Auth and Workspace UX | 5/5 | Complete | 2026-05-16 |
-| 12. Meeting Dashboard UX | 5/5 | Complete | 2026-05-16 |
-| 13. Real CPU Provider Integrations | 6/6 | Complete | 2026-05-16 |
-| 14. Meeting Intelligence Workflows | 5/5 | Complete | 2026-05-16 |
-| 15. Observability and Backups | 4/4 | Complete | 2026-05-16 |
-| 16. Public Exposure Readiness | 3/3 | Complete | 2026-05-16 |
+| 17. Stabilization and Test Confidence | 0/4 | Planned | - |
+| 18. Production Operations Readiness | 0/4 | Planned | - |
+| 19. Live Provider Runtime Validation | 0/4 | Planned | - |
+| 20. Product Beta UX | 0/4 | Planned | - |
+| 21. Public Exposure Approval Path | 0/4 | Planned; approval-gated | - |
 
 ---
-*Roadmap initialized: 2026-05-16 for v1.1 Product Hardening.*
+*Roadmap initialized: 2026-05-16 for v1.2 Production Beta Readiness.*

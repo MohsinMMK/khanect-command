@@ -1,78 +1,73 @@
-# Requirements: v1.1 Product Hardening
+# Requirements: v1.2 Production Beta Readiness
 
 **Defined:** 2026-05-16  
 **Core Value:** Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## v1.1 Requirements
+## v1.2 Requirements
 
-### Auth and Workspace UX
+### Stabilization and Test Confidence
 
-- [x] **AUTHUX-01**: User can sign in, sign out, and see authenticated state in the web app.
-- [x] **AUTHUX-02**: User can create and switch workspaces from the web app.
-- [x] **AUTHUX-03**: API writes created objects under the active authenticated workspace.
-- [x] **AUTHUX-04**: Unauthenticated users cannot access private workspace data.
+- [ ] **STAB-01**: Frontend dependencies are pinned to concrete versions and build reproducibility is verified.
+- [ ] **STAB-02**: Frontend reducer/component/browser tests cover auth, workspace, meeting dashboard, command UX, and reconnect behavior.
+- [ ] **STAB-03**: Backend regression tests cover all critical v1.1 flows after dependency/config changes.
+- [ ] **STAB-04**: Release gate produces clear pass/fail output for local and VPS smoke checks.
 
-### Meeting Dashboard
+### Production Operations
 
-- [x] **MEETUI-01**: User can create, open, and end meetings from the web app.
-- [x] **MEETUI-02**: User can submit transcript text manually and see live updates.
-- [x] **MEETUI-03**: WebSocket reconnect resyncs meeting snapshot without duplicate events.
-- [x] **MEETUI-04**: UI shows meeting timeline, activity feed, job status, and artifact list.
+- [ ] **OPS12-01**: Backup/restore runbook is verified end-to-end against a disposable restore target and recorded as evidence.
+- [ ] **OPS12-02**: Media/audio retention and backup policy exists before real user uploads.
+- [ ] **OPS12-03**: Durable multi-process outbox dispatcher is implemented or explicitly deferred with documented risk.
+- [ ] **OPS12-04**: Status/readiness checks include enough signals for operator go/no-go before beta.
 
-### Provider Integrations
+### Live Provider Runtime
 
-- [x] **PROV-01**: faster-whisper CPU provider transcribes stored audio chunks with concurrency=1.
-- [x] **PROV-02**: Ollama provider executes bounded summary/extraction prompts with timeout and circuit breaker.
-- [x] **PROV-03**: SearXNG provider performs source-aware research queries with timeout and provider health updates.
-- [x] **PROV-04**: Provider failures update `ProviderHealth`, `JobRun`, and user-visible status.
+- [ ] **PRODPROV-01**: Ollama service is deployed or explicitly stubbed for beta with honest degraded UI.
+- [ ] **PRODPROV-02**: SearXNG service is deployed or explicitly stubbed for beta with honest degraded UI.
+- [ ] **PRODPROV-03**: STT/LLM/search concurrency and memory limits are validated on the VPS resource budget.
+- [ ] **PRODPROV-04**: Provider failure/recovery behavior is tested with real or production-like services.
 
-### Meeting Intelligence
+### Product Beta Features
 
-- [x] **INTEL-01**: System extracts decisions from transcript segments into durable records or artifact JSON.
-- [x] **INTEL-02**: System extracts action items with owner/status/due-date placeholders.
-- [x] **INTEL-03**: System generates meeting summary from transcript and context chunks.
-- [x] **INTEL-04**: User can request AI command jobs from the meeting UI.
+- [ ] **BETA-01**: Meeting memory/search UX lets users find transcript segments, decisions, actions, summaries, and artifacts.
+- [ ] **BETA-02**: Artifact generation UX supports clear preview/download/copy paths for Mermaid, chart JSON, and PPTX outline.
+- [ ] **BETA-03**: Command UX offers useful examples and status feedback without promising unavailable provider latency.
+- [ ] **BETA-04**: Operator/user documentation explains CPU-only limits, degraded states, and safe usage.
 
-### Observability and Backups
+### Public Exposure Path
 
-- [x] **OPS11-01**: Logs include request, workspace, meeting, job, and provider context.
-- [x] **OPS11-02**: Recurring database backup script exists and is documented for VPS.
-- [x] **OPS11-03**: Restore drill can run against temporary database without touching production data.
-- [x] **OPS11-04**: Health/status endpoint reports database, Redis, worker, and provider health.
+- [ ] **PUB12-01**: Public exposure approval packet is reviewed and updated with current deployment evidence.
+- [ ] **PUB12-02**: Proxy/TLS/DNS/firewall execution checklist is staged but not executed without explicit approval.
+- [ ] **PUB12-03**: Rate-limit/auth abuse controls are implemented before any public beta exposure.
+- [ ] **PUB12-04**: Rollback plan is rehearsed or dry-run validated before public exposure.
 
-### Public Exposure Readiness
+## v1.3+ Deferred
 
-- [x] **PUB-01**: Reverse proxy/domain plan is documented with rollback steps.
-- [x] **PUB-02**: Production security checklist covers secrets, allowed hosts, CSRF origins, TLS, and rate limits.
-- [x] **PUB-03**: Public exposure remains opt-in and requires explicit user approval.
-
-## v1.2+ Deferred
-
-- **V12-01**: Billing and teams.
-- **V12-02**: Native mobile app.
-- **V12-03**: GPU/sub-second realtime voice agent.
-- **V12-04**: Enterprise SSO.
+- **V13-01**: Billing and teams.
+- **V13-02**: Native mobile app.
+- **V13-03**: GPU/sub-second realtime voice agent.
+- **V13-04**: Enterprise SSO.
+- **V13-05**: Paid provider default path.
 
 ## Out of Scope
 
 | Feature | Reason |
 |---|---|
-| Public DNS/proxy changes without approval | User safety boundary |
-| Large local LLMs | VPS has no GPU and limited memory |
-| Full production billing | Not needed before product validation |
+| Public DNS/proxy/firewall/TLS mutations without explicit approval | User safety boundary |
+| Large always-on local LLMs | VPS has no GPU and limited CPU/RAM |
+| Sub-second voice-agent UX | MVP target remains 5–10 second chunks |
+| Billing/enterprise SSO | Not needed before production beta validation |
 
 ## Traceability
 
-| Requirement Area | Phase | Status |
+| Requirement Area | Planned Phase | Status |
 |---|---|---|
-| AUTHUX | Phase 11 | Complete |
-| MEETUI | Phase 12 | Complete |
-| PROV | Phase 13 | Complete |
-| INTEL | Phase 14 | Complete |
-| OPS11 | Phase 15 | Complete |
-| PUB | Phase 16 | Complete |
+| STAB | Phase 17 | Planned |
+| OPS12 | Phase 18 | Planned |
+| PRODPROV | Phase 19 | Planned |
+| BETA | Phase 20 | Planned |
+| PUB12 | Phase 21 | Planned; approval-gated |
 
-**Coverage:** v1.1 requirement groups: 6. Mapped groups: 6. Unmapped: 0.
+**Coverage:** v1.2 requirement groups: 5. Planned groups: 5. Unmapped: 0.
 
 ---
-*Requirements defined: 2026-05-16 for v1.1 Product Hardening.*
+*Requirements defined: 2026-05-16 for v1.2 Production Beta Readiness.*

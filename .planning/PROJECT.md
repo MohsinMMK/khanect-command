@@ -8,15 +8,16 @@ A production-minded real-time AI meeting assistant and workflow automation SaaS.
 
 Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## Current Milestone: v1.1 Product Hardening — Complete
+## Current Milestone: v1.2 Production Beta Readiness — Planned
 
-**Goal:** Turn v1.0 private scaffold into a usable product slice with auth UX, meeting workspace UI, real CPU-safe providers, observability/backups, and public exposure readiness.
+**Goal:** Move the completed private v1.1 product slice toward a safe production beta through stabilization, production operations proof, live provider validation, beta-facing UX, and an approval-gated public exposure path.
 
-**Delivered features:**
-- Product-grade login/workspace/meeting UI.
-- Real CPU-safe faster-whisper/Ollama/SearXNG integrations behind reliability primitives.
-- Meeting intelligence workflows for decisions, actions, summaries, and commands.
-- Operator-ready structured logs, health/status, backups, restore drills, and public exposure approval docs.
+**Planned focus:**
+- Pin dependencies, expand frontend tests, and harden release gates.
+- Prove backup/restore/media/outbox/readiness operations before real users.
+- Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
+- Improve meeting memory/search, artifact UX, command guidance, and beta documentation.
+- Update public exposure packet and stage checklist; execute public exposure only after explicit approval.
 
 ## Requirements
 
@@ -42,8 +43,11 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
+- [ ] v1.2 Production Beta Readiness: stabilization, production ops, provider runtime, beta UX, and approval-gated public exposure.
 - [ ] Public exposure execution only after explicit approval packet acceptance.
-- [ ] v1.2 scope definition.
+- [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
+- [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
+- [ ] Frontend component/browser test coverage for auth/workspace/meeting/command/reconnect flows.
 
 ### Out of Scope
 
@@ -82,6 +86,7 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 | Ollama small models only | Avoid paid API default while respecting RAM | ✓ Integrated with bounded calls and degradation |
 | GSD fine granularity + quality profile | User selected detailed, high-quality execution | ✓ Good |
 | Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | ✓ Good |
+| v1.2 combined scope | User selected all directions: production readiness, public exposure path, product features, stabilization | - Planned |
 
 ---
 ## Evolution
@@ -102,4 +107,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after v1.1 completion.*
+*Last updated: 2026-05-16 after v1.2 scope selection.*
