@@ -10,10 +10,11 @@
 
 - Stabilization and test confidence.
 - Production operations readiness.
+- Live provider runtime validation.
 
 ### Planned
 
-- Live provider runtime validation.
+- Product beta UX.
 - Live provider runtime validation.
 - Product beta UX.
 - Public exposure approval path.

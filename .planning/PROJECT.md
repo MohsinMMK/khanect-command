@@ -43,7 +43,7 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [ ] v1.2 Production Beta Readiness: provider runtime, beta UX, and approval-gated public exposure.
+- [ ] v1.2 Production Beta Readiness: beta UX and approval-gated public exposure.
 - [ ] Public exposure execution only after explicit approval packet acceptance.
 - [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
 - [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
@@ -58,6 +58,10 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - ✓ Media/audio retention policy and dry-run-first cleanup command.
 - ✓ Durable outbox dispatcher with Celery `outbox` queue and `/api/status/` outbox signals.
 - ✓ Beta operations readiness docs and release-gate readiness summary.
+- ✓ Honest-degraded provider runtime mode with CPU-only operating limits.
+- ✓ Provider benchmark tooling and evidence template for approved VPS validation.
+- ✓ Provider failure/recovery tests and operations docs.
+- ✓ Demo readiness docs with degraded-mode/no-go criteria.
 
 ### Out of Scope
 
@@ -117,4 +121,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after Phase 18 completion.*
+*Last updated: 2026-05-16 after Phase 19 completion.*

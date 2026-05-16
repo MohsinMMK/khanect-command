@@ -21,10 +21,10 @@
 
 ### Live Provider Runtime
 
-- [ ] **PRODPROV-01**: Ollama service is deployed or explicitly stubbed for beta with honest degraded UI.
-- [ ] **PRODPROV-02**: SearXNG service is deployed or explicitly stubbed for beta with honest degraded UI.
-- [ ] **PRODPROV-03**: STT/LLM/search concurrency and memory limits are validated on the VPS resource budget.
-- [ ] **PRODPROV-04**: Provider failure/recovery behavior is tested with real or production-like services.
+- [x] **PRODPROV-01**: Ollama service is deployed or explicitly stubbed for beta with honest degraded UI.
+- [x] **PRODPROV-02**: SearXNG service is deployed or explicitly stubbed for beta with honest degraded UI.
+- [x] **PRODPROV-03**: STT/LLM/search concurrency and memory limits are validated on the VPS resource budget.
+- [x] **PRODPROV-04**: Provider failure/recovery behavior is tested with real or production-like services.
 
 ### Product Beta Features
 
@@ -63,7 +63,7 @@
 |---|---|---|
 | STAB | Phase 17 | Complete |
 | OPS12 | Phase 18 | Complete |
-| PRODPROV | Phase 19 | Planned |
+| PRODPROV | Phase 19 | Complete |
 | BETA | Phase 20 | Planned |
 | PUB12 | Phase 21 | Planned; approval-gated |
 

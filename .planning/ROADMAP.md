@@ -8,7 +8,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 
 - [x] **Phase 17: Stabilization and Test Confidence** - Pin dependencies, expand frontend tests, and harden release gates.
 - [x] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
-- [ ] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
+- [x] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
 - [ ] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
 - [ ] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
 
@@ -50,11 +50,11 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 1. Ollama and SearXNG are deployed for beta or explicitly stubbed with degraded UI.
 2. STT/LLM/search resource usage is measured under representative load.
 3. Provider failure and recovery paths update `ProviderHealth`, `JobRun`, and UI status.
-**Plans**: 4 planned.
-- [ ] 19-01: Decide Ollama/SearXNG beta runtime mode: deploy or honest stub.
-- [ ] 19-02: Validate faster-whisper/Ollama/SearXNG resource limits on VPS.
-- [ ] 19-03: Test provider failure/recovery with real or production-like services.
-- [ ] 19-04: Document provider operating limits and demo readiness.
+**Plans**: 4 complete.
+- [x] 19-01: Decide Ollama/SearXNG beta runtime mode: deploy or honest stub.
+- [x] 19-02: Validate faster-whisper/Ollama/SearXNG resource limits on VPS.
+- [x] 19-03: Test provider failure/recovery with real or production-like services.
+- [x] 19-04: Document provider operating limits and demo readiness.
 
 ### Phase 20: Product Beta UX
 **Goal**: Beta users can understand, search, and use meeting outputs without operator help.  
@@ -91,7 +91,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 |---|---:|---|---|
 | 17. Stabilization and Test Confidence | 4/4 | Complete | 2026-05-16 |
 | 18. Production Operations Readiness | 4/4 | Complete | 2026-05-16 |
-| 19. Live Provider Runtime Validation | 0/4 | Planned | - |
+| 19. Live Provider Runtime Validation | 4/4 | Complete | 2026-05-16 |
 | 20. Product Beta UX | 0/4 | Planned | - |
 | 21. Public Exposure Approval Path | 0/4 | Planned; approval-gated | - |
 
