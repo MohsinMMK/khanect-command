@@ -11,9 +11,9 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 Milestone: v1.2 Production Beta Readiness  
 Phase: 21 of 21 (Public Exposure Approval Path)
-Plan: 0 of 4 in current phase
-Status: Phase 20 complete; ready to plan Phase 21
-Last activity: 2026-05-16 - Completed Phase 20 `Product Beta UX` with meeting memory search, artifact preview/copy UX, command beta guidance, and beta user/operator docs.
+Plan: 4 of 4 in current phase planned
+Status: Phase 21 planned; ready to execute approval-path work
+Last activity: 2026-05-16 - Planned Phase 21 `Public Exposure Approval Path` with 4 executable plans.
 
 Progress: [████████--] 80% for v1.2
 
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Plan Phase 21: Public Exposure Approval Path.
+- Execute Phase 21: Public Exposure Approval Path without public mutations unless explicit approval is granted.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -110,5 +110,5 @@ Delivered:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 20 complete. Ready to plan Phase 21 `Public Exposure Approval Path`.  
-Resume file: `.planning/ROADMAP.md`
+Stopped at: Phase 21 planned. Ready to execute approval-path work.  
+Resume file: `.planning/phases/21-public-exposure-approval-path/21-01-PLAN.md`
