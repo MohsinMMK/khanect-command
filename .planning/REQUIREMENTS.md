@@ -28,10 +28,10 @@
 
 ### Product Beta Features
 
-- [ ] **BETA-01**: Meeting memory/search UX lets users find transcript segments, decisions, actions, summaries, and artifacts.
-- [ ] **BETA-02**: Artifact generation UX supports clear preview/download/copy paths for Mermaid, chart JSON, and PPTX outline.
-- [ ] **BETA-03**: Command UX offers useful examples and status feedback without promising unavailable provider latency.
-- [ ] **BETA-04**: Operator/user documentation explains CPU-only limits, degraded states, and safe usage.
+- [x] **BETA-01**: Meeting memory/search UX lets users find transcript segments, decisions, actions, summaries, and artifacts.
+- [x] **BETA-02**: Artifact generation UX supports clear preview/download/copy paths for Mermaid, chart JSON, and PPTX outline.
+- [x] **BETA-03**: Command UX offers useful examples and status feedback without promising unavailable provider latency.
+- [x] **BETA-04**: Operator/user documentation explains CPU-only limits, degraded states, and safe usage.
 
 ### Public Exposure Path
 
@@ -64,7 +64,7 @@
 | STAB | Phase 17 | Complete |
 | OPS12 | Phase 18 | Complete |
 | PRODPROV | Phase 19 | Complete |
-| BETA | Phase 20 | Planned |
+| BETA | Phase 20 | Complete |
 | PUB12 | Phase 21 | Planned; approval-gated |
 
 **Coverage:** v1.2 requirement groups: 5. Planned groups: 5. Unmapped: 0.

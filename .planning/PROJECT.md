@@ -43,7 +43,7 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [ ] v1.2 Production Beta Readiness: beta UX and approval-gated public exposure.
+- [ ] v1.2 Production Beta Readiness: approval-gated public exposure.
 - [ ] Public exposure execution only after explicit approval packet acceptance.
 - [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
 - [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
@@ -62,6 +62,10 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - ✓ Provider benchmark tooling and evidence template for approved VPS validation.
 - ✓ Provider failure/recovery tests and operations docs.
 - ✓ Demo readiness docs with degraded-mode/no-go criteria.
+- ✓ Meeting memory search across transcript, decisions, actions, summary, artifacts, and commands.
+- ✓ Artifact preview/copy/download guidance with honest unavailable states.
+- ✓ Command UX guidance for examples, status, failures, CPU-only latency, and degraded providers.
+- ✓ Beta user guide and operator support guide.
 
 ### Out of Scope
 
@@ -121,4 +125,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after Phase 19 completion.*
+*Last updated: 2026-05-16 after Phase 20 completion.*

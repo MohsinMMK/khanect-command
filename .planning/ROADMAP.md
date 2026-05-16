@@ -9,7 +9,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 - [x] **Phase 17: Stabilization and Test Confidence** - Pin dependencies, expand frontend tests, and harden release gates.
 - [x] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
 - [x] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
-- [ ] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
+- [x] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
 - [ ] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
 
 ## Phase Details
@@ -64,11 +64,11 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 1. Meeting memory/search surfaces transcript, decisions, actions, summaries, and artifacts.
 2. Artifact preview/download/copy paths are clear and honest.
 3. Command UX explains examples, status, failures, and CPU-only latency constraints.
-**Plans**: 4 planned.
-- [ ] 20-01: Add meeting memory/search UX across transcript and intelligence records.
-- [ ] 20-02: Improve artifact preview/download/copy UX.
-- [ ] 20-03: Improve command examples, status, and degraded-provider messaging.
-- [ ] 20-04: Write beta user/operator documentation.
+**Plans**: 4 complete.
+- [x] 20-01: Add meeting memory/search UX across transcript and intelligence records.
+- [x] 20-02: Improve artifact preview/download/copy UX.
+- [x] 20-03: Improve command examples, status, and degraded-provider messaging.
+- [x] 20-04: Write beta user/operator documentation.
 
 ### Phase 21: Public Exposure Approval Path
 **Goal**: Public beta exposure can be approved and executed safely later.  
@@ -92,7 +92,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 | 17. Stabilization and Test Confidence | 4/4 | Complete | 2026-05-16 |
 | 18. Production Operations Readiness | 4/4 | Complete | 2026-05-16 |
 | 19. Live Provider Runtime Validation | 4/4 | Complete | 2026-05-16 |
-| 20. Product Beta UX | 0/4 | Planned | - |
+| 20. Product Beta UX | 4/4 | Complete | 2026-05-16 |
 | 21. Public Exposure Approval Path | 0/4 | Planned; approval-gated | - |
 
 ---

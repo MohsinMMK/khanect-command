@@ -10,12 +10,12 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 ## Current Position
 
 Milestone: v1.2 Production Beta Readiness  
-Phase: 20 of 21 (Product Beta UX)
-Plan: 4 of 4 in current phase planned
-Status: Phase 20 planned; ready to execute
-Last activity: 2026-05-16 - Planned Phase 20 `Product Beta UX` with 4 executable plans.
+Phase: 21 of 21 (Public Exposure Approval Path)
+Plan: 0 of 4 in current phase
+Status: Phase 20 complete; ready to plan Phase 21
+Last activity: 2026-05-16 - Completed Phase 20 `Product Beta UX` with meeting memory search, artifact preview/copy UX, command beta guidance, and beta user/operator docs.
 
-Progress: [██████----] 60% for v1.2
+Progress: [████████--] 80% for v1.2
 
 ## GSD Configuration
 
@@ -48,7 +48,7 @@ Delivered:
 - Stabilization and test confidence. *(Phase 17 complete.)*
 - Production operations readiness. *(Phase 18 complete.)*
 - Live provider runtime validation. *(Phase 19 complete.)*
-- Product beta UX. *(Phase 20 planned.)*
+- Product beta UX. *(Phase 20 complete.)*
 - Public exposure approval path. *(Phase 21 planned; public mutations remain approval-gated.)*
 
 ## Performance Metrics
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Execute Phase 20: Product Beta UX.
+- Plan Phase 21: Public Exposure Approval Path.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -110,5 +110,5 @@ Delivered:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 20 planned. Ready to execute Phase 20 `Product Beta UX`.  
-Resume file: `.planning/phases/20-product-beta-ux/20-01-PLAN.md`
+Stopped at: Phase 20 complete. Ready to plan Phase 21 `Public Exposure Approval Path`.  
+Resume file: `.planning/ROADMAP.md`
