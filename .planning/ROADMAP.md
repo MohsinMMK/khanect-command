@@ -10,7 +10,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 - [x] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
 - [x] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
 - [x] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
-- [ ] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
+- [x] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
 
 ## Phase Details
 
@@ -79,11 +79,11 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 2. Rate-limit/auth abuse controls exist before exposure.
 3. Proxy/TLS/DNS/firewall checklist and rollback are dry-run validated.
 4. No public mutation happens unless user explicitly approves the packet.
-**Plans**: 4 planned.
-- [ ] 21-01: Update public exposure approval packet with v1.2 evidence.
-- [ ] 21-02: Implement rate-limit/auth abuse controls required for beta.
-- [ ] 21-03: Dry-run proxy/TLS/DNS/firewall checklist and rollback.
-- [ ] 21-04: Execute public exposure only if explicit approval is granted.
+**Plans**: 4 complete.
+- [x] 21-01: Update public exposure approval packet with v1.2 evidence.
+- [x] 21-02: Implement rate-limit/auth abuse controls required for beta.
+- [x] 21-03: Dry-run proxy/TLS/DNS/firewall checklist and rollback.
+- [x] 21-04: Execute public exposure only if explicit approval is granted. Result: not approved/not executed.
 
 ## Progress
 
@@ -93,7 +93,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 | 18. Production Operations Readiness | 4/4 | Complete | 2026-05-16 |
 | 19. Live Provider Runtime Validation | 4/4 | Complete | 2026-05-16 |
 | 20. Product Beta UX | 4/4 | Complete | 2026-05-16 |
-| 21. Public Exposure Approval Path | 0/4 | Planned; approval-gated | - |
+| 21. Public Exposure Approval Path | 4/4 | Complete; public execution not approved/not executed | 2026-05-16 |
 
 ---
 *Roadmap initialized: 2026-05-16 for v1.2 Production Beta Readiness.*

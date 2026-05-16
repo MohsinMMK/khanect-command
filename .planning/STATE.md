@@ -11,11 +11,11 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 Milestone: v1.2 Production Beta Readiness  
 Phase: 21 of 21 (Public Exposure Approval Path)
-Plan: 4 of 4 in current phase planned
-Status: Phase 21 planned; ready to execute approval-path work
-Last activity: 2026-05-16 - Planned Phase 21 `Public Exposure Approval Path` with 4 executable plans.
+Plan: 4 of 4 complete
+Status: v1.2 Production Beta Readiness complete; public exposure not approved/not executed
+Last activity: 2026-05-16 - Completed Phase 21 `Public Exposure Approval Path` with updated approval packet, evidence index, abuse throttles, dry-run/rollback docs, and NOT EXECUTED decision record.
 
-Progress: [████████--] 80% for v1.2
+Progress: [██████████] 100% for v1.2
 
 ## GSD Configuration
 
@@ -49,7 +49,7 @@ Delivered:
 - Production operations readiness. *(Phase 18 complete.)*
 - Live provider runtime validation. *(Phase 19 complete.)*
 - Product beta UX. *(Phase 20 complete.)*
-- Public exposure approval path. *(Phase 21 planned; public mutations remain approval-gated.)*
+- Public exposure approval path. *(Phase 21 complete; public mutations not approved/not executed.)*
 
 ## Performance Metrics
 
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Execute Phase 21: Public Exposure Approval Path without public mutations unless explicit approval is granted.
+- v1.2 complete. Next step: review public exposure approval packet or start v1.3 planning.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -110,5 +110,5 @@ Delivered:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 21 planned. Ready to execute approval-path work.  
-Resume file: `.planning/phases/21-public-exposure-approval-path/21-01-PLAN.md`
+Stopped at: v1.2 complete. Public exposure decision: NOT EXECUTED because explicit approval was not granted.  
+Resume file: `docs/operations/public-exposure-approval-packet.md`

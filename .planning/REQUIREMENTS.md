@@ -35,10 +35,10 @@
 
 ### Public Exposure Path
 
-- [ ] **PUB12-01**: Public exposure approval packet is reviewed and updated with current deployment evidence.
-- [ ] **PUB12-02**: Proxy/TLS/DNS/firewall execution checklist is staged but not executed without explicit approval.
-- [ ] **PUB12-03**: Rate-limit/auth abuse controls are implemented before any public beta exposure.
-- [ ] **PUB12-04**: Rollback plan is rehearsed or dry-run validated before public exposure.
+- [x] **PUB12-01**: Public exposure approval packet is reviewed and updated with current deployment evidence.
+- [x] **PUB12-02**: Proxy/TLS/DNS/firewall execution checklist is staged but not executed without explicit approval.
+- [x] **PUB12-03**: Rate-limit/auth abuse controls are implemented before any public beta exposure.
+- [x] **PUB12-04**: Rollback plan is rehearsed or dry-run validated before public exposure.
 
 ## v1.3+ Deferred
 
@@ -65,7 +65,7 @@
 | OPS12 | Phase 18 | Complete |
 | PRODPROV | Phase 19 | Complete |
 | BETA | Phase 20 | Complete |
-| PUB12 | Phase 21 | Planned; approval-gated |
+| PUB12 | Phase 21 | Complete; public execution not approved/not executed |
 
 **Coverage:** v1.2 requirement groups: 5. Planned groups: 5. Unmapped: 0.
 

@@ -12,10 +12,11 @@
 - Production operations readiness.
 - Live provider runtime validation.
 - Product beta UX.
+- Public exposure approval path.
 
 ### Planned
 
-- Public exposure approval path.
+- v1.3 scope pending.
 - Live provider runtime validation.
 - Product beta UX.
 - Public exposure approval path.

@@ -43,7 +43,7 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [ ] v1.2 Production Beta Readiness: approval-gated public exposure.
+- [x] v1.2 Production Beta Readiness: complete; public exposure approval path staged, public execution not approved/not executed.
 - [ ] Public exposure execution only after explicit approval packet acceptance.
 - [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
 - [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
@@ -66,6 +66,10 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - ✓ Artifact preview/copy/download guidance with honest unavailable states.
 - ✓ Command UX guidance for examples, status, failures, CPU-only latency, and degraded providers.
 - ✓ Beta user guide and operator support guide.
+- ✓ Public exposure approval packet updated with v1.2 evidence.
+- ✓ App-level abuse throttles added before exposure.
+- ✓ Public exposure dry-run/rollback docs and preflight script staged.
+- ✓ Public exposure decision recorded as NOT EXECUTED pending explicit approval.
 
 ### Out of Scope
 
@@ -125,4 +129,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after Phase 20 completion.*
+*Last updated: 2026-05-16 after v1.2 completion.*
