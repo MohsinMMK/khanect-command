@@ -1,6 +1,6 @@
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, Database, FileText, LogOut, RadioTower, ServerCog, UserCircle, Workflow } from 'lucide-react';
+import { Activity, ArrowRight, BrainCircuit, Database, FileText, LockKeyhole, LogOut, RadioTower, ServerCog, ShieldCheck, UserCircle, Workflow } from 'lucide-react';
 import {
   createMeeting,
   createWorkspace,
@@ -46,6 +46,7 @@ function App() {
   const [workspaceSlug, setWorkspaceSlug] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
 
   const authenticated = Boolean(session?.authenticated);
   const activeWorkspaceId = session?.active_workspace?.id ?? '';
@@ -155,13 +156,25 @@ function App() {
   }
 
   return (
-    <main className="shell">
+    <main className={`shell ${authenticated ? 'app-shell' : 'public-shell'}`}>
       <section className="hero">
         <p className="eyebrow">Khanect Command</p>
         <div className="hero-row">
           <div>
-            <h1>Meeting AI workspace</h1>
-            <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
+            <h1>{authenticated ? 'Meeting AI workspace' : 'AI command center for meeting work.'}</h1>
+            <p className="lede">
+              {authenticated
+                ? 'Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.'
+                : 'Capture decisions, action items, transcripts, artifacts, and follow-up work in one operator-grade workspace.'}
+            </p>
+            {!authenticated && (
+              <div className="hero-actions">
+                <button type="button" className="primary-cta" onClick={() => setShowLogin(true)}>
+                  Private beta sign in <ArrowRight size={18} />
+                </button>
+                <a className="secondary-cta" href="mailto:hello@khanect.com?subject=Khanect%20Command%20beta%20access">Request access</a>
+              </div>
+            )}
           </div>
           <div className="status-stack">
             <div className="status-pill" data-state={apiState}>
@@ -227,19 +240,47 @@ function App() {
           )}
         </>
       ) : (
-        <form className="auth-card" onSubmit={submitLogin}>
-          <h2>Sign in</h2>
-          <p>Use a Django user account from the private deployment.</p>
-          <label>
-            Username
-            <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
-          </label>
-          <label>
-            Password
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
-          </label>
-          <button type="submit" disabled={busy}>Sign in</button>
-        </form>
+        <>
+          <section className="landing-grid" aria-label="Khanect Command capabilities">
+            <article className="landing-card index-card">
+              <span>01</span>
+              <h2>Meetings become operating data.</h2>
+              <p>Transcript chunks, decisions, action items, context uploads, jobs, and artifacts stay tied to the right workspace.</p>
+            </article>
+            <article className="landing-card dark-card">
+              <BrainCircuit size={32} />
+              <h2>AI stays honest.</h2>
+              <p>Provider status is explicit. CPU-safe beta mode avoids fake latency promises and keeps degraded states visible.</p>
+            </article>
+            <article className="landing-card">
+              <ShieldCheck size={32} />
+              <h2>Built for reliability first.</h2>
+              <p>Idempotency keys, durable snapshots, Celery queues, outbox events, and reconnect-safe workflows reduce meeting-data loss.</p>
+            </article>
+          </section>
+
+          <section className="landing-split">
+            <div>
+              <p className="section-kicker">Private beta</p>
+              <h2>Command work after every call.</h2>
+              <p>Use Khanect Command as a controlled meeting cockpit: create workspaces, run meetings, collect transcripts, preview artifacts, and turn discussion into follow-through.</p>
+            </div>
+            <form className={`auth-card ${showLogin ? 'is-visible' : ''}`} onSubmit={submitLogin}>
+              <LockKeyhole size={28} />
+              <h2>Beta sign in</h2>
+              <p>Access is invite-only. Use a Khanect-issued account.</p>
+              <label>
+                Username
+                <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+              </label>
+              <label>
+                Password
+                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
+              </label>
+              <button type="submit" disabled={busy}>Sign in</button>
+            </form>
+          </section>
+        </>
       )}
 
       <section className="grid" aria-label="Workflow lanes">

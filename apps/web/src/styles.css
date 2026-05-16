@@ -4,6 +4,11 @@
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+:root:has(.public-shell) {
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -20,12 +25,36 @@ body {
   padding: 72px 0;
 }
 
+.public-shell {
+  width: min(1180px, calc(100vw - 24px));
+  color: #1a1a1a;
+}
+
+.public-shell h1,
+.public-shell h2,
+.public-shell .eyebrow,
+.public-shell button,
+.public-shell .secondary-cta {
+  font-family: Oswald, Impact, "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+}
+
 .hero {
   padding: 48px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 28px;
   background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(15, 23, 42, 0.88));
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.public-shell .hero {
+  min-height: 520px;
+  display: grid;
+  align-items: end;
+  border: 4px solid #1a1a1a;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
 }
 
 .hero-row {
@@ -51,6 +80,15 @@ body {
   text-transform: uppercase;
 }
 
+.public-shell .eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  padding: 8px 10px;
+  border: 3px solid #1a1a1a;
+  color: #1a1a1a;
+  background: #f9ff00;
+}
+
 h1 {
   margin: 0;
   max-width: 780px;
@@ -64,6 +102,44 @@ h1 {
   color: #cbd5e1;
   font-size: 1.125rem;
   line-height: 1.7;
+}
+
+.public-shell .lede {
+  max-width: 680px;
+  color: rgba(26, 26, 26, 0.76);
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.primary-cta,
+.secondary-cta {
+  min-height: 48px;
+  border: 3px solid #1a1a1a;
+  border-radius: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.primary-cta {
+  color: #1a1a1a;
+  background: #f9ff00;
+}
+
+.secondary-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 14px;
+  color: #1a1a1a;
+  background: #ffffff;
+  text-decoration: none;
 }
 
 .status-pill {
@@ -103,6 +179,25 @@ h1 {
   background: rgba(15, 23, 42, 0.72);
 }
 
+.public-shell .auth-card {
+  max-width: none;
+  margin-top: 0;
+  border: 4px solid #1a1a1a;
+  border-radius: 0;
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
+.public-shell .auth-card:not(.is-visible) {
+  border-style: dashed;
+}
+
+.public-shell .auth-card p,
+.public-shell .landing-card p,
+.public-shell .landing-split p {
+  color: rgba(26, 26, 26, 0.72);
+}
+
 .workspace-layout {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -127,6 +222,14 @@ select {
   background: rgba(2, 6, 23, 0.8);
 }
 
+.public-shell input,
+.public-shell select {
+  border: 3px solid #1a1a1a;
+  border-radius: 0;
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
 button {
   display: inline-flex;
   justify-content: center;
@@ -138,6 +241,13 @@ button {
   color: #dbeafe;
   background: rgba(37, 99, 235, 0.28);
   cursor: pointer;
+}
+
+.public-shell button {
+  border: 3px solid #1a1a1a;
+  border-radius: 0;
+  color: #1a1a1a;
+  background: #f9ff00;
 }
 
 button:disabled {
@@ -154,6 +264,70 @@ button:disabled {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-top: 24px;
+}
+
+.public-shell .grid {
+  display: none;
+}
+
+.landing-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr 0.9fr;
+  gap: 0;
+  margin-top: 24px;
+  border: 4px solid #1a1a1a;
+  border-right: 0;
+  background: #ffffff;
+}
+
+.landing-card {
+  min-height: 280px;
+  padding: 28px;
+  border-right: 4px solid #1a1a1a;
+  background: #ffffff;
+}
+
+.landing-card h2,
+.landing-split h2 {
+  margin: 16px 0;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+}
+
+.index-card span {
+  color: #ff0004;
+  font-family: Oswald, Impact, "Arial Narrow", sans-serif;
+  font-size: 3rem;
+  font-weight: 800;
+}
+
+.dark-card {
+  color: #ffffff;
+  background: #1a1a1a;
+}
+
+.public-shell .dark-card p {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.landing-split {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 32px;
+  border: 4px solid #1a1a1a;
+  background: #f9ff00;
+}
+
+.section-kicker {
+  margin: 0;
+  color: #ff0004 !important;
+  font-family: Oswald, Impact, "Arial Narrow", sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .card {
@@ -214,8 +388,14 @@ button:disabled {
 
 @media (max-width: 900px) {
   .grid,
-  .workspace-layout {
+  .workspace-layout,
+  .landing-grid,
+  .landing-split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-split {
+    grid-template-columns: 1fr;
   }
 
   .hero-row {
@@ -233,8 +413,16 @@ button:disabled {
   }
 
   .grid,
-  .workspace-layout {
+  .workspace-layout,
+  .landing-grid,
+  .landing-split {
     grid-template-columns: 1fr;
+  }
+
+  .public-shell .hero,
+  .landing-split,
+  .landing-card {
+    padding: 22px;
   }
 }
 
