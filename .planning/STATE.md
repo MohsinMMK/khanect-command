@@ -11,9 +11,9 @@ See: `.planning/PROJECT.md` (updated 2026-05-16)
 
 Milestone: v1.2 Production Beta Readiness  
 Phase: 18 of 21 (Production Operations Readiness)
-Plan: 0 of 4 in current phase
-Status: Phase 17 complete; ready to plan Phase 18
-Last activity: 2026-05-16 - Completed Phase 17 `Stabilization and Test Confidence` with dependency pins, frontend tests, backend regression guard, and release gate output/docs.
+Plan: 4 of 4 in current phase planned
+Status: Phase 18 planned; ready to execute
+Last activity: 2026-05-16 - Planned Phase 18 `Production Operations Readiness` with 4 executable plans.
 
 Progress: [██--------] 20% for v1.2
 
@@ -95,7 +95,7 @@ Delivered:
 
 ### Pending Todos
 
-- Plan Phase 18: Production Operations Readiness.
+- Execute Phase 18: Production Operations Readiness.
 - Do not execute public exposure changes until explicit approval packet acceptance.
 
 ### Blockers/Concerns
@@ -110,5 +110,5 @@ Delivered:
 ## Session Continuity
 
 Last session: 2026-05-16  
-Stopped at: Phase 17 complete. Ready to plan Phase 18 `Production Operations Readiness`.  
-Resume file: `.planning/ROADMAP.md`
+Stopped at: Phase 18 planned. Ready to execute Phase 18 `Production Operations Readiness`.  
+Resume file: `.planning/phases/18-production-operations-readiness/18-01-PLAN.md`
