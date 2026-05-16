@@ -1,10 +1,12 @@
 # Public Exposure Approval Packet
 
-Status: **not approved**. This packet prepares a future decision only. No public DNS, firewall, reverse proxy, TLS, or Compose public-binding changes have been made.
+Status: **not approved**. Public exposure is **not executed**. This packet prepares a future yes/no decision only.
 
-Public exposure may proceed only after explicit user approval of this packet and its unresolved decisions.
+Public exposure may proceed only after explicit approval from the user for a named domain, proxy, TLS method, and exact public mutations. No DNS, firewall, reverse proxy, TLS, VPS service, or Compose public-binding mutation is approved by default.
 
-## Current Private Baseline
+Related evidence index: `docs/operations/public-exposure-evidence.md`.
+
+## Current v1.2 Private Baseline
 
 - VPS: `194.164.149.3` (`srv1222580.hstgr.cloud`), IPv6 `2a02:4780:12:d7c2::1`.
 - App path: `/opt/khanect/infra/meeting-ai`.
@@ -13,6 +15,23 @@ Public exposure may proceed only after explicit user approval of this packet and
 - Web: `127.0.0.1:5173` only.
 - Backup path: `/opt/khanect/backups/meeting-ai`.
 - Public DNS/proxy/firewall/TLS: unchanged.
+- Provider mode: honest-degraded by default; `faster-whisper` CPU path only, Ollama/SearXNG disabled unless separately approved and validated.
+- Public exposure: approval-gated by Phase 21.
+
+## Explicit Approval Decision Table
+
+| Decision item | Current decision | Approved now? | Evidence/condition before yes |
+|---|---|---:|---|
+| Public exposure for beta users | Default no-go | No | User must give explicit approval text below |
+| DNS A record to `194.164.149.3` | Not approved | No | Domain/subdomain and DNS provider/access selected |
+| DNS AAAA record to `2a02:4780:12:d7c2::1` | Deferred | No | IPv6 proxy/firewall path validated |
+| Firewall/UFW open `80/tcp` and `443/tcp` | Not approved | No | SSH preservation plan and rollback confirmed |
+| Reverse proxy public route | Not approved | No | Caddy/nginx/Traefik selected and config reviewed |
+| TLS issuance | Not approved | No | HTTP-01/TLS-ALPN-01/DNS-01 method selected |
+| Compose public app port bindings | Not approved | No | Prefer never; keep API/web localhost-only |
+| Production `.env` public host/CSRF changes | Not approved | No | `validate_production_env --strict --domain <app-domain>` passes |
+| Destructive Docker/DB actions | Not approved | No | Separate explicit approval required |
+| Domain purchase/billing/registrar changes | Not approved | No | Separate explicit approval required |
 
 ## Required Approval Statement
 
@@ -26,6 +45,47 @@ Accepted risks: <list accepted risks or none>.
 ```
 
 Without a statement like this, no public action is authorized.
+
+## Prerequisites Before Approval
+
+- [ ] Public domain/subdomain selected.
+- [ ] DNS provider/access method confirmed.
+- [ ] Reverse proxy selected: Caddy, nginx, or Traefik.
+- [ ] TLS challenge method selected.
+- [ ] `/api/status/` exposure policy selected: `public`, `proxy-restricted`, or `auth-required`.
+- [ ] `/admin/` exposure policy selected; proxy/IP restriction recommended.
+- [ ] Frontend serving strategy selected; static serving preferred over Vite dev server.
+- [ ] Rate-limit/auth abuse controls implemented before public beta exposure.
+- [ ] Media/audio backup policy accepted before real user uploads.
+- [ ] Maintenance window and rollback contact recorded.
+
+## Required Evidence Before Approval
+
+- [ ] `docker compose -f infra/docker/compose.prod.yml config` passes.
+- [ ] `curl -fsS http://127.0.0.1:8000/api/health/` passes on approved private host/VPS.
+- [ ] `/api/status/` readiness reviewed and accepted.
+- [ ] `python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml` passes privately.
+- [ ] `./scripts/vps-backup.sh --no-prune` succeeds.
+- [ ] Restore drill passes against disposable restore target.
+- [ ] Media retention dry-run reviewed; no deletion without backup proof.
+- [ ] `python manage.py validate_production_env --strict --domain <app-domain>` passes with production `.env`.
+- [ ] `docs/operations/production-security-checklist.md` complete.
+- [ ] Logs reviewed for redaction and request IDs.
+- [ ] RAM/disk within guardrails.
+- [ ] Phase 17-20 evidence reviewed in `docs/operations/public-exposure-evidence.md`.
+- [ ] Open decisions resolved or risks explicitly accepted.
+
+## Current v1.2 Evidence Snapshot
+
+| Area | v1.2 evidence | Current exposure impact |
+|---|---|---|
+| Phase 17 frontend tests/build | Frontend dependencies pinned; Vitest/browser-ish coverage added; build checks passed in recorded summaries | Supports UI confidence, not public approval alone |
+| Phase 17 backend regression | Backend coverage inventory added; local full DB suite blocked by `db` DNS outside Compose | Requires Compose/private host rerun before approval |
+| Phase 18 backup/restore | Restore runbook/evidence template added; release gate supports restore proof | Live restore proof still required before approval |
+| Phase 18 media retention | Dry-run-first `media_retention` command and policy exist | Apply/delete requires backup proof and approval |
+| Phase 18 outbox/readiness | Durable outbox dispatcher and `/api/status/` readiness signals exist | Required for beta go/no-go evidence |
+| Phase 19 provider mode | Honest-degraded mode documented; provider benchmark/failure docs exist | Do not claim unavailable AI/search; providers may be degraded |
+| Phase 20 beta UX/docs | Memory search, artifact UX, command degraded messaging, user/support docs exist | Improves beta honesty; public exposure still gated |
 
 ## Action Authorization Matrix
 
@@ -43,38 +103,6 @@ Without a statement like this, no public action is authorized.
 | `docker compose down` | No | Separate explicit approval required |
 | `docker compose down -v`, `docker volume rm`, `docker system prune` | No | Destructive; separate explicit approval required |
 | Production DB restore/drop | No | Separate explicit approval and rollback plan required |
-
-## Decision Table
-
-| Decision | Current value | Required before approval |
-|---|---|---|
-| Public domain/subdomain | `<app-domain>` | Exact domain |
-| DNS provider/access | Unknown | Provider + access method |
-| Reverse proxy | Caddy recommended | Caddy/nginx/Traefik decision |
-| TLS challenge | Unknown | HTTP-01, TLS-ALPN-01, or DNS-01 |
-| IPv4 A record | `194.164.149.3` proposed | Approve/deny |
-| IPv6 AAAA record | Defer | Approve only after IPv6 validation |
-| `/api/status/` policy | undecided | `public`, `proxy-restricted`, or `auth-required` |
-| `/admin/` policy | undecided | Proxy/IP restriction recommended |
-| Frontend serving | Vite dev server currently | Static serving or explicit temporary MVP acceptance |
-| Rate-limit/auth abuse policy | checklist-only | Proxy/app policy or accepted risk |
-| Media/audio backup | DB-only backups today | Plan required before real user uploads |
-| Maintenance window | unset | Date/time + rollback contact |
-
-## Required Evidence Before Approval
-
-- [ ] `docker compose -f infra/docker/compose.prod.yml config` passes.
-- [ ] `curl -fsS http://127.0.0.1:8000/api/health/` passes on VPS.
-- [ ] `/api/status/` reviewed and accepted.
-- [ ] `python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml` passes privately.
-- [ ] `./scripts/vps-backup.sh --no-prune` succeeds.
-- [ ] Restore drill passes.
-- [ ] `python manage.py validate_production_env --strict --domain <app-domain>` passes with production `.env`.
-- [ ] `docs/operations/production-security-checklist.md` complete.
-- [ ] Logs reviewed for redaction and request IDs.
-- [ ] RAM/disk within guardrails.
-- [ ] Rollback owner and maintenance window recorded.
-- [ ] Open decisions above resolved or risks explicitly accepted.
 
 ## Proposed Cutover Summary
 
@@ -107,6 +135,7 @@ Stop cutover if any occur:
 - API/web bind publicly by accident.
 - Login, CSRF, workspace switch, meeting create, or WebSocket reconnect fails.
 - RAM/disk exceed guardrails.
+- Provider state is claimed as live but status is degraded/unknown without accepted risk.
 
 ## Rollback Summary
 
@@ -125,11 +154,12 @@ Forbidden rollback shortcuts without separate approval: `docker compose down -v`
 | Risk | Status | Mitigation required |
 |---|---|---|
 | Vite dev server used for prod web | Open | Replace with static serving or accept temporary MVP risk |
-| Rate limits not enforced in code | Open | Add proxy/app limits or accept risk |
-| `/api/status/` public | Open | Choose public/proxy-restricted/auth-required |
+| Rate limits/auth abuse controls not yet implemented | Open | Complete Phase 21-02 before exposure |
+| `/api/status/` public policy undecided | Open | Choose public/proxy-restricted/auth-required |
 | `/admin/` exposed | Open | Strong credentials + proxy/IP restriction |
 | Ollama/SearXNG not deployed | Known | Keep UI/provider status honest |
-| Media/audio backup absent | Open | Add plan before real user uploads |
+| Live restore proof not recorded in repo evidence | Open | Run documented proof on approved private host |
+| Media/audio backup before real uploads | Open | Accept/complete backup plan before users |
 | KVM2 CPU/RAM limits | Known | Keep worker concurrency=1; no large always-on LLM |
 
 ## Approval Outcome Log
@@ -137,7 +167,7 @@ Forbidden rollback shortcuts without separate approval: `docker compose down -v`
 - Requested by: `<name>`
 - Approver: `<name>`
 - Timestamp: `<UTC timestamp>`
-- Decision: `approved | rejected | needs changes`
+- Decision: `not approved` by default; update only after explicit approval
 - Approved domain: `<app-domain>`
 - Approved proxy/TLS method: `<proxy> / <tls-method>`
 - Approved public mutations: `<DNS/firewall/proxy/TLS only as listed>`
