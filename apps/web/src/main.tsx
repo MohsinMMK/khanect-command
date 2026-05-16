@@ -17,6 +17,12 @@ import {
 } from './api';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import './index.css';
 import './styles.css';
 
 const lanes = [
@@ -182,14 +188,14 @@ function App() {
                 <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
               </div>
               <div className="status-stack">
-                <div className="status-pill" data-state={apiState}>
+                <Badge className="status-pill" data-state={apiState}>
                   <ServerCog size={18} />
                   API: {health?.status ?? (error ? 'check failed' : 'checking')}
-                </div>
+                </Badge>
                 {session?.user && (
-                  <button className="ghost-button" onClick={submitLogout} disabled={busy}>
+                  <Button variant="outline" onClick={submitLogout} disabled={busy}>
                     <LogOut size={16} /> Logout {session.user.username}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -228,37 +234,43 @@ function App() {
       {authenticated ? (
         <>
           <section className="workspace-layout">
-            <article className="panel vertical">
-              <UserCircle size={24} />
-              <div>
-                <h2>Signed in</h2>
-                <p>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</p>
-              </div>
-            </article>
+            <Card className="panel vertical">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><UserCircle size={20} /> Signed in</CardTitle>
+                <CardDescription>{session?.user?.username} {session?.user?.email ? `• ${session.user.email}` : ''}</CardDescription>
+              </CardHeader>
+            </Card>
 
-            <article className="panel vertical">
-              <h2>Active workspace</h2>
-              <select value={activeWorkspaceId} onChange={(event) => changeWorkspace(event.target.value)} disabled={busy}>
-                <option value="">No workspace selected</option>
-                {session?.workspaces.map((workspace) => (
-                  <option value={workspace.id} key={workspace.id}>{workspace.name}</option>
-                ))}
-              </select>
-              <p>Meeting data writes to this server-validated workspace.</p>
-            </article>
+            <Card className="panel vertical">
+              <CardHeader>
+                <CardTitle>Active workspace</CardTitle>
+                <CardDescription>Meeting data writes to this server-validated workspace.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <select value={activeWorkspaceId} onChange={(event) => changeWorkspace(event.target.value)} disabled={busy}>
+                  <option value="">No workspace selected</option>
+                  {session?.workspaces.map((workspace) => (
+                    <option value={workspace.id} key={workspace.id}>{workspace.name}</option>
+                  ))}
+                </select>
+              </CardContent>
+            </Card>
 
-            <form className="panel vertical" onSubmit={submitWorkspace}>
-              <h2>Create workspace</h2>
-              <label>
-                Name
-                <input value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
-              </label>
-              <label>
-                Slug
-                <input value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
-              </label>
-              <button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</button>
-            </form>
+            <Card className="panel vertical">
+              <CardHeader>
+                <CardTitle>Create workspace</CardTitle>
+                <CardDescription>Create and switch to new workspace.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form className="compact-form" onSubmit={submitWorkspace}>
+                  <Label htmlFor="workspace-name">Name</Label>
+                  <Input id="workspace-name" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+                  <Label htmlFor="workspace-slug">Slug</Label>
+                  <Input id="workspace-slug" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
+                  <Button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</Button>
+                </form>
+              </CardContent>
+            </Card>
           </section>
 
           {session?.active_workspace ? (
@@ -267,11 +279,11 @@ function App() {
               {selectedMeetingId ? (
                 <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
               ) : (
-                <section className="dashboard-card empty-state"><h2>No meeting selected</h2><p>Create a meeting to start transcript and artifact workflow.</p></section>
+                <Card className="dashboard-card empty-state"><CardHeader><CardTitle>No meeting selected</CardTitle><CardDescription>Create a meeting to start transcript and artifact workflow.</CardDescription></CardHeader></Card>
               )}
             </section>
           ) : (
-            <section className="dashboard-card empty-state"><h2>No workspace selected</h2><p>Create or switch to a workspace before creating meetings.</p></section>
+            <Card className="dashboard-card empty-state"><CardHeader><CardTitle>No workspace selected</CardTitle><CardDescription>Create or switch to a workspace before creating meetings.</CardDescription></CardHeader></Card>
           )}
         </>
       ) : (
@@ -353,24 +365,28 @@ function App() {
         <>
           <section className="grid" aria-label="Workflow lanes">
             {lanes.map(({ icon: Icon, label, value }) => (
-              <article className="card" key={label}>
-                <Icon size={24} />
-                <div>
-                  <h2>{label}</h2>
-                  <p>{value}</p>
-                </div>
-              </article>
+              <Card className="card" key={label}>
+                <CardContent className="lane-card-content">
+                  <Icon size={24} />
+                  <div>
+                    <CardTitle>{label}</CardTitle>
+                    <CardDescription>{value}</CardDescription>
+                  </div>
+                </CardContent>
+              </Card>
             ))}
           </section>
 
-          <section className="panel">
-            <Database size={22} />
-            <div>
-              <h2>Beta runtime boundary</h2>
-              <p>Dashboard uses durable REST snapshots plus best-effort WebSocket events. Provider state stays honest.</p>
-              {error && <p className="error">{error}</p>}
-            </div>
-          </section>
+          <Card className="panel">
+            <CardContent className="lane-card-content">
+              <Database size={22} />
+              <div>
+                <CardTitle>Beta runtime boundary</CardTitle>
+                <CardDescription>Dashboard uses durable REST snapshots plus best-effort WebSocket events. Provider state stays honest.</CardDescription>
+                {error && <p className="error">{error}</p>}
+              </div>
+            </CardContent>
+          </Card>
         </>
       )}
     </main>

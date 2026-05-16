@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, TranscriptSegment } from '../api';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 export type MeetingMemorySearchProps = {
   segments: TranscriptSegment[];
@@ -95,33 +98,32 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
   const trimmedQuery = query.trim();
 
   return (
-    <section className="dashboard-card memory-search" aria-labelledby="memory-search-title">
-      <div className="memory-search-header">
+    <Card className="dashboard-card memory-search" aria-labelledby="memory-search-title">
+      <CardHeader className="memory-search-header">
         <div>
-          <p className="eyebrow">Current snapshot only</p>
-          <h2 id="memory-search-title">Meeting memory search</h2>
-          <p className="muted">Frontend-only search across loaded transcript, decisions, actions, summary, artifacts, and commands.</p>
+          <CardDescription>Current snapshot only</CardDescription>
+          <h2 id="memory-search-title" className="text-base font-medium leading-snug">Meeting memory search</h2>
+          <CardDescription>Frontend-only search across loaded transcript, decisions, actions, summary, artifacts, and commands.</CardDescription>
         </div>
-        <span className="badge">{results.length} matches</span>
-      </div>
-      <label>
-        Search current meeting snapshot
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search decisions, actions, transcript, artifacts..." />
-      </label>
-      <div className="memory-results" aria-live="polite">
-        {!trimmedQuery && <p className="muted">Enter search text to scan current loaded snapshot. Older server data may appear after resync.</p>}
-        {trimmedQuery && results.length === 0 && <p className="muted">No current snapshot matches. Try another term or resync meeting data.</p>}
-        {results.map((result) => (
-          <article className="memory-result-row" key={result.id}>
-            <div className="memory-result-meta">
-              <span className="badge">{result.type}</span>
-              {result.status && <span className="badge" data-status={result.status}>{result.status}</span>}
-            </div>
-            <strong>{result.title}</strong>
-            <p>{buildSnippet(result.snippet || result.haystack, trimmedQuery)}</p>
-          </article>
-        ))}
-      </div>
-    </section>
+        <Badge>{results.length} matches</Badge>
+      </CardHeader>
+      <CardContent>
+        <Input aria-label="Search current meeting snapshot" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search decisions, actions, transcript, artifacts..." />
+        <div className="memory-results" aria-live="polite">
+          {!trimmedQuery && <p className="muted">Enter search text to scan current loaded snapshot. Older server data may appear after resync.</p>}
+          {trimmedQuery && results.length === 0 && <p className="muted">No current snapshot matches. Try another term or resync meeting data.</p>}
+          {results.map((result) => (
+            <article className="memory-result-row" key={result.id}>
+              <div className="memory-result-meta">
+                <Badge variant="outline">{result.type}</Badge>
+                {result.status && <Badge data-status={result.status}>{result.status}</Badge>}
+              </div>
+              <strong>{result.title}</strong>
+              <p>{buildSnippet(result.snippet || result.haystack, trimmedQuery)}</p>
+            </article>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -18,8 +18,11 @@ import { CommandPanel } from './CommandPanel';
 import { JobStatusPanel } from './JobStatusPanel';
 import { MeetingMemorySearch } from './MeetingMemorySearch';
 import { TranscriptPanel } from './TranscriptPanel';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-type Props = {
+ type Props = {
   meetingId: string;
   onMeetingUpdated: (meeting: Meeting) => void;
   busy?: boolean;
@@ -132,23 +135,28 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
   }
 
   if (!state.meeting) {
-    return <section className="dashboard-card"><h2>Loading meeting...</h2>{error && <p className="error">{error}</p>}</section>;
+    return (
+      <Card>
+        <CardHeader><CardTitle>Loading meeting...</CardTitle></CardHeader>
+        {error && <CardContent><p className="error">{error}</p></CardContent>}
+      </Card>
+    );
   }
 
   return (
     <section className="meeting-dashboard">
-      <header className="dashboard-header">
-        <div>
-          <p className="eyebrow">Meeting Dashboard</p>
-          <h2>{state.meeting.title}</h2>
-          <p className="muted">Started {new Date(state.meeting.started_at).toLocaleString()}</p>
-        </div>
-        <div className="status-stack">
-          <span className="badge" data-status={state.meeting.status}>{state.meeting.status}</span>
-          <span className="badge" data-status={state.connectionStatus}>{state.connectionStatus}</span>
-          <button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</button>
-        </div>
-      </header>
+      <Card className="dashboard-header">
+        <CardHeader>
+          <CardDescription>Meeting Dashboard</CardDescription>
+          <CardTitle>{state.meeting.title}</CardTitle>
+          <CardDescription>Started {new Date(state.meeting.started_at).toLocaleString()}</CardDescription>
+        </CardHeader>
+        <CardContent className="status-stack">
+          <Badge data-status={state.meeting.status}>{state.meeting.status}</Badge>
+          <Badge variant="outline" data-status={state.connectionStatus}>{state.connectionStatus}</Badge>
+          <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</Button>
+        </CardContent>
+      </Card>
       {error && <p className="error">{error}</p>}
       <div className="dashboard-grid">
         <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />

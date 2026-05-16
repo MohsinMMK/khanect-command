@@ -1,8 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { PlusCircle } from 'lucide-react';
 import type { Meeting } from '../api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-type Props = {
+ type Props = {
   meetings: Meeting[];
   selectedMeetingId: string;
   busy?: boolean;
@@ -22,32 +27,43 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
 
   return (
     <aside className="meeting-sidebar">
-      <form className="compact-form" onSubmit={submit}>
-        <h2>Create meeting</h2>
-        <label>
-          Title
-          <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Weekly review" disabled={busy} />
-        </label>
-        <button type="submit" disabled={busy || !title.trim()}><PlusCircle size={16} /> Create</button>
-      </form>
+      <Card>
+        <CardHeader>
+          <CardTitle>Create meeting</CardTitle>
+          <CardDescription>Start fresh meeting workspace.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className="compact-form" onSubmit={submit}>
+            <Label htmlFor="meeting-title">Title</Label>
+            <Input id="meeting-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Weekly review" disabled={busy} />
+            <Button type="submit" disabled={busy || !title.trim()}><PlusCircle size={16} /> Create</Button>
+          </form>
+        </CardContent>
+      </Card>
 
-      <div className="meeting-list">
-        <h2>Meetings</h2>
-        {meetings.length === 0 && <p className="muted">No meetings yet.</p>}
-        {meetings.map((meeting) => (
-          <button
-            type="button"
-            className="meeting-list-item"
-            data-active={meeting.id === selectedMeetingId}
-            key={meeting.id}
-            onClick={() => onSelect(meeting.id)}
-            disabled={busy}
-          >
-            <span>{meeting.title}</span>
-            <small>{meeting.status}</small>
-          </button>
-        ))}
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Meetings</CardTitle>
+          <CardDescription>{meetings.length} workspace meetings</CardDescription>
+        </CardHeader>
+        <CardContent className="meeting-list">
+          {meetings.length === 0 && <p className="muted">No meetings yet.</p>}
+          {meetings.map((meeting) => (
+            <Button
+              type="button"
+              variant={meeting.id === selectedMeetingId ? 'default' : 'outline'}
+              className="meeting-list-item"
+              data-active={meeting.id === selectedMeetingId}
+              key={meeting.id}
+              onClick={() => onSelect(meeting.id)}
+              disabled={busy}
+            >
+              <span>{meeting.title}</span>
+              <Badge variant={meeting.id === selectedMeetingId ? 'secondary' : 'outline'}>{meeting.status}</Badge>
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
     </aside>
   );
 }
