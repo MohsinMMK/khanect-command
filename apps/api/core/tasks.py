@@ -5,6 +5,7 @@ import logging
 import time
 
 from celery.signals import task_failure, task_postrun, task_prerun
+from django.conf import settings
 from django.db import transaction
 
 from config.celery import app
@@ -12,6 +13,7 @@ from config.celery import app
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
 from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary
+from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured
 from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
 from .providers import FasterWhisperProvider, OllamaProvider, SearxngProvider
@@ -47,6 +49,12 @@ def log_task_failed(sender=None, task_id=None, exception=None, einfo=None, **ext
 @app.task(name="core.health_probe")
 def health_probe() -> str:
     return "ok"
+
+
+@app.task(name="core.dispatch_outbox_events")
+def dispatch_outbox_events(limit: int | None = None) -> dict:
+    dispatch_limit = limit if limit is not None else settings.OUTBOX_DISPATCH_LIMIT
+    return dispatch_pending_events(limit=dispatch_limit)
 
 
 @app.task(name="core.transcribe_audio_chunk")

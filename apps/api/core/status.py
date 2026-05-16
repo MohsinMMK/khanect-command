@@ -12,10 +12,10 @@ from django.utils import timezone
 from config.celery import app as celery_app
 
 from .logging import duration_ms, safe_error
-from .models import JobRun, ProviderHealth
+from .models import JobRun, OutboxEvent, ProviderHealth
 
 EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng"]
-CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "maintenance"]
+CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "outbox", "maintenance"]
 
 
 def check_database() -> dict[str, Any]:
@@ -89,12 +89,35 @@ def job_status_summary() -> dict[str, Any]:
     return {"counts": counts, "queued_by_type": queue_counts, "dead_letter_count": counts[JobRun.Status.DEAD_LETTER]}
 
 
-def overall_status(dependencies: dict[str, dict], providers: list[dict], jobs: dict) -> str:
+def outbox_status_summary() -> dict[str, Any]:
+    limit = max(1, settings.OUTBOX_STATUS_LIMIT)
+    stale_after = max(1, settings.OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS)
+    pending = OutboxEvent.objects.filter(published_at__isnull=True).order_by("created_at")
+    unpublished_count = pending.count()
+    sample = list(pending[:limit])
+    last_error_count = sum(1 for event in sample if event.last_error)
+    oldest = sample[0].created_at if sample else None
+    oldest_age = int((timezone.now() - oldest).total_seconds()) if oldest else 0
+    degraded = bool(last_error_count) or bool(oldest and oldest_age > stale_after)
+    return {
+        "status": "degraded" if degraded else "ok",
+        "unpublished_count": unpublished_count,
+        "last_error_count": last_error_count,
+        "failed_count": last_error_count,
+        "oldest_unpublished_age_seconds": oldest_age,
+        "degraded_after_seconds": stale_after,
+        "status_limit": limit,
+    }
+
+
+def overall_status(dependencies: dict[str, dict], providers: list[dict], jobs: dict, outbox: dict | None = None) -> str:
     if dependencies["database"]["status"] == "down" or dependencies["redis"]["status"] == "down":
         return "down"
     if dependencies["worker"]["status"] != "ok":
         return "degraded"
     if jobs.get("dead_letter_count", 0) > 0:
+        return "degraded"
+    if outbox and outbox.get("status") == "degraded":
         return "degraded"
     if any(item["status"] in {ProviderHealth.Status.DEGRADED, ProviderHealth.Status.DOWN} or item.get("circuit_open") for item in providers):
         return "degraded"
@@ -106,7 +129,8 @@ def build_status(*, include_worker: bool = True) -> dict[str, Any]:
     dependencies["worker"] = check_worker() if include_worker else {"status": "unknown", "worker_count": 0}
     providers = provider_statuses()
     jobs = job_status_summary()
-    status = overall_status(dependencies, providers, jobs)
+    outbox = outbox_status_summary()
+    status = overall_status(dependencies, providers, jobs, outbox)
     checked_at = timezone.now().isoformat()
     return {
         "service": "meeting-ai-api",
@@ -116,4 +140,5 @@ def build_status(*, include_worker: bool = True) -> dict[str, Any]:
         "dependencies": dependencies,
         "providers": providers,
         "jobs": jobs,
+        "outbox": outbox,
     }

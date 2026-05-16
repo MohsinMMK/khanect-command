@@ -117,6 +117,7 @@ CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
 CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
+    "core.dispatch_outbox_events": {"queue": "outbox"},
     "core.generate_artifact": {"queue": "artifacts"},
     "core.generate_with_ollama": {"queue": "llm"},
     "core.process_meeting_command": {"queue": "llm"},
@@ -141,6 +142,9 @@ MEDIA_RETENTION_DAYS = max(1, env_int("MEDIA_RETENTION_DAYS", 30))
 MEDIA_RETENTION_DRY_RUN = env_bool("MEDIA_RETENTION_DRY_RUN", True)
 MEDIA_RETENTION_BATCH_SIZE = max(1, env_int("MEDIA_RETENTION_BATCH_SIZE", 100))
 MEDIA_RETENTION_INCLUDE_ACTIVE = env_bool("MEDIA_RETENTION_INCLUDE_ACTIVE", False)
+OUTBOX_DISPATCH_LIMIT = max(1, env_int("OUTBOX_DISPATCH_LIMIT", 100))
+OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS = max(1, env_int("OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS", 60))
+OUTBOX_STATUS_LIMIT = max(1, env_int("OUTBOX_STATUS_LIMIT", 1000))
 FASTER_WHISPER_MODEL = os.getenv("STT_MODEL", "tiny.en")
 FASTER_WHISPER_DEVICE = os.getenv("FASTER_WHISPER_DEVICE", "cpu")
 FASTER_WHISPER_COMPUTE_TYPE = os.getenv("FASTER_WHISPER_COMPUTE_TYPE", "int8")

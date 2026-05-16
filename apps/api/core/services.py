@@ -7,60 +7,22 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from asgiref.sync import async_to_sync
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
-from channels.layers import get_channel_layer
 from django.db import transaction
 
 from .models import ActionItem, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, TranscriptSegment, UploadedContext
-
-
-def serialize_event(event: OutboxEvent) -> dict[str, Any]:
-    return {
-        "type": "event",
-        "id": str(event.id),
-        "workspace": str(event.workspace_id) if event.workspace_id else None,
-        "aggregate_type": event.aggregate_type,
-        "aggregate_id": event.aggregate_id,
-        "event_type": event.event_type,
-        "payload": event.payload,
-        "published_at": event.published_at.isoformat() if event.published_at else None,
-        "created_at": event.created_at.isoformat() if event.created_at else None,
-    }
-
-
-def _meeting_id_for_event(event: OutboxEvent) -> str | None:
-    if event.aggregate_type == "meeting":
-        return event.aggregate_id
-    meeting_id = event.payload.get("meeting_id")
-    return str(meeting_id) if meeting_id else None
+from .outbox import dispatch_event, meeting_id_for_event, serialize_event
 
 
 def publish_event_after_commit(event: OutboxEvent) -> None:
-    """Phase 12 local realtime bridge.
+    """Best-effort immediate realtime bridge; durable dispatcher retries missed rows."""
 
-    Durable delivery remains the OutboxEvent row. This helper only pushes a best-effort
-    in-process Channels message after commit for local/dev dashboard responsiveness.
-    """
-
-    meeting_id = _meeting_id_for_event(event)
-    if not meeting_id:
+    if not meeting_id_for_event(event):
         return
 
     def publish() -> None:
-        try:
-            layer = get_channel_layer()
-            if layer is None:
-                return
-            async_to_sync(layer.group_send)(
-                f"meeting_{meeting_id}",
-                {"type": "meeting.event", "payload": serialize_event(event)},
-            )
-            event.attempts += 1
-            event.save(update_fields=["attempts", "updated_at"])
-        except Exception as exc:
-            OutboxEvent.objects.filter(id=event.id).update(last_error=str(exc)[:4000])
+        dispatch_event(event)
 
     transaction.on_commit(publish)
 
