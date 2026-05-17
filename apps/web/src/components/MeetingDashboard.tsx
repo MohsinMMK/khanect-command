@@ -138,27 +138,27 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
     return (
       <Card>
         <CardHeader><CardTitle>Loading meeting...</CardTitle></CardHeader>
-        {error && <CardContent><p className="error">{error}</p></CardContent>}
+        {error && <CardContent><p className="text-destructive">{error}</p></CardContent>}
       </Card>
     );
   }
 
   return (
-    <section className="meeting-dashboard">
-      <Card className="dashboard-header">
+    <section className="flex flex-col gap-4">
+      <Card>
         <CardHeader>
           <CardDescription>Meeting Dashboard</CardDescription>
           <CardTitle>{state.meeting.title}</CardTitle>
           <CardDescription>Started {new Date(state.meeting.started_at).toLocaleString()}</CardDescription>
         </CardHeader>
-        <CardContent className="status-stack">
+        <CardContent className="flex flex-wrap items-center gap-2">
           <Badge data-status={state.meeting.status}>{state.meeting.status}</Badge>
           <Badge variant="outline" data-status={state.connectionStatus}>{state.connectionStatus}</Badge>
           <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</Button>
         </CardContent>
       </Card>
-      {error && <p className="error">{error}</p>}
-      <div className="dashboard-grid">
+      {error && <p className="text-destructive">{error}</p>}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
         <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />
         <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} />
         <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />

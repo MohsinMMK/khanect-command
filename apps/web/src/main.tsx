@@ -36,10 +36,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import './index.css';
 import './styles.css';
 
@@ -186,7 +186,7 @@ function App() {
   }
 
   return (
-    <main className={`shell ${authenticated ? 'app-shell' : 'public-shell'}`}>
+    <main className={authenticated ? 'mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 bg-background p-6 text-foreground' : 'public-shell'}>
       {!authenticated && (
         <nav className="public-nav" aria-label="Khanect Command navigation">
           <a className="public-brand" href="https://khanect.com/" aria-label="Khanect home">
@@ -202,16 +202,16 @@ function App() {
         </nav>
       )}
 
-      <section className="hero">
+      <section className={authenticated ? 'flex items-center justify-between gap-4' : 'hero'}>
         {authenticated ? (
           <>
-            <div className="flex-1">
-              <p className="eyebrow">Khanect Command</p>
-              <h1>Meeting AI workspace</h1>
-              <p className="lede">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
+            <div className="flex flex-1 flex-col gap-2">
+              <p className="text-sm text-muted-foreground">Khanect Command</p>
+              <h1 className="font-heading text-3xl font-medium tracking-tight">Meeting AI workspace</h1>
+              <p className="text-muted-foreground">Run meetings with workspace-scoped transcript, activity, jobs, and artifacts.</p>
             </div>
-            <div className="status-stack">
-              <Badge variant="outline" className="gap-1.5 font-mono" data-state={apiState}>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="font-mono" data-state={apiState}>
                 <AppIcon icon={ServerStack01Icon} data-icon="inline-start" />
                 API: {health?.status ?? (error ? 'check failed' : 'checking')}
               </Badge>
@@ -255,8 +255,8 @@ function App() {
 
       {authenticated ? (
         <>
-          <section className="workspace-layout">
-            <Card className="workspace-card">
+          <section className="grid gap-4 md:grid-cols-3">
+            <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
                   <Avatar className="h-8 w-8">
@@ -270,7 +270,7 @@ function App() {
               </CardHeader>
             </Card>
 
-            <Card className="workspace-card">
+            <Card>
               <CardHeader>
                 <CardTitle>Active workspace</CardTitle>
                 <CardDescription>Choose where meeting data writes.</CardDescription>
@@ -281,46 +281,72 @@ function App() {
                     <SelectValue placeholder="No workspace selected" />
                   </SelectTrigger>
                   <SelectContent>
-                    {session?.workspaces.map((workspace) => (
-                      <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
-                    ))}
+                    <SelectGroup>
+                      {session?.workspaces.map((workspace) => (
+                        <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                      ))}
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
               </CardContent>
             </Card>
 
-            <Card className="workspace-card">
+            <Card>
               <CardHeader>
                 <CardTitle>Create workspace</CardTitle>
                 <CardDescription>Create and switch to new workspace.</CardDescription>
               </CardHeader>
               <CardContent>
-                <form className="compact-form" onSubmit={submitWorkspace}>
-                  <Label htmlFor="workspace-name">Name</Label>
-                  <Input id="workspace-name" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
-                  <Label htmlFor="workspace-slug">Slug</Label>
-                  <Input id="workspace-slug" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
-                  <Button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</Button>
+                <form onSubmit={submitWorkspace}>
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel htmlFor="workspace-name">Name</FieldLabel>
+                      <Input id="workspace-name" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="workspace-slug">Slug</FieldLabel>
+                      <Input id="workspace-slug" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
+                      <FieldDescription>Leave blank to use generated slug.</FieldDescription>
+                    </Field>
+                    <Button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</Button>
+                  </FieldGroup>
                 </form>
               </CardContent>
             </Card>
           </section>
 
           {session?.active_workspace ? (
-            <section className="meeting-layout">
+            <section className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
               <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
               {selectedMeetingId ? (
                 <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
               ) : (
-                <Card className="dashboard-card empty-state"><CardHeader><CardTitle>No meeting selected</CardTitle><CardDescription>Create a meeting to start transcript and artifact workflow.</CardDescription></CardHeader></Card>
+                <Card>
+                  <CardContent>
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyTitle>No meeting selected</EmptyTitle>
+                        <EmptyDescription>Create a meeting to start transcript and artifact workflow.</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  </CardContent>
+                </Card>
               )}
             </section>
           ) : (
-            <Alert variant="default" className="border border-dashed bg-muted/30">
-              <AppIcon icon={InformationCircleIcon} />
-              <AlertTitle>No workspace selected</AlertTitle>
-              <AlertDescription>Create or switch to a workspace above to start capturing meetings.</AlertDescription>
-            </Alert>
+            <Card>
+              <CardContent>
+                <Empty>
+                  <EmptyMedia variant="icon">
+                    <AppIcon icon={InformationCircleIcon} />
+                  </EmptyMedia>
+                  <EmptyHeader>
+                    <EmptyTitle>No workspace selected</EmptyTitle>
+                    <EmptyDescription>Create or switch to a workspace above to start capturing meetings.</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </CardContent>
+            </Card>
           )}
         </>
       ) : (
@@ -400,12 +426,12 @@ function App() {
 
       {authenticated && session?.active_workspace && (
         <>
-          <section className="grid" aria-label="Workflow lanes">
+          <section className="grid gap-4 md:grid-cols-4" aria-label="Workflow lanes">
             {lanes.map(({ icon, label, value }) => (
-              <Card className="card" key={label}>
-                <CardContent className="lane-card-content">
+              <Card key={label}>
+                <CardContent className="flex items-center gap-3">
                   <AppIcon icon={icon} size={24} />
-                  <div>
+                  <div className="flex flex-col gap-1">
                     <CardTitle>{label}</CardTitle>
                     <CardDescription>{value}</CardDescription>
                   </div>
@@ -414,13 +440,13 @@ function App() {
             ))}
           </section>
 
-          <Card className="panel">
-            <CardContent className="lane-card-content">
+          <Card>
+            <CardContent className="flex items-center gap-3">
               <AppIcon icon={Database02Icon} size={22} />
-              <div>
+              <div className="flex flex-col gap-1">
                 <CardTitle>Beta runtime boundary</CardTitle>
                 <CardDescription>Dashboard uses durable REST snapshots plus best-effort WebSocket events. Provider state stays honest.</CardDescription>
-                {error && <p className="error">{error}</p>}
+                {error && <p className="text-destructive">{error}</p>}
               </div>
             </CardContent>
           </Card>

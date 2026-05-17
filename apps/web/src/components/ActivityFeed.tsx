@@ -1,6 +1,7 @@
 import type { OutboxEvent } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 
 function summarize(event: OutboxEvent): string {
   if (event.event_type === 'transcript.segment.created') return event.payload.segment?.text ?? 'Transcript segment added';
@@ -11,18 +12,25 @@ function summarize(event: OutboxEvent): string {
 
 export function ActivityFeed({ events }: { events: OutboxEvent[] }) {
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <CardTitle>Activity</CardTitle>
         <CardDescription>Durable outbox events received by this client.</CardDescription>
       </CardHeader>
-      <CardContent className="activity-list">
-        {events.length === 0 && <p className="muted">No activity yet.</p>}
+      <CardContent className="flex max-h-80 flex-col gap-3 overflow-auto">
+        {events.length === 0 && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No activity yet</EmptyTitle>
+              <EmptyDescription>Outbox events appear here as they arrive.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
         {events.map((event) => (
-          <article className="activity-row" key={event.id}>
+          <article className="grid gap-2 rounded-lg border p-3" key={event.id}>
             <Badge variant="outline">{event.event_type}</Badge>
             <p>{summarize(event)}</p>
-            <small>{new Date(event.created_at).toLocaleString()}</small>
+            <small className="text-muted-foreground">{new Date(event.created_at).toLocaleString()}</small>
           </article>
         ))}
       </CardContent>

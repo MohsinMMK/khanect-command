@@ -3,8 +3,10 @@ import type { GeneratedArtifact, Meeting } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx'];
 
@@ -93,25 +95,25 @@ function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
   }
 
   return (
-    <div className="artifact-preview">
-      <p className="muted">{kindGuidance[artifact.kind]}</p>
+    <div className="flex flex-col gap-3">
+      <p className="text-muted-foreground">{kindGuidance[artifact.kind]}</p>
       {artifact.file_path ? (
-        <p className="muted">Server file recorded. Direct browser download link is not exposed yet; use preview download below.</p>
+        <p className="text-muted-foreground">Server file recorded. Direct browser download link is not exposed yet; use preview download below.</p>
       ) : (
-        <p className="muted">No binary download is available for this artifact yet.</p>
+        <p className="text-muted-foreground">No binary download is available for this artifact yet.</p>
       )}
       {canUseContent ? (
         <>
           <h3>Preview</h3>
           <pre aria-label={`${artifact.title} preview`}>{text}</pre>
-          <div className="command-actions">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" type="button" onClick={copyPreview}>Copy preview</Button>
             <Button variant="outline" type="button" onClick={() => downloadArtifact(artifact)}>Download preview</Button>
           </div>
-          {copyStatus && <p className="muted" role="status">{copyStatus}</p>}
+          {copyStatus && <p className="text-muted-foreground" role="status">{copyStatus}</p>}
         </>
       ) : (
-        <p className="muted">Preview unavailable: generated content is not ready or was not returned.</p>
+        <p className="text-muted-foreground">Preview unavailable: generated content is not ready or was not returned.</p>
       )}
     </div>
   );
@@ -122,38 +124,55 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: P
   const [title, setTitle] = useState('');
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <CardTitle>Artifacts</CardTitle>
         <CardDescription>Generate beta artifacts from meeting data.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="artifact-form" onSubmit={async (event) => {
+        <form onSubmit={async (event) => {
           event.preventDefault();
           if (busy) return;
           await onRequest(kind, title.trim() || `${meeting.title} ${kind}`);
           setTitle('');
         }}>
-          <Select value={kind} onValueChange={(value) => setKind(value as GeneratedArtifact['kind'])} disabled={busy}>
-            <SelectTrigger className="w-full" aria-label="Artifact type">
-              <SelectValue placeholder="Artifact type" />
-            </SelectTrigger>
-            <SelectContent>
-              {kinds.map((item) => <SelectItem key={item} value={item}>{kindLabels[item]}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <p className="muted">{kindGuidance[kind]}</p>
-          <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Artifact title" disabled={busy} />
-          <Button type="submit" disabled={busy}>Request</Button>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Artifact type</FieldLabel>
+              <Select value={kind} onValueChange={(value) => setKind(value as GeneratedArtifact['kind'])} disabled={busy}>
+                <SelectTrigger className="w-full" aria-label="Artifact type">
+                  <SelectValue placeholder="Artifact type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {kinds.map((item) => <SelectItem key={item} value={item}>{kindLabels[item]}</SelectItem>)}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription>{kindGuidance[kind]}</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel>Title</FieldLabel>
+              <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Artifact title" disabled={busy} />
+            </Field>
+            <Button type="submit" disabled={busy}>Request</Button>
+          </FieldGroup>
         </form>
-        {artifacts.length === 0 && <p className="muted">No artifacts yet. Request one to generate a previewable artifact asynchronously.</p>}
+        {artifacts.length === 0 && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No artifacts yet</EmptyTitle>
+              <EmptyDescription>Request one to generate a previewable artifact asynchronously.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
         {artifacts.map((artifact) => (
-          <article className="artifact-row" key={artifact.id}>
+          <article className="mt-3 grid gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,1fr)_auto]" key={artifact.id}>
             <div>
               <strong>{artifact.title}</strong>
               <p>{kindLabels[artifact.kind]}</p>
               <ArtifactPreview artifact={artifact} />
-              {artifact.error_message && <p className="error">{artifact.error_message}</p>}
+              {artifact.error_message && <p className="text-destructive">{artifact.error_message}</p>}
             </div>
             <Badge data-status={artifact.status}>{artifact.status}</Badge>
           </article>

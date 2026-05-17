@@ -2,7 +2,10 @@ import { useState } from 'react';
 import type { MeetingCommand } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 
  type Props = {
@@ -40,44 +43,53 @@ export function CommandPanel({ commands, onSubmit, busy = false }: Props) {
   }
 
   return (
-    <Card className="dashboard-card command-panel">
+    <Card>
       <CardHeader>
         <CardTitle>Commands</CardTitle>
         <CardDescription>Queue meeting commands. Status moves queued → running → completed/failed.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="command-guidance" aria-label="Command beta guidance">
-          <p><strong>Beta examples:</strong> summarize this meeting, research CPU whisper benchmarks, create chart artifact.</p>
-          <p><strong>CPU-only latency:</strong> transcript and command work runs async on local CPU queues, so 5-10 second chunks can lag under load. No GPU or paid-API speed promise.</p>
-          <p><strong>Degraded mode:</strong> AI summaries and web research may be disabled or degraded until Ollama/SearXNG are approved and validated.</p>
-        </div>
-        <form className="command-form" onSubmit={submit}>
-          <Textarea
-            value={commandText}
-            onChange={(event) => setCommandText(event.target.value)}
-            placeholder="Try: summarize this meeting, research topic, create chart artifact"
-            disabled={busy}
-            maxLength={2000}
-          />
-          <div className="command-actions">
+        <Alert aria-label="Command beta guidance">
+          <AlertTitle>Beta command guidance</AlertTitle>
+          <AlertDescription>CPU-only latency: commands run async on CPU queues. No GPU or paid-API speed promise. Degraded mode: AI summaries and web research can be disabled or degraded until providers are approved and validated.</AlertDescription>
+        </Alert>
+        <form className="mt-4" onSubmit={submit}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Command</FieldLabel>
+              <Textarea
+                value={commandText}
+                onChange={(event) => setCommandText(event.target.value)}
+                placeholder="Try: summarize this meeting, research topic, create chart artifact"
+                disabled={busy}
+                maxLength={2000}
+              />
+              <FieldDescription>{commandText.length}/2000</FieldDescription>
+            </Field>
             <Button type="submit" disabled={busy || !commandText.trim()}>Run command</Button>
-            <span className="muted">{commandText.length}/2000</span>
-          </div>
+          </FieldGroup>
         </form>
-        <div className="command-examples" aria-label="Command examples">
+        <div className="mt-4 flex flex-wrap gap-2" aria-label="Command examples">
           {examples.map((item) => (
             <Button variant="outline" type="button" key={item} disabled={busy} onClick={() => setCommandText(item)}>{item}</Button>
           ))}
         </div>
-        {commands.length === 0 && <p className="muted">No commands yet.</p>}
+        {commands.length === 0 && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No commands yet</EmptyTitle>
+              <EmptyDescription>Run a command to queue async meeting work.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
         {commands.map((command) => (
-          <article className="command-row" data-status={command.status} key={command.id}>
+          <article className="mt-3 grid gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,1fr)_auto]" data-status={command.status} key={command.id}>
             <div>
               <strong>{command.command_text}</strong>
               <p>{commandDetail(command)}</p>
-              {command.status === 'failed' && <p className="error"><strong>Command failed.</strong> Result unavailable until provider/worker recovers.</p>}
-              {isProviderDegraded(command) && <p className="error">Provider degraded or unavailable. AI/search output may be delayed or unavailable.</p>}
-              {command.error_message && command.status !== 'failed' && <p className="error">{command.error_message}</p>}
+              {command.status === 'failed' && <p className="text-destructive"><strong>Command failed.</strong> Result unavailable until provider/worker recovers.</p>}
+              {isProviderDegraded(command) && <p className="text-destructive">Provider degraded or unavailable. AI/search output may be delayed or unavailable.</p>}
+              {command.error_message && command.status !== 'failed' && <p className="text-destructive">{command.error_message}</p>}
             </div>
             <Badge data-status={command.status}>{command.status}</Badge>
           </article>

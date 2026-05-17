@@ -2,6 +2,8 @@ import { FormEvent, useState } from 'react';
 import type { Meeting, TranscriptSegment } from '../api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -25,24 +27,39 @@ export function TranscriptPanel({ meeting, segments, onSubmit, busy = false }: P
   }
 
   return (
-    <Card className="dashboard-card transcript-panel">
+    <Card className="xl:row-span-3">
       <CardHeader>
         <CardTitle>Transcript timeline</CardTitle>
         <CardDescription>Add transcript chunks and watch durable meeting memory update.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="transcript-form" onSubmit={submit}>
-          <Input value={speaker} onChange={(event) => setSpeaker(event.target.value)} placeholder="Speaker" disabled={ended || busy} />
-          <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={ended ? 'Meeting ended' : 'Add transcript text'} disabled={ended || busy} />
-          <Button type="submit" disabled={ended || busy || !text.trim()}>Add transcript</Button>
+        <form onSubmit={submit}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Speaker</FieldLabel>
+              <Input value={speaker} onChange={(event) => setSpeaker(event.target.value)} placeholder="Speaker" disabled={ended || busy} />
+            </Field>
+            <Field>
+              <FieldLabel>Transcript text</FieldLabel>
+              <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={ended ? 'Meeting ended' : 'Add transcript text'} disabled={ended || busy} />
+            </Field>
+            <Button type="submit" disabled={ended || busy || !text.trim()}>Add transcript</Button>
+          </FieldGroup>
         </form>
-        <div className="timeline">
-          {segments.length === 0 && <p className="muted">No transcript yet.</p>}
+        <div className="mt-4 flex max-h-[32rem] flex-col gap-3 overflow-auto">
+          {segments.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No transcript yet</EmptyTitle>
+                <EmptyDescription>Add transcript text to build meeting memory.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
           {segments.map((segment) => (
-            <article className="timeline-row" key={segment.id}>
+            <article className="grid gap-1 rounded-lg border p-3" key={segment.id}>
               <strong>{segment.speaker || 'Unknown speaker'}</strong>
               <p>{segment.text}</p>
-              <small>{new Date(segment.created_at).toLocaleString()}</small>
+              <small className="text-muted-foreground">{new Date(segment.created_at).toLocaleString()}</small>
             </article>
           ))}
         </div>

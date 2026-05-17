@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, TranscriptSegment } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 
 export type MeetingMemorySearchProps = {
@@ -98,23 +99,37 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
   const trimmedQuery = query.trim();
 
   return (
-    <Card className="dashboard-card memory-search" aria-labelledby="memory-search-title">
-      <CardHeader className="memory-search-header">
+    <Card aria-labelledby="memory-search-title">
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardDescription>Current snapshot only</CardDescription>
-          <h2 id="memory-search-title" className="text-base font-medium leading-snug">Meeting memory search</h2>
+          <CardTitle><h2 id="memory-search-title">Meeting memory search</h2></CardTitle>
           <CardDescription>Frontend-only search across loaded transcript, decisions, actions, summary, artifacts, and commands.</CardDescription>
         </div>
         <Badge>{results.length} matches</Badge>
       </CardHeader>
       <CardContent>
         <Input aria-label="Search current meeting snapshot" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search decisions, actions, transcript, artifacts..." />
-        <div className="memory-results" aria-live="polite">
-          {!trimmedQuery && <p className="muted">Enter search text to scan current loaded snapshot. Older server data may appear after resync.</p>}
-          {trimmedQuery && results.length === 0 && <p className="muted">No current snapshot matches. Try another term or resync meeting data.</p>}
+        <div className="mt-4 flex max-h-96 flex-col gap-3 overflow-auto" aria-live="polite">
+          {!trimmedQuery && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Search meeting memory</EmptyTitle>
+                <EmptyDescription>Enter search text to scan current loaded snapshot.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+          {trimmedQuery && results.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No matches</EmptyTitle>
+                <EmptyDescription>No current snapshot matches. Try another term or resync meeting data.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
           {results.map((result) => (
-            <article className="memory-result-row" key={result.id}>
-              <div className="memory-result-meta">
+            <article className="grid gap-2 rounded-lg border p-3" key={result.id}>
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{result.type}</Badge>
                 {result.status && <Badge data-status={result.status}>{result.status}</Badge>}
               </div>

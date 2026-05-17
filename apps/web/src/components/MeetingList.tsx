@@ -1,11 +1,13 @@
 import { FormEvent, useState } from 'react';
-import { PlusCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { AddCircleIcon } from '@hugeicons/core-free-icons';
 import type { Meeting } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 
  type Props = {
   meetings: Meeting[];
@@ -26,17 +28,21 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
   }
 
   return (
-    <aside className="meeting-sidebar">
+    <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
       <Card>
         <CardHeader>
           <CardTitle>Create meeting</CardTitle>
           <CardDescription>Start fresh meeting workspace.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="compact-form" onSubmit={submit}>
-            <Label htmlFor="meeting-title">Title</Label>
-            <Input id="meeting-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Weekly review" disabled={busy} />
-            <Button type="submit" disabled={busy || !title.trim()}><PlusCircle size={16} /> Create</Button>
+          <form onSubmit={submit}>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="meeting-title">Title</FieldLabel>
+                <Input id="meeting-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Weekly review" disabled={busy} />
+              </Field>
+              <Button type="submit" disabled={busy || !title.trim()}><HugeiconsIcon icon={AddCircleIcon} data-icon="inline-start" /> Create</Button>
+            </FieldGroup>
           </form>
         </CardContent>
       </Card>
@@ -46,13 +52,20 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
           <CardTitle>Meetings</CardTitle>
           <CardDescription>{meetings.length} workspace meetings</CardDescription>
         </CardHeader>
-        <CardContent className="meeting-list">
-          {meetings.length === 0 && <p className="muted">No meetings yet.</p>}
+        <CardContent className="flex flex-col gap-2">
+          {meetings.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No meetings yet</EmptyTitle>
+                <EmptyDescription>Create a meeting to start.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
           {meetings.map((meeting) => (
             <Button
               type="button"
               variant={meeting.id === selectedMeetingId ? 'default' : 'outline'}
-              className="meeting-list-item"
+              className="justify-between"
               data-active={meeting.id === selectedMeetingId}
               key={meeting.id}
               onClick={() => onSelect(meeting.id)}

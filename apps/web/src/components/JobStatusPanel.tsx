@@ -1,24 +1,32 @@
 import type { JobRun } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 
 export function JobStatusPanel({ jobs }: { jobs: JobRun[] }) {
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <CardTitle>Jobs</CardTitle>
         <CardDescription>Async worker state for meeting commands and artifacts.</CardDescription>
       </CardHeader>
       <CardContent>
-        {jobs.length === 0 && <p className="muted">No jobs yet.</p>}
+        {jobs.length === 0 && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No jobs yet</EmptyTitle>
+              <EmptyDescription>Async worker jobs appear here.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
         {jobs.map((job) => (
-          <article className="job-row" key={job.id}>
+          <article className="mt-3 grid gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,1fr)_auto]" key={job.id}>
             <div>
               <strong>{job.job_type}</strong>
               <p>{job.provider || 'local'}</p>
             </div>
             <Badge data-status={job.status}>{job.status}</Badge>
-            {job.last_error && <p className="error">{job.last_error}</p>}
+            {job.last_error && <p className="text-destructive">{job.last_error}</p>}
           </article>
         ))}
       </CardContent>
