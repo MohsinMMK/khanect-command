@@ -36,15 +36,24 @@ import {
 } from './api';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Toaster } from '@/components/ui/sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { toast } from 'sonner';
 import './index.css';
 import './styles.css';
 
@@ -84,6 +93,7 @@ function App() {
   const [aiModel, setAiModel] = useState('');
   const [openAiKey, setOpenAiKey] = useState('');
   const [providerStatus, setProviderStatus] = useState('');
+  const [activeTab, setActiveTab] = useState('start');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -92,6 +102,13 @@ function App() {
   const activeWorkspaceId = session?.active_workspace?.id ?? '';
   const apiState = health?.status ?? (error ? 'degraded' : 'pending');
   const generatedSlug = useMemo(() => slugify(workspaceName), [workspaceName]);
+  const selectedMeeting = meetings.find((meeting) => meeting.id === selectedMeetingId) ?? null;
+  const workspaceReady = Boolean(session?.active_workspace);
+  const providerReady = aiProvider !== 'openai' || Boolean(aiSettings?.credential?.configured);
+  const meetingReady = Boolean(selectedMeetingId);
+  const setupScore = [workspaceReady, providerReady, meetingReady].filter(Boolean).length;
+  const setupProgress = Math.round((setupScore / 3) * 100);
+  const providerLabel = aiProvider === 'openai' ? 'OpenAI BYOK' : aiProvider === 'ollama' ? 'Ollama' : 'Local extractive';
 
   async function loadMeetings() {
     if (!session?.authenticated || !session.active_workspace) {
@@ -169,6 +186,8 @@ function App() {
       setSession(nextSession);
       setWorkspaceName('');
       setWorkspaceSlug('');
+      setActiveTab('meetings');
+      toast('Workspace created. Next: create a meeting.');
     } catch (err) {
       setError(String(err));
     } finally {
@@ -209,6 +228,7 @@ function App() {
       setAiModel(next.model);
       setOpenAiKey('');
       setProviderStatus('AI provider saved.');
+      toast('AI provider saved.');
       setSession((current) => current ? { ...current, active_workspace: next.workspace, workspaces: current.workspaces.map((workspace) => workspace.id === next.workspace.id ? next.workspace : workspace) } : current);
     } catch (err) {
       setProviderStatus(String(err));
@@ -225,6 +245,7 @@ function App() {
       await testAiProvider(session.active_workspace.id);
       await loadAiSettings();
       setProviderStatus('OpenAI key validated.');
+      toast('OpenAI key validated.');
     } catch (err) {
       await loadAiSettings().catch(() => undefined);
       setProviderStatus(String(err));
@@ -241,6 +262,7 @@ function App() {
       await deleteAiProvider(session.active_workspace.id);
       await loadAiSettings();
       setProviderStatus('OpenAI key removed. Local provider selected.');
+      toast('OpenAI key removed. Local provider selected.');
     } catch (err) {
       setProviderStatus(String(err));
     } finally {
@@ -255,6 +277,8 @@ function App() {
       const meeting = await createMeeting(title);
       setMeetings((items) => [meeting, ...items.filter((item) => item.id !== meeting.id)]);
       setSelectedMeetingId(meeting.id);
+      setActiveTab('meetings');
+      toast('Meeting created. Next: paste transcript text.');
     } catch (err) {
       setError(String(err));
     } finally {
@@ -336,147 +360,247 @@ function App() {
 
       {authenticated ? (
         <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Alert>
+            <AppIcon icon={InformationCircleIcon} data-icon="inline-start" />
+            <AlertTitle>Start here: Khanect Command turns meeting text into searchable memory, summaries, decisions, and artifacts.</AlertTitle>
+            <AlertDescription>Follow 3 steps: choose workspace → create meeting → paste transcript and run AI commands.</AlertDescription>
+          </Alert>
+
+          <section className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <CardTitle>Guided setup</CardTitle>
+                    <CardDescription>{setupScore}/3 steps ready. Current provider: {providerLabel}.</CardDescription>
+                  </div>
+                  <Dialog>
+                    <DialogTrigger render={<Button variant="outline" size="sm" />}>Product tour</DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>How to use Khanect Command</DialogTitle>
+                        <DialogDescription>Use one workspace per team or client. Use one meeting per call. Paste transcript text, then run summary, search, and artifact actions.</DialogDescription>
+                      </DialogHeader>
+                      <div className="flex flex-col gap-3 text-sm">
+                        <p><strong>Workspace</strong> stores all meeting memory and provider settings.</p>
+                        <p><strong>Meeting</strong> contains transcript, decisions, actions, commands, and artifacts.</p>
+                        <p><strong>AI provider</strong> controls summary quality. Local works without keys. OpenAI BYOK uses your encrypted key.</p>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-5">
+                <Progress value={setupProgress} />
+                <div className="grid gap-3 md:grid-cols-3">
+                  {[
+                    ['1', 'Workspace', workspaceReady ? session?.active_workspace?.name ?? 'Selected' : 'Create or select workspace', workspaceReady],
+                    ['2', 'Provider', providerReady ? providerLabel : 'Add OpenAI key or choose local', providerReady],
+                    ['3', 'Meeting', meetingReady ? selectedMeeting?.title ?? 'Selected' : 'Create meeting', meetingReady],
+                  ].map(([step, title, text, ready]) => (
+                    <Card key={String(step)}>
+                      <CardContent className="flex flex-col gap-2">
+                        <Badge variant={ready ? 'default' : 'secondary'} className="w-fit">Step {step}</Badge>
+                        <CardTitle>{title}</CardTitle>
+                        <CardDescription>{text}</CardDescription>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                <Accordion>
+                  <AccordionItem value="help">
+                    <AccordionTrigger>What should I do after setup?</AccordionTrigger>
+                    <AccordionContent>
+                      Create a meeting, paste transcript text in Transcript, then use Commands for summary/action extraction and Artifacts for diagrams or docs. Memory search finds anything from meeting snapshot.
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
-                  <Avatar className="h-8 w-8">
+                  <Avatar className="size-10">
                     <AvatarFallback className="text-xs font-semibold">{session?.user?.username?.[0]?.toUpperCase() ?? 'U'}</AvatarFallback>
                   </Avatar>
-                  <div>
-                    <CardTitle>Signed in</CardTitle>
-                    <CardDescription>{session?.user?.username} {session?.user?.email ? `· ${session.user.email}` : ''}</CardDescription>
+                  <div className="flex flex-col gap-1">
+                    <CardTitle>{session?.user?.username}</CardTitle>
+                    <CardDescription>{session?.user?.email || 'Signed in beta user'}</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Active workspace</CardTitle>
-                <CardDescription>Choose where meeting data writes.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
-                  <SelectTrigger className="w-full" aria-label="Active workspace">
-                    <SelectValue placeholder="No workspace selected" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {session?.workspaces.map((workspace) => (
-                        <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Create workspace</CardTitle>
-                <CardDescription>Create and switch to new workspace.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={submitWorkspace}>
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="workspace-name">Name</FieldLabel>
-                      <Input id="workspace-name" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="workspace-slug">Slug</FieldLabel>
-                      <Input id="workspace-slug" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
-                      <FieldDescription>Leave blank to use generated slug.</FieldDescription>
-                    </Field>
-                    <Button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</Button>
-                  </FieldGroup>
-                </form>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>AI provider</CardTitle>
-                <CardDescription>Workspace key, encrypted server-side.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={submitAiProvider}>
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel>Provider</FieldLabel>
-                      <Select value={aiProvider} onValueChange={(value) => setAiProvider(value as AiProviderSettings['provider'])} disabled={busy || !session?.active_workspace}>
-                        <SelectTrigger className="w-full" aria-label="AI provider">
-                          <SelectValue placeholder="AI provider" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectItem value="local_extractive">Local extractive</SelectItem>
-                            <SelectItem value="ollama">Ollama</SelectItem>
-                            <SelectItem value="openai">OpenAI BYOK</SelectItem>
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="ai-model">Model</FieldLabel>
-                      <Input id="ai-model" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
-                      <FieldDescription>{aiSettings?.model_choices?.length ? `Curated: ${aiSettings.model_choices.join(', ')}. Custom allowed.` : 'Custom OpenAI model ID allowed.'}</FieldDescription>
-                    </Field>
-                    {aiProvider === 'openai' && (
-                      <Field>
-                        <FieldLabel htmlFor="openai-key">OpenAI API key</FieldLabel>
-                        <Input id="openai-key" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
-                        <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
-                      </Field>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <Button type="submit" disabled={busy || !session?.active_workspace}>Save</Button>
-                      <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test</Button>
-                      <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove</Button>
-                    </div>
-                    <p className="text-sm text-muted-foreground" role="status">
-                      {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
-                    </p>
-                  </FieldGroup>
-                </form>
+              <CardContent className="flex flex-col gap-3">
+                <Badge variant="outline" className="w-fit font-mono" data-state={apiState}>
+                  <AppIcon icon={ServerStack01Icon} data-icon="inline-start" />
+                  API: {health?.status ?? (error ? 'check failed' : 'checking')}
+                </Badge>
+                <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>
+                  <AppIcon icon={Logout01Icon} data-icon="inline-start" /> Logout
+                </Button>
               </CardContent>
             </Card>
           </section>
 
-          {session?.active_workspace ? (
-            <section className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-              <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
-              {selectedMeetingId ? (
-                <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-4">
+            <TabsList>
+              <TabsTrigger value="start">1. Setup</TabsTrigger>
+              <TabsTrigger value="meetings" disabled={!workspaceReady}>2. Meetings</TabsTrigger>
+              <TabsTrigger value="help">Help</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="start">
+              <section className="grid gap-4 lg:grid-cols-3">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Workspace</CardTitle>
+                    <CardDescription>Pick where meeting data writes.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-4">
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel>Active workspace</FieldLabel>
+                        <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
+                          <SelectTrigger className="w-full" aria-label="Active workspace">
+                            <SelectValue placeholder="No workspace selected" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {session?.workspaces.map((workspace) => (
+                                <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    </FieldGroup>
+                    <Separator />
+                    <form onSubmit={submitWorkspace}>
+                      <FieldGroup>
+                        <Field>
+                          <FieldLabel htmlFor="workspace-name">New workspace name</FieldLabel>
+                          <Input id="workspace-name" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="workspace-slug">Slug</FieldLabel>
+                          <Input id="workspace-slug" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
+                          <FieldDescription>Leave blank to auto-generate.</FieldDescription>
+                        </Field>
+                        <Button type="submit" disabled={busy || !workspaceName.trim()}>Create workspace</Button>
+                      </FieldGroup>
+                    </form>
+                  </CardContent>
+                </Card>
+
+                <Card className="lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle>AI provider</CardTitle>
+                    <CardDescription>Local works immediately. OpenAI BYOK improves summaries with encrypted workspace key.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={submitAiProvider}>
+                      <FieldGroup>
+                        <Field>
+                          <FieldLabel>Provider mode</FieldLabel>
+                          <ToggleGroup value={[aiProvider]} onValueChange={(value) => value[0] && setAiProvider(value[0] as AiProviderSettings['provider'])} variant="outline" className="flex-wrap" disabled={busy || !session?.active_workspace}>
+                            <ToggleGroupItem value="local_extractive">Local</ToggleGroupItem>
+                            <ToggleGroupItem value="ollama">Ollama</ToggleGroupItem>
+                            <ToggleGroupItem value="openai">OpenAI BYOK</ToggleGroupItem>
+                          </ToggleGroup>
+                          <FieldDescription>Choose Local if you want no external API key.</FieldDescription>
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="ai-model">OpenAI model</FieldLabel>
+                          <Input id="ai-model" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
+                          <FieldDescription>{aiSettings?.model_choices?.length ? `Suggested: ${aiSettings.model_choices.join(', ')}` : 'Custom model ID allowed.'}</FieldDescription>
+                        </Field>
+                        {aiProvider === 'openai' && (
+                          <Field>
+                            <FieldLabel htmlFor="openai-key">OpenAI API key</FieldLabel>
+                            <Input id="openai-key" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
+                            <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
+                          </Field>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          <Button type="submit" disabled={busy || !session?.active_workspace}>Save provider</Button>
+                          <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test key</Button>
+                          <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove key</Button>
+                        </div>
+                        <p className="text-sm text-muted-foreground" role="status">
+                          {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
+                        </p>
+                      </FieldGroup>
+                    </form>
+                  </CardContent>
+                </Card>
+              </section>
+            </TabsContent>
+
+            <TabsContent value="meetings">
+              {session?.active_workspace ? (
+                <section className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+                  <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
+                  {selectedMeetingId ? (
+                    <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
+                  ) : (
+                    <Card>
+                      <CardContent>
+                        <Empty>
+                          <EmptyHeader>
+                            <EmptyTitle>Create your first meeting</EmptyTitle>
+                            <EmptyDescription>Use left panel. Then paste transcript text and run AI commands.</EmptyDescription>
+                          </EmptyHeader>
+                        </Empty>
+                      </CardContent>
+                    </Card>
+                  )}
+                </section>
               ) : (
                 <Card>
                   <CardContent>
                     <Empty>
+                      <EmptyMedia variant="icon">
+                        <AppIcon icon={InformationCircleIcon} />
+                      </EmptyMedia>
                       <EmptyHeader>
-                        <EmptyTitle>No meeting selected</EmptyTitle>
-                        <EmptyDescription>Create a meeting to start transcript and artifact workflow.</EmptyDescription>
+                        <EmptyTitle>No workspace selected</EmptyTitle>
+                        <EmptyDescription>Open Setup tab and create or select workspace first.</EmptyDescription>
                       </EmptyHeader>
                     </Empty>
                   </CardContent>
                 </Card>
               )}
-            </section>
-          ) : (
-            <Card>
-              <CardContent>
-                <Empty>
-                  <EmptyMedia variant="icon">
-                    <AppIcon icon={InformationCircleIcon} />
-                  </EmptyMedia>
-                  <EmptyHeader>
-                    <EmptyTitle>No workspace selected</EmptyTitle>
-                    <EmptyDescription>Create or switch to a workspace above to start capturing meetings.</EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              </CardContent>
-            </Card>
-          )}
+            </TabsContent>
+
+            <TabsContent value="help">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Product map</CardTitle>
+                  <CardDescription>Where things are and what each area does.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Accordion>
+                    <AccordionItem value="workspace">
+                      <AccordionTrigger>Workspace</AccordionTrigger>
+                      <AccordionContent>Team/client container. AI provider key and all meeting memory belong here.</AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="meeting">
+                      <AccordionTrigger>Meeting</AccordionTrigger>
+                      <AccordionContent>Call container. Paste transcript, review summary, decisions, actions, commands, jobs, and artifacts.</AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="commands">
+                      <AccordionTrigger>Commands</AccordionTrigger>
+                      <AccordionContent>Ask meeting questions, update summary, extract actions, or generate follow-up work from transcript context.</AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="artifacts">
+                      <AccordionTrigger>Artifacts</AccordionTrigger>
+                      <AccordionContent>Create diagrams, charts, notes, or presentation-ready outputs from meeting memory.</AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </>
       ) : (
         <>
@@ -588,5 +712,6 @@ function App() {
 createRoot(document.getElementById('root')!).render(
   <TooltipProvider>
     <App />
+    <Toaster />
   </TooltipProvider>
 );
