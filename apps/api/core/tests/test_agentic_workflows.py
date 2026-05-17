@@ -67,6 +67,27 @@ class AgenticWorkflowTests(TestCase):
         self.assertTrue(MemoryProposal.objects.filter(workflow=workflow, status="pending").exists())
         self.assertIn("scenarios", workflow.metadata["simulation_outputs"][0])
 
+    def test_war_room_task_is_idempotent_after_duplicate_delivery(self):
+        with patch("core.tasks.run_agentic_workflow.apply_async"):
+            workflow = request_agentic_workflow(
+                workspace=self.workspace,
+                meeting=self.meeting,
+                workflow_type="war_room",
+                prompt="Should we launch public beta?",
+            )
+
+        first = run_agentic_workflow(str(workflow.id))
+        second = run_agentic_workflow(str(workflow.id))
+
+        workflow.refresh_from_db()
+        self.assertEqual(first["workflow_run_id"], second["workflow_run_id"])
+        self.assertEqual(second["status"], "paused_for_approval")
+        self.assertEqual(workflow.status, "paused_for_approval")
+        self.assertEqual(ToolCall.objects.filter(workflow=workflow).count(), 6)
+        self.assertEqual(ApprovalRequest.objects.filter(workflow=workflow).count(), 1)
+        self.assertEqual(MemoryProposal.objects.filter(workflow=workflow).count(), 1)
+        self.assertEqual(workflow.job.attempts, 1)
+
     def test_approval_reject_updates_request_and_keeps_memory_pending(self):
         with patch("core.tasks.run_agentic_workflow.apply_async"):
             workflow = request_agentic_workflow(

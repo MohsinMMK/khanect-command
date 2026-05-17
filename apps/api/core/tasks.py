@@ -271,14 +271,43 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
 
 @app.task(name="core.run_agentic_workflow")
 def run_agentic_workflow(workflow_id: str) -> dict:
-    workflow = WorkflowRun.objects.select_related("workspace", "meeting", "job").get(id=workflow_id)
-    job = workflow.job
-    if job:
-        if job.workspace_id != workflow.workspace_id or str(job.input.get("meeting_id")) != str(workflow.meeting_id) or str(job.input.get("workflow_run_id")) != str(workflow.id):
-            raise RuntimeError("agentic workflow job does not match workflow")
-        job = start_job(job)
-    workflow.status = "running"
-    workflow.save(update_fields=["status", "updated_at"])
+    with transaction.atomic():
+        workflow = WorkflowRun.objects.select_for_update().get(id=workflow_id)
+        job = JobRun.objects.select_for_update().filter(id=workflow.job_id).first() if workflow.job_id else None
+        if job:
+            if job.workspace_id != workflow.workspace_id or str(job.input.get("meeting_id")) != str(workflow.meeting_id) or str(job.input.get("workflow_run_id")) != str(workflow.id):
+                raise RuntimeError("agentic workflow job does not match workflow")
+        existing_approval = ApprovalRequest.objects.filter(workflow=workflow).order_by("created_at").first()
+        existing_memory = MemoryProposal.objects.filter(workflow=workflow).order_by("created_at").first()
+        existing_tool_count = ToolCall.objects.filter(workflow=workflow).count()
+        if existing_approval or workflow.status in {"paused_for_approval", "succeeded"} or (job and job.status == JobRun.Status.SUCCEEDED):
+            return {
+                "job_id": str(job.id) if job else None,
+                "meeting_id": str(workflow.meeting_id),
+                "workflow_run_id": str(workflow.id),
+                "status": workflow.status,
+                "runtime": workflow.metadata.get("runtime", "unknown"),
+                "agent_activity_count": len(workflow.metadata.get("agent_activity", [])) or existing_tool_count,
+                "approval_request_id": str(existing_approval.id) if existing_approval else None,
+                "memory_proposal_id": str(existing_memory.id) if existing_memory else None,
+            }
+        if workflow.status == "running" and job and job.status == JobRun.Status.RUNNING:
+            return {
+                "job_id": str(job.id),
+                "meeting_id": str(workflow.meeting_id),
+                "workflow_run_id": str(workflow.id),
+                "status": workflow.status,
+                "runtime": workflow.metadata.get("runtime", "pending"),
+                "agent_activity_count": existing_tool_count,
+                "approval_request_id": None,
+                "memory_proposal_id": None,
+            }
+        if existing_tool_count:
+            ToolCall.objects.filter(workflow=workflow).delete()
+        if job:
+            job = start_job(job)
+        workflow.status = "running"
+        workflow.save(update_fields=["status", "updated_at"])
     emit_event(
         workspace=workflow.workspace,
         aggregate_type="workflow_run",
