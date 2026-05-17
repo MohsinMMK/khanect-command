@@ -25,6 +25,7 @@
 - Embeddings: FastEmbed + `bge-small-en-v1.5`.
 - Search: SearXNG.
 - Frontend: React, Vite, TypeScript, shadcn/ui, Base UI wrappers, Mermaid, Recharts.
+- shadcn/ui project preset: `b75ctireHA` (`base-luma`, Base UI, neutral theme, Hugeicons, Outfit body font, IBM Plex Sans heading font). Use `bunx --bun shadcn@latest apply b75ctireHA` inside `apps/web` for existing-project preset reapply.
 
 ## Reliability Requirements
 - Transactional outbox for realtime/WebSocket events.
