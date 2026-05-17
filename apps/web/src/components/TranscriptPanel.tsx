@@ -1,14 +1,19 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { AiMicIcon, MicOff01Icon, RecordIcon, Square01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { Meeting, TranscriptSegment } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Progress, ProgressLabel } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
- type Props = {
+type Props = {
   meeting: Meeting;
   segments: TranscriptSegment[];
   onSubmit: (speaker: string, text: string) => Promise<void>;
@@ -26,6 +31,7 @@ Alex: Open question: should we add calendar import before or after first beta co
 export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, busy = false }: Props) {
   const [speaker, setSpeaker] = useState('');
   const [text, setText] = useState('');
+  const [audioCaptureEnabled, setAudioCaptureEnabled] = useState(false);
   const [recordingStatus, setRecordingStatus] = useState<'idle' | 'recording' | 'stopping' | 'unsupported'>(
     typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia ? 'unsupported' : 'idle',
   );
@@ -35,6 +41,13 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
   const startedAtRef = useRef(0);
   const mountedRef = useRef(true);
   const ended = meeting.status === 'ended';
+  const audioDisabled = !onAudioChunk || ended || busy || recordingStatus === 'unsupported';
+  const audioStatusLabel =
+    recordingStatus === 'unsupported' ? 'Unavailable' :
+    recordingStatus === 'recording' ? 'Recording' :
+    recordingStatus === 'stopping' ? 'Stopping' :
+    audioCaptureEnabled ? 'Ready' : 'Manual mode';
+  const audioProgress = recordingStatus === 'recording' ? 100 : audioCaptureEnabled ? 30 : 0;
 
   function stopStream(stream: MediaStream | null) {
     stream?.getTracks().forEach((track) => track.stop());
@@ -60,8 +73,15 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
     setText('');
   }
 
+  function setCaptureEnabled(checked: boolean) {
+    setAudioCaptureEnabled(checked);
+    if (!checked && recordingStatus === 'recording') {
+      stopRecording();
+    }
+  }
+
   async function startRecording() {
-    if (!onAudioChunk || ended || busy || recordingStatus !== 'idle') return;
+    if (!audioCaptureEnabled || !onAudioChunk || ended || busy || recordingStatus !== 'idle') return;
     setAudioMessage('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -127,12 +147,48 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
         <form onSubmit={submit}>
           <FieldGroup>
             <Field>
-              <FieldLabel>Microphone capture</FieldLabel>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" disabled={!onAudioChunk || ended || busy || recordingStatus !== 'idle'} onClick={startRecording}>Start recording</Button>
-                <Button type="button" variant="outline" disabled={recordingStatus !== 'recording'} onClick={stopRecording}>Stop recording</Button>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <FieldContent>
+                  <FieldLabel className="items-center">
+                    <HugeiconsIcon icon={AiMicIcon} data-icon="inline-start" />
+                    Microphone capture
+                  </FieldLabel>
+                  <FieldDescription>
+                    Bounded 10 second browser chunks upload for async STT. Manual transcript entry remains available.
+                  </FieldDescription>
+                </FieldContent>
+                <div className="flex items-center gap-2">
+                  <Badge variant={recordingStatus === 'recording' ? 'default' : 'outline'}>{audioStatusLabel}</Badge>
+                  <Switch
+                    aria-label="Enable microphone capture"
+                    checked={audioCaptureEnabled}
+                    disabled={audioDisabled}
+                    onCheckedChange={setCaptureEnabled}
+                    size="sm"
+                  />
+                </div>
               </div>
-              <p className="text-muted-foreground" role="status">{recordingStatus === 'unsupported' ? 'Browser recording is unavailable here. Manual transcript entry remains available.' : audioMessage || 'Audio uploads bounded chunks for async STT; manual transcript entry remains available.'}</p>
+              <Progress value={audioProgress} aria-label="Audio capture readiness">
+                <ProgressLabel>Capture window</ProgressLabel>
+                <span className="ml-auto text-muted-foreground text-sm tabular-nums">{recordingStatus === 'recording' ? '10 sec chunks' : audioCaptureEnabled ? 'armed' : 'off'}</span>
+              </Progress>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" disabled={!audioCaptureEnabled || !onAudioChunk || ended || busy || recordingStatus !== 'idle'} onClick={startRecording}>
+                  <HugeiconsIcon icon={RecordIcon} data-icon="inline-start" />
+                  Start recording
+                </Button>
+                <Button type="button" variant="outline" disabled={recordingStatus !== 'recording'} onClick={stopRecording}>
+                  <HugeiconsIcon icon={Square01Icon} data-icon="inline-start" />
+                  Stop recording
+                </Button>
+              </div>
+              <p className="text-muted-foreground" role="status">
+                {recordingStatus === 'unsupported' ? (
+                  <>
+                    <HugeiconsIcon icon={MicOff01Icon} data-icon="inline-start" /> Browser recording is unavailable here. Manual transcript entry remains available.
+                  </>
+                ) : audioMessage || 'Enable capture when you want the browser to request microphone access.'}
+              </p>
             </Field>
             <Field>
               <FieldLabel>Speaker</FieldLabel>

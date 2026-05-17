@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
+import { AiSearch02Icon, ChevronsDownUpIcon, FolderSearchIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 
@@ -58,6 +61,14 @@ function resultMatches(result: SearchResult, query: string): boolean {
 
 export function MeetingMemorySearch({ segments, decisions, actionItems, summary, artifacts, commands = [], contextUploads = [], researchTasks = [], researchResults = [] }: MeetingMemorySearchProps) {
   const [query, setQuery] = useState('');
+  const coverageItems = [
+    { label: 'Transcript', value: segments.length },
+    { label: 'Briefs', value: contextUploads.length },
+    { label: 'Decisions', value: decisions.length },
+    { label: 'Actions', value: actionItems.length },
+    { label: 'Research', value: researchTasks.length + researchResults.length },
+    { label: 'Artifacts', value: artifacts.length },
+  ];
   const results = useMemo<SearchResult[]>(() => {
     const items: SearchResult[] = [];
 
@@ -121,13 +132,40 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardDescription>Current snapshot only</CardDescription>
-          <CardTitle><h2 id="memory-search-title">Meeting memory search</h2></CardTitle>
+          <CardTitle>
+            <h2 id="memory-search-title" className="flex items-center gap-2">
+              <HugeiconsIcon icon={FolderSearchIcon} data-icon="inline-start" />
+              Meeting memory search
+            </h2>
+          </CardTitle>
           <CardDescription>Frontend-only search across loaded transcript, briefs, decisions, actions, summary, artifacts, commands, and research.</CardDescription>
         </div>
         <Badge>{results.length} matches</Badge>
       </CardHeader>
       <CardContent>
-        <Input aria-label="Search current meeting snapshot" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search decisions, actions, transcript, artifacts..." />
+        <Collapsible className="mb-4 rounded-lg border">
+          <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm font-medium">
+            <span className="flex items-center gap-2">
+              <HugeiconsIcon icon={ChevronsDownUpIcon} data-icon="inline-start" />
+              Snapshot coverage
+            </span>
+            <Badge variant="outline">{coverageItems.reduce((total, item) => total + item.value, 0)} loaded</Badge>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="border-t px-3 py-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {coverageItems.map((item) => (
+                <div className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2" key={item.label}>
+                  <span className="text-muted-foreground text-sm">{item.label}</span>
+                  <Badge variant="secondary">{item.value}</Badge>
+                </div>
+              ))}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+        <div className="relative">
+          <HugeiconsIcon icon={AiSearch02Icon} className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+          <Input className="pl-9" aria-label="Search current meeting snapshot" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search decisions, actions, transcript, artifacts..." />
+        </div>
         <div className="mt-4 flex max-h-96 flex-col gap-3 overflow-auto" aria-live="polite">
           {!trimmedQuery && (
             <Empty>

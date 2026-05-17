@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
+import { ClipboardCopyIcon, Download01Icon, FileDownloadIcon, Presentation01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { GeneratedArtifact, Meeting } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -98,17 +101,33 @@ function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
     <div className="flex flex-col gap-3">
       <p className="text-muted-foreground">{kindGuidance[artifact.kind]}</p>
       {artifact.has_file && artifact.download_url ? (
-        <Button variant="outline" type="button" onClick={() => { window.location.href = artifact.download_url || ''; }}>Download PPTX</Button>
+        <Button variant="outline" type="button" onClick={() => { window.location.href = artifact.download_url || ''; }}>
+          <HugeiconsIcon icon={FileDownloadIcon} data-icon="inline-start" />
+          Download PPTX
+        </Button>
       ) : (
         <p className="text-muted-foreground">{artifact.kind === 'pptx' ? 'PPTX download will appear when the file is ready.' : 'No binary download is available for this artifact yet.'}</p>
       )}
       {canUseContent ? (
         <>
-          <h3>Preview</h3>
-          <pre aria-label={`${artifact.title} preview`}>{text}</pre>
+          <Collapsible defaultOpen className="rounded-lg border">
+            <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left">
+              <h3>Preview</h3>
+              <Badge variant="outline">{artifact.kind === 'mermaid' ? 'Text' : 'JSON'}</Badge>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="border-t p-3">
+              <pre aria-label={`${artifact.title} preview`}>{text}</pre>
+            </CollapsibleContent>
+          </Collapsible>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" type="button" onClick={copyPreview}>Copy preview</Button>
-            <Button variant="outline" type="button" onClick={() => downloadArtifact(artifact)}>Download preview</Button>
+            <Button variant="outline" type="button" onClick={copyPreview}>
+              <HugeiconsIcon icon={ClipboardCopyIcon} data-icon="inline-start" />
+              Copy preview
+            </Button>
+            <Button variant="outline" type="button" onClick={() => downloadArtifact(artifact)}>
+              <HugeiconsIcon icon={Download01Icon} data-icon="inline-start" />
+              Download preview
+            </Button>
           </div>
           {copyStatus && <p className="text-muted-foreground" role="status">{copyStatus}</p>}
         </>
@@ -126,7 +145,10 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: P
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Artifacts</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <HugeiconsIcon icon={Presentation01Icon} data-icon="inline-start" />
+          Artifacts
+        </CardTitle>
         <CardDescription>Generate beta artifacts from meeting data.</CardDescription>
       </CardHeader>
       <CardContent>
