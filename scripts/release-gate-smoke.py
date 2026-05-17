@@ -49,6 +49,9 @@ def check_health_status(base: list[str]) -> dict:
 import json
 from django.test import Client
 client=Client(HTTP_HOST='localhost')
+client_get, client_post = client.get, client.post
+client.get = lambda *args, **kwargs: client_get(*args, secure=True, **kwargs)
+client.post = lambda *args, **kwargs: client_post(*args, secure=True, **kwargs)
 health=client.get('/api/health/')
 status=client.get('/api/status/')
 body=status.json()
@@ -92,6 +95,9 @@ other.set_password('gate-pass'); other.save()
 w,_=Workspace.objects.get_or_create(slug='gate-auth-ws', defaults={'name':'Gate Auth','owner':u})
 ow,_=Workspace.objects.get_or_create(slug='gate-other-ws', defaults={'name':'Gate Other','owner':other})
 client=Client(HTTP_HOST='localhost')
+client_get, client_post = client.get, client.post
+client.get = lambda *args, **kwargs: client_get(*args, secure=True, **kwargs)
+client.post = lambda *args, **kwargs: client_post(*args, secure=True, **kwargs)
 anon=client.get('/api/workspaces/').status_code
 login=client.post('/api/auth/login/', data=json.dumps({'username':'gate-auth','password':'gate-pass'}), content_type='application/json')
 slug=f'gate-created-{uuid.uuid4().hex[:8]}'
@@ -121,6 +127,9 @@ User=get_user_model(); u,_=User.objects.get_or_create(username='gate-dashboard')
 u.set_password('gate-pass'); u.save()
 w,_=Workspace.objects.get_or_create(slug='gate-dashboard-ws', defaults={'name':'Gate Dashboard','owner':u})
 client=Client(HTTP_HOST='localhost')
+client_get, client_post = client.get, client.post
+client.get = lambda *args, **kwargs: client_get(*args, secure=True, **kwargs)
+client.post = lambda *args, **kwargs: client_post(*args, secure=True, **kwargs)
 client.login(username='gate-dashboard', password='gate-pass')
 client.post(f'/api/workspaces/{w.id}/switch/')
 key='meeting-dashboard-'+uuid.uuid4().hex[:8]
@@ -169,6 +178,9 @@ User=get_user_model(); u,_=User.objects.get_or_create(username='gate-idem')
 u.set_password('gate-pass'); u.save()
 w,_=Workspace.objects.get_or_create(slug='gate-idem-ws', defaults={'name':'Gate Idem','owner':u})
 client=Client(HTTP_HOST='localhost')
+client_get, client_post = client.get, client.post
+client.get = lambda *args, **kwargs: client_get(*args, secure=True, **kwargs)
+client.post = lambda *args, **kwargs: client_post(*args, secure=True, **kwargs)
 client.login(username='gate-idem', password='gate-pass')
 client.post(f'/api/workspaces/{w.id}/switch/')
 headers={'HTTP_IDEMPOTENCY_KEY':'release-gate-key'}
@@ -212,6 +224,9 @@ u.set_password('gate-pass'); u.save()
 w,_=Workspace.objects.get_or_create(slug='gate-ws', defaults={'name':'Gate WS','owner':u})
 m=Meeting.objects.create(workspace=w,title='Gate WS Meeting')
 client=Client(HTTP_HOST='localhost')
+client_get, client_post = client.get, client.post
+client.get = lambda *args, **kwargs: client_get(*args, secure=True, **kwargs)
+client.post = lambda *args, **kwargs: client_post(*args, secure=True, **kwargs)
 client.login(username='gate-ws', password='gate-pass')
 print(json.dumps({'meeting_id': str(m.id), 'sessionid': client.cookies['sessionid'].value}))
 '''
