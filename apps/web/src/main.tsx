@@ -40,6 +40,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -49,8 +50,10 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarSeparator, SidebarTrigger } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
@@ -288,6 +291,294 @@ function App() {
 
   function updateMeeting(updated: Meeting) {
     setMeetings((items) => items.map((meeting) => (meeting.id === updated.id ? updated : meeting)));
+  }
+
+  if (authenticated) {
+    const pageTitle = activeTab === 'meetings' ? 'Meetings' : activeTab === 'settings' ? 'Settings' : activeTab === 'help' ? 'Help' : 'Dashboard';
+    const navItems = [
+      { id: 'start', label: 'Dashboard', icon: Activity03Icon, description: 'Start and overview' },
+      { id: 'meetings', label: 'Meetings', icon: File02Icon, description: 'Transcript and outputs' },
+      { id: 'settings', label: 'Settings', icon: Shield02Icon, description: 'Workspace and AI' },
+      { id: 'help', label: 'Help', icon: InformationCircleIcon, description: 'Product map' },
+    ];
+
+    const setupPanel = (
+      <section className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>1. Team space</CardTitle>
+            <CardDescription>Choose where meetings and AI settings live.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <FieldGroup>
+              <Field>
+                <FieldLabel>Current team space</FieldLabel>
+                <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
+                  <SelectTrigger className="w-full" aria-label="Active workspace">
+                    <SelectValue placeholder="No team space selected" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {session?.workspaces.map((workspace) => (
+                        <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldGroup>
+            <Separator />
+            <form onSubmit={submitWorkspace}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="workspace-name-shell">New team space</FieldLabel>
+                  <Input id="workspace-name-shell" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="workspace-slug-shell">Slug</FieldLabel>
+                  <Input id="workspace-slug-shell" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
+                  <FieldDescription>Leave blank to auto-generate.</FieldDescription>
+                </Field>
+                <Button type="submit" disabled={busy || !workspaceName.trim()}>Create team space</Button>
+              </FieldGroup>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>2. AI settings</CardTitle>
+            <CardDescription>Local works now. OpenAI BYOK adds better summaries with encrypted key.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={submitAiProvider}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel>AI mode</FieldLabel>
+                  <ToggleGroup value={[aiProvider]} onValueChange={(value) => value[0] && setAiProvider(value[0] as AiProviderSettings['provider'])} variant="outline" className="flex-wrap" disabled={busy || !session?.active_workspace}>
+                    <ToggleGroupItem value="local_extractive">Local</ToggleGroupItem>
+                    <ToggleGroupItem value="ollama">Ollama</ToggleGroupItem>
+                    <ToggleGroupItem value="openai">OpenAI BYOK</ToggleGroupItem>
+                  </ToggleGroup>
+                  <FieldDescription>For first use, choose Local unless you already have OpenAI key.</FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="ai-model-shell">OpenAI model</FieldLabel>
+                  <Input id="ai-model-shell" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
+                </Field>
+                {aiProvider === 'openai' && (
+                  <Field>
+                    <FieldLabel htmlFor="openai-key-shell">OpenAI API key</FieldLabel>
+                    <Input id="openai-key-shell" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
+                    <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
+                  </Field>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={busy || !session?.active_workspace}>Save settings</Button>
+                  <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test key</Button>
+                  <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove key</Button>
+                </div>
+                <p className="text-sm text-muted-foreground" role="status">
+                  {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
+                </p>
+              </FieldGroup>
+            </form>
+          </CardContent>
+        </Card>
+      </section>
+    );
+
+    return (
+      <SidebarProvider>
+        <Sidebar variant="inset" collapsible="icon">
+          <SidebarHeader>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton size="lg" isActive>
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">KC</span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-heading text-sm font-medium">Khanect Command</span>
+                    <span className="text-xs text-sidebar-foreground/70">Meeting AI</span>
+                  </span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>App</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {navItems.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton type="button" tooltip={item.description} isActive={activeTab === item.id} onClick={() => setActiveTab(item.id)}>
+                        <AppIcon icon={item.icon} data-icon="inline-start" />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <SidebarSeparator />
+            <SidebarGroup>
+              <SidebarGroupLabel>Current</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton tooltip="Active team space">
+                      <AppIcon icon={Database02Icon} data-icon="inline-start" />
+                      <span>{session?.active_workspace?.name ?? 'No team space'}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton tooltip="Selected meeting">
+                      <AppIcon icon={WorkflowSquare03Icon} data-icon="inline-start" />
+                      <span>{selectedMeeting?.title ?? 'No meeting selected'}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton>
+                  <Avatar className="size-8">
+                    <AvatarFallback className="text-xs font-semibold">{session?.user?.username?.[0]?.toUpperCase() ?? 'U'}</AvatarFallback>
+                  </Avatar>
+                  <span className="flex flex-col gap-0.5">
+                    <span>{session?.user?.username}</span>
+                    <span className="text-xs text-sidebar-foreground/70">Beta user</span>
+                  </span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
+          <SidebarRail />
+        </Sidebar>
+
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <SidebarTrigger />
+            <Separator orientation="vertical" className="min-h-6" />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>Khanect Command</BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem><BreadcrumbPage>{pageTitle}</BreadcrumbPage></BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <div className="ml-auto flex items-center gap-2">
+              <Badge variant="outline" className="font-mono">API: {health?.status ?? (error ? 'check failed' : 'checking')}</Badge>
+              <Button size="sm" onClick={() => setActiveTab('meetings')} disabled={!workspaceReady}>New meeting</Button>
+              <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>Logout</Button>
+            </div>
+          </header>
+
+          <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <section className="flex flex-col gap-2">
+              <Badge variant="secondary" className="w-fit">{setupScore}/3 ready</Badge>
+              <h1 className="font-heading text-3xl font-medium tracking-tight">{pageTitle}</h1>
+              <p className="text-muted-foreground">
+                {activeTab === 'meetings' ? 'Create meeting, paste transcript, generate summary, and search memory.' : activeTab === 'settings' ? 'Manage team space and AI settings.' : activeTab === 'help' ? 'Understand where each product area lives.' : 'Overview of what to do next.'}
+              </p>
+            </section>
+
+            {activeTab === 'start' && (
+              <>
+                <Alert>
+                  <AppIcon icon={InformationCircleIcon} data-icon="inline-start" />
+                  <AlertTitle>Recommended path: create team space → create meeting → paste transcript → generate summary.</AlertTitle>
+                  <AlertDescription>Technical health details moved out of your way. Main work now happens in Meetings.</AlertDescription>
+                </Alert>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Setup progress</CardTitle>
+                    <CardDescription>Complete these before your first useful meeting run.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-5">
+                    <Progress value={setupProgress} />
+                    <div className="grid gap-3 md:grid-cols-3">
+                      {[
+                        ['1', 'Team space', workspaceReady ? session?.active_workspace?.name ?? 'Selected' : 'Create or select team space', workspaceReady],
+                        ['2', 'AI', providerReady ? providerLabel : 'Add OpenAI key or choose Local', providerReady],
+                        ['3', 'Meeting', meetingReady ? selectedMeeting?.title ?? 'Selected' : 'Create meeting', meetingReady],
+                      ].map(([step, title, text, ready]) => (
+                        <Card key={String(step)}>
+                          <CardContent className="flex flex-col gap-2">
+                            <Badge variant={ready ? 'default' : 'secondary'} className="w-fit">Step {step}</Badge>
+                            <CardTitle>{title}</CardTitle>
+                            <CardDescription>{text}</CardDescription>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Recent meetings</CardTitle>
+                    <CardDescription>Pick up where you left off.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {meetings.length ? (
+                      <Table>
+                        <TableHeader><TableRow><TableHead>Meeting</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
+                        <TableBody>
+                          {meetings.slice(0, 5).map((meeting) => (
+                            <TableRow key={meeting.id}>
+                              <TableCell>{meeting.title}</TableCell>
+                              <TableCell><Badge variant="outline">{meeting.status}</Badge></TableCell>
+                              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedMeetingId(meeting.id); setActiveTab('meetings'); }}>Open</Button></TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    ) : (
+                      <Empty><EmptyHeader><EmptyTitle>No meetings yet</EmptyTitle><EmptyDescription>Go to Meetings and create first meeting.</EmptyDescription></EmptyHeader></Empty>
+                    )}
+                  </CardContent>
+                </Card>
+              </>
+            )}
+
+            {activeTab === 'meetings' && (workspaceReady ? (
+              <section className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
+                <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
+                {selectedMeetingId ? (
+                  <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
+                ) : (
+                  <Card><CardContent><Empty><EmptyHeader><EmptyTitle>Create or select meeting</EmptyTitle><EmptyDescription>After that, paste transcript text and generate outputs.</EmptyDescription></EmptyHeader></Empty></CardContent></Card>
+                )}
+              </section>
+            ) : (
+              <Card><CardContent><Empty><EmptyHeader><EmptyTitle>Create team space first</EmptyTitle><EmptyDescription>Open Settings to create/select team space.</EmptyDescription></EmptyHeader></Empty></CardContent></Card>
+            ))}
+
+            {activeTab === 'settings' && setupPanel}
+
+            {activeTab === 'help' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Product map</CardTitle>
+                  <CardDescription>Simple names for each area.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Accordion>
+                    <AccordionItem value="team"><AccordionTrigger>Team space</AccordionTrigger><AccordionContent>Container for team/client meeting memory and AI settings.</AccordionContent></AccordionItem>
+                    <AccordionItem value="meeting"><AccordionTrigger>Meeting</AccordionTrigger><AccordionContent>Place to paste transcript, view summary, commands, action items, decisions, and outputs.</AccordionContent></AccordionItem>
+                    <AccordionItem value="memory"><AccordionTrigger>Memory search</AccordionTrigger><AccordionContent>Searches current meeting snapshot: transcript, summary, decisions, actions, commands, and artifacts.</AccordionContent></AccordionItem>
+                    <AccordionItem value="outputs"><AccordionTrigger>Outputs</AccordionTrigger><AccordionContent>Generated artifacts like diagrams, charts, briefs, and follow-up material.</AccordionContent></AccordionItem>
+                  </Accordion>
+                </CardContent>
+              </Card>
+            )}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    );
   }
 
   return (
