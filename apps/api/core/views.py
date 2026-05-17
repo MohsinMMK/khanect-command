@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
+from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderCredential, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
 from .serializers import (
     ActionItemSerializer,
     AudioChunkSerializer,
@@ -29,6 +29,8 @@ from .serializers import (
     MeetingSerializer,
     MeetingSummarySerializer,
     OutboxEventSerializer,
+    AiProviderSettingsSerializer,
+    ProviderCredentialSerializer,
     ProviderHealthSerializer,
     TranscriptSegmentSerializer,
     UploadedContextSerializer,
@@ -49,6 +51,8 @@ from .services import (
     retrieve_context,
     store_audio_file,
 )
+from .providers import OpenAIProvider
+from .secrets import active_key_id, decrypt_secret, encrypt_secret, secret_fingerprint, secret_last4
 from .status import build_status, check_database
 
 ACTIVE_WORKSPACE_SESSION_KEY = "active_workspace_id"
@@ -198,6 +202,87 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
         workspace = self.get_object()
         set_active_workspace(request, workspace)
         return Response(serialize_session(request))
+
+    @action(detail=True, methods=["get", "post", "delete"], url_path="ai-provider")
+    def ai_provider(self, request, pk=None):
+        workspace = self.get_object()
+        credential = ProviderCredential.objects.filter(workspace=workspace, provider=ProviderCredential.Provider.OPENAI).first()
+        if request.method == "GET":
+            return Response(
+                {
+                    "workspace": WorkspaceSerializer(workspace).data,
+                    "provider": workspace.ai_provider,
+                    "model": workspace.ai_model or settings.OPENAI_DEFAULT_MODEL,
+                    "openai_enabled": settings.OPENAI_BYOK_ENABLED,
+                    "model_choices": settings.OPENAI_MODEL_CHOICES,
+                    "credential": ProviderCredentialSerializer(credential).data if credential else None,
+                }
+            )
+        if request.method == "DELETE":
+            if credential:
+                credential.enabled = False
+                credential.deleted_at = timezone.now()
+                credential.save(update_fields=["enabled", "deleted_at", "updated_at"])
+            workspace.ai_provider = Workspace.AiProvider.LOCAL
+            workspace.save(update_fields=["ai_provider", "updated_at"])
+            return Response({"provider": workspace.ai_provider, "credential": None})
+
+        serializer = AiProviderSettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        provider = serializer.validated_data["provider"]
+        model = serializer.validated_data.get("model") or settings.OPENAI_DEFAULT_MODEL
+        workspace.ai_provider = provider
+        workspace.ai_model = model if provider == Workspace.AiProvider.OPENAI else ""
+        workspace.save(update_fields=["ai_provider", "ai_model", "updated_at"])
+        api_key = serializer.validated_data.get("api_key")
+        if provider == Workspace.AiProvider.OPENAI:
+            if not settings.OPENAI_BYOK_ENABLED:
+                raise ValidationError({"provider": "OpenAI BYOK is disabled by admin."})
+            if credential is None:
+                credential = ProviderCredential(workspace=workspace, provider=ProviderCredential.Provider.OPENAI, created_by=request.user)
+            credential.model = model
+            credential.enabled = serializer.validated_data.get("enabled", True)
+            credential.allowed_capabilities = serializer.validated_data.get("allowed_capabilities") or ["summary"]
+            credential.deleted_at = None
+            if api_key:
+                credential.encrypted_secret = encrypt_secret(api_key)
+                credential.secret_key_id = active_key_id()
+                credential.secret_fingerprint = secret_fingerprint(api_key)
+                credential.secret_last4 = secret_last4(api_key)
+                credential.last_validation_status = "untested"
+                credential.last_error_code = ""
+            elif not credential.encrypted_secret:
+                raise ValidationError({"api_key": "API key is required the first time OpenAI is configured."})
+            credential.save()
+        return Response(
+            {
+                "workspace": WorkspaceSerializer(workspace).data,
+                "provider": workspace.ai_provider,
+                "model": workspace.ai_model or settings.OPENAI_DEFAULT_MODEL,
+                "openai_enabled": settings.OPENAI_BYOK_ENABLED,
+                "model_choices": settings.OPENAI_MODEL_CHOICES,
+                "credential": ProviderCredentialSerializer(credential).data if credential else None,
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="ai-provider/test")
+    def test_ai_provider(self, request, pk=None):
+        workspace = self.get_object()
+        credential = get_object_or_404(ProviderCredential.objects.filter(workspace=workspace, provider=ProviderCredential.Provider.OPENAI, enabled=True, deleted_at__isnull=True))
+        try:
+            result = OpenAIProvider(api_key=decrypt_secret(credential.encrypted_secret), model=credential.model or workspace.ai_model or settings.OPENAI_DEFAULT_MODEL).test_connection()
+        except Exception as exc:
+            result = None
+            error = str(exc)
+        else:
+            error = result.error
+        credential.last_validated_at = timezone.now()
+        credential.last_validation_status = "ok" if result and result.ok else "failed"
+        credential.last_error_code = "" if result and result.ok else error[:120]
+        credential.save(update_fields=["last_validated_at", "last_validation_status", "last_error_code", "updated_at"])
+        if not result or not result.ok:
+            return Response({"ok": False, "error": credential.last_error_code, "credential": ProviderCredentialSerializer(credential).data}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"ok": True, "credential": ProviderCredentialSerializer(credential).data})
 
 
 class MeetingViewSet(WorkspaceScopedViewSet):

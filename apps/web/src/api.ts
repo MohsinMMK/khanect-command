@@ -14,6 +14,8 @@ export type Workspace = {
   id: string;
   name: string;
   slug: string;
+  ai_provider?: 'local_extractive' | 'ollama' | 'openai';
+  ai_model?: string;
   created_at: string;
   updated_at?: string;
 };
@@ -23,6 +25,32 @@ export type AuthSession = {
   user: User | null;
   active_workspace: Workspace | null;
   workspaces: Workspace[];
+};
+
+export type ProviderCredential = {
+  id: string;
+  workspace: string;
+  provider: 'openai';
+  configured: boolean;
+  secret_fingerprint: string;
+  secret_last4: string;
+  model: string;
+  enabled: boolean;
+  allowed_capabilities: string[];
+  last_validated_at: string | null;
+  last_validation_status: string;
+  last_error_code: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AiProviderSettings = {
+  workspace: Workspace;
+  provider: 'local_extractive' | 'ollama' | 'openai';
+  model: string;
+  openai_enabled: boolean;
+  model_choices: string[];
+  credential: ProviderCredential | null;
 };
 
 export type Meeting = {
@@ -252,6 +280,32 @@ export async function createWorkspace(name: string, slug: string): Promise<Works
 
 export async function switchWorkspace(workspaceId: string): Promise<AuthSession> {
   return apiFetch<AuthSession>(`/api/workspaces/${workspaceId}/switch/`, { method: 'POST' });
+}
+
+export async function getAiProviderSettings(workspaceId: string): Promise<AiProviderSettings> {
+  return apiFetch<AiProviderSettings>(`/api/workspaces/${workspaceId}/ai-provider/`);
+}
+
+export async function saveAiProviderSettings(workspaceId: string, payload: {
+  provider: AiProviderSettings['provider'];
+  model?: string;
+  api_key?: string;
+  enabled?: boolean;
+  allowed_capabilities?: string[];
+}): Promise<AiProviderSettings> {
+  return apiFetch<AiProviderSettings>(`/api/workspaces/${workspaceId}/ai-provider/`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('ai-provider') },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function testAiProvider(workspaceId: string): Promise<{ ok: boolean; credential: ProviderCredential; error?: string }> {
+  return apiFetch<{ ok: boolean; credential: ProviderCredential; error?: string }>(`/api/workspaces/${workspaceId}/ai-provider/test/`, { method: 'POST' });
+}
+
+export async function deleteAiProvider(workspaceId: string): Promise<{ provider: string; credential: null }> {
+  return apiFetch<{ provider: string; credential: null }>(`/api/workspaces/${workspaceId}/ai-provider/`, { method: 'DELETE' });
 }
 
 export async function listMeetings(): Promise<Meeting[]> {

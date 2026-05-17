@@ -18,13 +18,18 @@ import {
 import {
   createMeeting,
   createWorkspace,
+  deleteAiProvider,
+  getAiProviderSettings,
   getCsrf,
   getHealth,
   getSession,
   listMeetings,
   login,
   logout,
+  saveAiProviderSettings,
   switchWorkspace,
+  testAiProvider,
+  type AiProviderSettings,
   type AuthSession,
   type Health,
   type Meeting,
@@ -74,6 +79,11 @@ function App() {
   const [password, setPassword] = useState('');
   const [workspaceName, setWorkspaceName] = useState('');
   const [workspaceSlug, setWorkspaceSlug] = useState('');
+  const [aiSettings, setAiSettings] = useState<AiProviderSettings | null>(null);
+  const [aiProvider, setAiProvider] = useState<AiProviderSettings['provider']>('local_extractive');
+  const [aiModel, setAiModel] = useState('');
+  const [openAiKey, setOpenAiKey] = useState('');
+  const [providerStatus, setProviderStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -94,6 +104,18 @@ function App() {
     setSelectedMeetingId((current) => (current && items.some((meeting) => meeting.id === current) ? current : items[0]?.id ?? ''));
   }
 
+  async function loadAiSettings() {
+    if (!session?.authenticated || !session.active_workspace) {
+      setAiSettings(null);
+      return;
+    }
+    const settings = await getAiProviderSettings(session.active_workspace.id);
+    setAiSettings(settings);
+    setAiProvider(settings.provider);
+    setAiModel(settings.model);
+    setOpenAiKey('');
+  }
+
   useEffect(() => {
     Promise.all([getCsrf(), getHealth(), getSession()])
       .then(([, healthResult, sessionResult]) => {
@@ -105,6 +127,7 @@ function App() {
 
   useEffect(() => {
     loadMeetings().catch((err) => setError(String(err)));
+    loadAiSettings().catch((err) => setProviderStatus(String(err)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authenticated, activeWorkspaceId]);
 
@@ -162,6 +185,64 @@ function App() {
       setSelectedMeetingId('');
     } catch (err) {
       setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAiProvider(event: FormEvent) {
+    event.preventDefault();
+    if (!session?.active_workspace) return;
+    setBusy(true);
+    setError('');
+    setProviderStatus('');
+    try {
+      const next = await saveAiProviderSettings(session.active_workspace.id, {
+        provider: aiProvider,
+        model: aiModel,
+        api_key: openAiKey || undefined,
+        enabled: true,
+        allowed_capabilities: ['summary'],
+      });
+      setAiSettings(next);
+      setAiProvider(next.provider);
+      setAiModel(next.model);
+      setOpenAiKey('');
+      setProviderStatus('AI provider saved.');
+      setSession((current) => current ? { ...current, active_workspace: next.workspace, workspaces: current.workspaces.map((workspace) => workspace.id === next.workspace.id ? next.workspace : workspace) } : current);
+    } catch (err) {
+      setProviderStatus(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function testOpenAiProvider() {
+    if (!session?.active_workspace) return;
+    setBusy(true);
+    setProviderStatus('');
+    try {
+      await testAiProvider(session.active_workspace.id);
+      await loadAiSettings();
+      setProviderStatus('OpenAI key validated.');
+    } catch (err) {
+      await loadAiSettings().catch(() => undefined);
+      setProviderStatus(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeOpenAiProvider() {
+    if (!session?.active_workspace) return;
+    setBusy(true);
+    setProviderStatus('');
+    try {
+      await deleteAiProvider(session.active_workspace.id);
+      await loadAiSettings();
+      setProviderStatus('OpenAI key removed. Local provider selected.');
+    } catch (err) {
+      setProviderStatus(String(err));
     } finally {
       setBusy(false);
     }
@@ -255,7 +336,7 @@ function App() {
 
       {authenticated ? (
         <>
-          <section className="grid gap-4 md:grid-cols-3">
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -309,6 +390,54 @@ function App() {
                       <FieldDescription>Leave blank to use generated slug.</FieldDescription>
                     </Field>
                     <Button type="submit" disabled={busy || !workspaceName.trim()}>Create and switch</Button>
+                  </FieldGroup>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>AI provider</CardTitle>
+                <CardDescription>Workspace key, encrypted server-side.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={submitAiProvider}>
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel>Provider</FieldLabel>
+                      <Select value={aiProvider} onValueChange={(value) => setAiProvider(value as AiProviderSettings['provider'])} disabled={busy || !session?.active_workspace}>
+                        <SelectTrigger className="w-full" aria-label="AI provider">
+                          <SelectValue placeholder="AI provider" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="local_extractive">Local extractive</SelectItem>
+                            <SelectItem value="ollama">Ollama</SelectItem>
+                            <SelectItem value="openai">OpenAI BYOK</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="ai-model">Model</FieldLabel>
+                      <Input id="ai-model" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
+                      <FieldDescription>{aiSettings?.model_choices?.length ? `Curated: ${aiSettings.model_choices.join(', ')}. Custom allowed.` : 'Custom OpenAI model ID allowed.'}</FieldDescription>
+                    </Field>
+                    {aiProvider === 'openai' && (
+                      <Field>
+                        <FieldLabel htmlFor="openai-key">OpenAI API key</FieldLabel>
+                        <Input id="openai-key" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
+                        <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
+                      </Field>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="submit" disabled={busy || !session?.active_workspace}>Save</Button>
+                      <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test</Button>
+                      <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove</Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground" role="status">
+                      {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
+                    </p>
                   </FieldGroup>
                 </form>
               </CardContent>

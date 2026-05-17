@@ -137,7 +137,7 @@ def request_summary_update(*, workspace, meeting, trigger: str, transcript_segme
     job = JobRun.objects.create(
         workspace=workspace,
         job_type="llm.summary_update",
-        provider="ollama",
+        provider=workspace.ai_provider,
         input={
             "meeting_id": str(meeting.id),
             "trigger": trigger,

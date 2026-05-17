@@ -14,6 +14,7 @@ from .models import (
     MeetingDecision,
     MeetingSummary,
     OutboxEvent,
+    ProviderCredential,
     ProviderHealth,
     TranscriptSegment,
     UploadedContext,
@@ -31,7 +32,7 @@ class UserSerializer(serializers.ModelSerializer):
 class WorkspaceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Workspace
-        fields = ["id", "name", "slug", "created_at", "updated_at"]
+        fields = ["id", "name", "slug", "ai_provider", "ai_model", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
 
 
@@ -216,6 +217,55 @@ class JobRunSerializer(serializers.ModelSerializer):
         model = JobRun
         fields = ["id", "workspace", "job_type", "status", "provider", "attempts", "max_attempts", "input", "output", "last_error", "created_at", "updated_at"]
         read_only_fields = fields
+
+
+class ProviderCredentialSerializer(serializers.ModelSerializer):
+    api_key = serializers.CharField(write_only=True, required=False, allow_blank=False, trim_whitespace=True)
+    configured = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProviderCredential
+        fields = [
+            "id",
+            "workspace",
+            "provider",
+            "configured",
+            "secret_fingerprint",
+            "secret_last4",
+            "model",
+            "enabled",
+            "allowed_capabilities",
+            "last_validated_at",
+            "last_validation_status",
+            "last_error_code",
+            "created_at",
+            "updated_at",
+            "api_key",
+        ]
+        read_only_fields = [
+            "id",
+            "workspace",
+            "provider",
+            "configured",
+            "secret_fingerprint",
+            "secret_last4",
+            "last_validated_at",
+            "last_validation_status",
+            "last_error_code",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_configured(self, obj) -> bool:
+        return bool(obj.encrypted_secret and obj.enabled and not obj.deleted_at)
+
+
+class AiProviderSettingsSerializer(serializers.Serializer):
+    provider = serializers.ChoiceField(choices=Workspace.AiProvider.choices)
+    model = serializers.CharField(required=False, allow_blank=True, max_length=120)
+    api_key = serializers.CharField(write_only=True, required=False, allow_blank=False, trim_whitespace=True)
+    enabled = serializers.BooleanField(required=False, default=True)
+    allowed_capabilities = serializers.ListField(child=serializers.ChoiceField(choices=["summary", "command", "artifact"]), required=False)
 
 
 class ProviderHealthSerializer(serializers.ModelSerializer):

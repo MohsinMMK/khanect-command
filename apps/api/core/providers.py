@@ -1,9 +1,11 @@
 """Provider interfaces."""
 from __future__ import annotations
 
+import json
 import logging
 import time
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -133,6 +135,55 @@ class OllamaProvider:
         )
         emit_structured(provider_logger, logging.INFO if payload.ok else logging.WARNING, "provider.call.completed" if payload.ok else "provider.call.failed", provider=self.name, operation="generate", model=self.model, base_url_host=_base_url_host(self.base_url), ok=payload.ok, duration_ms=duration_ms(started), status=result.status, status_code=result.status_code, error=payload.error)
         return payload
+
+
+class OpenAIProvider:
+    name = "openai"
+
+    def __init__(self, *, api_key: str, model: str, timeout_seconds: int | None = None):
+        self.api_key = api_key
+        self.model = model
+        self.timeout_seconds = timeout_seconds or settings.OPENAI_REQUEST_TIMEOUT_SECONDS
+
+    def summarize(self, prompt: str, *, safety_identifier: str = "") -> ProviderResult:
+        started = time.perf_counter()
+        emit_structured(provider_logger, logging.INFO, "provider.call.started", provider=self.name, operation="summary", model=self.model)
+        schema: dict[str, Any] = {
+            "type": "object",
+            "properties": {
+                "summary_text": {"type": "string"},
+                "key_points": {"type": "array", "items": {"type": "string"}},
+                "open_questions": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["summary_text", "key_points", "open_questions"],
+            "additionalProperties": False,
+        }
+        try:
+            from openai import OpenAI
+
+            client = OpenAI(api_key=self.api_key, timeout=self.timeout_seconds)
+            response = client.responses.create(
+                model=self.model,
+                store=settings.OPENAI_STORE_RESPONSES,
+                input=[
+                    {"role": "developer", "content": "Return strict JSON matching the provided schema. Do not invent facts."},
+                    {"role": "user", "content": prompt},
+                ],
+                text={"format": {"type": "json_schema", "name": "meeting_summary", "schema": schema, "strict": True}},
+                user=safety_identifier or None,
+            )
+            text = getattr(response, "output_text", "") or ""
+            data = json.loads(text) if text else {}
+            result = ProviderResult(True, {"text": text, "json": data, "model": self.model, "status": "ok", "status_code": 200}, "")
+            emit_structured(provider_logger, logging.INFO, "provider.call.completed", provider=self.name, operation="summary", model=self.model, ok=True, duration_ms=duration_ms(started))
+            return result
+        except Exception as exc:
+            error = str(exc)
+            emit_structured(provider_logger, logging.WARNING, "provider.call.failed", provider=self.name, operation="summary", model=self.model, ok=False, duration_ms=duration_ms(started), error=error)
+            return ProviderResult(False, {"model": self.model}, error)
+
+    def test_connection(self) -> ProviderResult:
+        return self.summarize("Return a minimal JSON meeting summary for connection validation.", safety_identifier="provider-test")
 
 
 class SearxngProvider:

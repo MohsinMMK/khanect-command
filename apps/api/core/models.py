@@ -18,10 +18,17 @@ class TimestampedModel(models.Model):
 
 
 class Workspace(TimestampedModel):
+    class AiProvider(models.TextChoices):
+        LOCAL = "local_extractive", "Local extractive beta"
+        OLLAMA = "ollama", "Ollama"
+        OPENAI = "openai", "OpenAI BYOK"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=160)
     slug = models.SlugField(max_length=180, unique=True)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="workspaces")
+    ai_provider = models.CharField(max_length=40, choices=AiProvider.choices, default=AiProvider.LOCAL)
+    ai_model = models.CharField(max_length=120, blank=True)
 
     def __str__(self) -> str:
         return self.name
@@ -305,6 +312,31 @@ class JobRun(TimestampedModel):
     last_error = models.TextField(blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+
+
+class ProviderCredential(TimestampedModel):
+    class Provider(models.TextChoices):
+        OPENAI = "openai", "OpenAI"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="provider_credentials")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="provider_credentials")
+    provider = models.CharField(max_length=40, choices=Provider.choices)
+    encrypted_secret = models.TextField(blank=True)
+    secret_key_id = models.CharField(max_length=40, blank=True)
+    secret_fingerprint = models.CharField(max_length=80, blank=True)
+    secret_last4 = models.CharField(max_length=12, blank=True)
+    model = models.CharField(max_length=120, blank=True)
+    enabled = models.BooleanField(default=True)
+    allowed_capabilities = models.JSONField(default=list, blank=True)
+    last_validated_at = models.DateTimeField(null=True, blank=True)
+    last_validation_status = models.CharField(max_length=40, blank=True)
+    last_error_code = models.CharField(max_length=120, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace", "provider"], name="uniq_provider_credential_workspace")]
+        indexes = [models.Index(fields=["workspace", "provider", "enabled"], name="core_provider_cred_lookup_idx")]
 
 
 class ProviderHealth(TimestampedModel):

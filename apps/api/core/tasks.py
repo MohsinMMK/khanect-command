@@ -12,11 +12,12 @@ from config.celery import app
 
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
-from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary
+from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, ProviderCredential, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured
 from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
-from .providers import FasterWhisperProvider, OllamaProvider, SearxngProvider
+from .providers import FasterWhisperProvider, OllamaProvider, OpenAIProvider, SearxngProvider
+from .secrets import decrypt_secret
 from .services import create_transcript_segment, emit_event, request_artifact, request_research_search, request_summary_update, serialize_command_payload, serialize_summary_payload
 
 task_logger = logging.getLogger("core.task")
@@ -274,15 +275,36 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         from .summaries import build_local_summary, build_summary_prompt, collect_summary_inputs, context_refs, parse_summary_response
 
         inputs = collect_summary_inputs(summary.meeting)
-        if settings.OLLAMA_ENABLED:
+        prompt = build_summary_prompt(summary.meeting, **inputs)
+        if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI:
+            credential = ProviderCredential.objects.filter(
+                workspace=summary.workspace,
+                provider=ProviderCredential.Provider.OPENAI,
+                enabled=True,
+                deleted_at__isnull=True,
+            ).first()
+            if credential is None or not credential.encrypted_secret:
+                raise RuntimeError("OpenAI provider selected but no workspace API key is configured")
+            if "summary" not in (credential.allowed_capabilities or []):
+                raise RuntimeError("OpenAI provider is not enabled for summaries")
+            model = credential.model or summary.workspace.ai_model or settings.OPENAI_DEFAULT_MODEL
+            result = OpenAIProvider(api_key=decrypt_secret(credential.encrypted_secret), model=model).summarize(
+                prompt,
+                safety_identifier=f"workspace:{summary.workspace_id}:summary",
+            )
+            if not result.ok:
+                raise RuntimeError(result.error or "openai summary failed")
+            parsed = result.data.get("json") or parse_summary_response(str(result.data.get("text", "")))
+            model_name = model
+            metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "openai", "store": settings.OPENAI_STORE_RESPONSES}
+        elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
             assert_provider_available("ollama")
-            prompt = build_summary_prompt(summary.meeting, **inputs)
             result = OllamaProvider().generate(prompt)
             if not result.ok:
                 raise RuntimeError(result.error or "ollama summary failed")
             parsed = parse_summary_response(str(result.data.get("text", "")))
             model_name = str(result.data.get("model", ""))
-            metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code")}
+            metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "ollama"}
         else:
             parsed = build_local_summary(
                 summary.meeting,
@@ -291,7 +313,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
                 action_items=inputs["action_items"],
             )
             model_name = "local-extractive-beta"
-            metadata = {"provider_status": "disabled", "fallback": "local_extractive"}
+            metadata = {"provider_status": "disabled", "provider": "local_extractive"}
         summary.summary_text = parsed["summary_text"]
         summary.key_points = parsed["key_points"]
         summary.open_questions = parsed["open_questions"]
@@ -318,7 +340,9 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             ]
         )
         output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
-        if settings.OLLAMA_ENABLED:
+        if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI:
+            record_provider_success(f"openai:{summary.workspace_id}")
+        elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
             record_provider_success("ollama")
         if job:
             job = succeed_job(job, output=output)
@@ -335,7 +359,10 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
-        record_provider_failure("ollama", error)
+        if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI:
+            record_provider_failure(f"openai:{summary.workspace_id}", error)
+        elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
+            record_provider_failure("ollama", error)
         if job:
             job = fail_job(job, error)
         payload = {
