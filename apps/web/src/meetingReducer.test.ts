@@ -105,6 +105,9 @@ function snapshot(overrides: Partial<MeetingSnapshot> = {}): MeetingSnapshot {
     action_items: [],
     summary: null,
     commands: [],
+    context_uploads: [],
+    research_tasks: [],
+    research_results: [],
     events: [],
     ...overrides,
   };

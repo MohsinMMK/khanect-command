@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import type { Meeting, TranscriptSegment } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
   meeting: Meeting;
   segments: TranscriptSegment[];
   onSubmit: (speaker: string, text: string) => Promise<void>;
+  onAudioChunk?: (chunk: Blob, timing: { start_ms: number; end_ms: number }) => Promise<void>;
   busy?: boolean;
 };
 
@@ -22,16 +23,92 @@ Maya: Action item for Alex: prepare a two-minute product walkthrough by Friday.
 Priya: Action item for Maya: verify OpenAI BYOK summary flow and local fallback.
 Alex: Open question: should we add calendar import before or after first beta cohort?`;
 
-export function TranscriptPanel({ meeting, segments, onSubmit, busy = false }: Props) {
+export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, busy = false }: Props) {
   const [speaker, setSpeaker] = useState('');
   const [text, setText] = useState('');
+  const [recordingStatus, setRecordingStatus] = useState<'idle' | 'recording' | 'stopping' | 'unsupported'>(
+    typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia ? 'unsupported' : 'idle',
+  );
+  const [audioMessage, setAudioMessage] = useState('');
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const startedAtRef = useRef(0);
+  const mountedRef = useRef(true);
   const ended = meeting.status === 'ended';
+
+  function stopStream(stream: MediaStream | null) {
+    stream?.getTracks().forEach((track) => track.stop());
+  }
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+      stopStream(streamRef.current);
+      streamRef.current = null;
+      recorderRef.current = null;
+    };
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!text.trim() || ended || busy) return;
     await onSubmit(speaker.trim(), text.trim());
     setText('');
+  }
+
+  async function startRecording() {
+    if (!onAudioChunk || ended || busy || recordingStatus !== 'idle') return;
+    setAudioMessage('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream);
+      } catch (err) {
+        stopStream(stream);
+        throw err;
+      }
+      streamRef.current = stream;
+      recorderRef.current = recorder;
+      startedAtRef.current = Date.now();
+      recorder.ondataavailable = async (event) => {
+        if (!event.data.size) return;
+        const elapsed = Date.now() - startedAtRef.current;
+        const endMs = Math.max(0, elapsed);
+        const startMs = Math.max(0, endMs - 10_000);
+        try {
+          await onAudioChunk(event.data, { start_ms: startMs, end_ms: endMs });
+          if (mountedRef.current) setAudioMessage('Audio chunk uploaded for transcription.');
+        } catch (err) {
+          if (mountedRef.current) setAudioMessage(`Audio upload failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      };
+      recorder.onstop = () => {
+        stopStream(stream);
+        streamRef.current = null;
+        recorderRef.current = null;
+        if (mountedRef.current) setRecordingStatus('idle');
+      };
+      recorder.start(10_000);
+      setRecordingStatus('recording');
+      setAudioMessage('Recording microphone in 10 second chunks.');
+    } catch (err) {
+      if (mountedRef.current) {
+        setRecordingStatus('idle');
+        setAudioMessage(`Microphone unavailable: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  }
+
+  function stopRecording() {
+    const recorder = recorderRef.current;
+    if (!recorder || recorder.state === 'inactive') return;
+    setRecordingStatus('stopping');
+    recorder.stop();
   }
 
   return (
@@ -49,6 +126,14 @@ export function TranscriptPanel({ meeting, segments, onSubmit, busy = false }: P
         )}
         <form onSubmit={submit}>
           <FieldGroup>
+            <Field>
+              <FieldLabel>Microphone capture</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" disabled={!onAudioChunk || ended || busy || recordingStatus !== 'idle'} onClick={startRecording}>Start recording</Button>
+                <Button type="button" variant="outline" disabled={recordingStatus !== 'recording'} onClick={stopRecording}>Stop recording</Button>
+              </div>
+              <p className="text-muted-foreground" role="status">{recordingStatus === 'unsupported' ? 'Browser recording is unavailable here. Manual transcript entry remains available.' : audioMessage || 'Audio uploads bounded chunks for async STT; manual transcript entry remains available.'}</p>
+            </Field>
             <Field>
               <FieldLabel>Speaker</FieldLabel>
               <Input value={speaker} onChange={(event) => setSpeaker(event.target.value)} placeholder="Speaker" disabled={ended || busy} />

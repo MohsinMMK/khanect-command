@@ -34,6 +34,22 @@ class Workspace(TimestampedModel):
         return self.name
 
 
+class WorkspaceMembership(TimestampedModel):
+    class Role(models.TextChoices):
+        OWNER = "owner", "Owner"
+        ADMIN = "admin", "Admin"
+        MEMBER = "member", "Member"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_memberships")
+    role = models.CharField(max_length=30, choices=Role.choices, default=Role.MEMBER)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace", "user"], name="uniq_workspace_membership_user")]
+        indexes = [models.Index(fields=["user", "workspace", "role"], name="core_member_user_workspace_idx")]
+
+
 class Meeting(TimestampedModel):
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"
@@ -75,6 +91,8 @@ class UploadedContext(TimestampedModel):
     mime_type = models.CharField(max_length=120)
     content = models.TextField(blank=True)
     status = models.CharField(max_length=30, default="queued")
+    brief_status = models.CharField(max_length=30, default="pending")
+    pre_meeting_brief = models.TextField(blank=True)
 
 
 class ContextChunk(TimestampedModel):
@@ -257,6 +275,79 @@ class MeetingSummary(TimestampedModel):
             models.Index(fields=["workspace", "meeting", "revision"], name="core_summary_revision_idx"),
             models.Index(fields=["workspace", "meeting", "status"], name="core_summary_status_idx"),
         ]
+
+
+class ResearchTask(TimestampedModel):
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
+    class TriggerSource(models.TextChoices):
+        VOICE_COMMAND = "voice_command", "Voice command"
+        TYPED_COMMAND = "typed_command", "Typed command"
+        AGENT_INFERENCE = "agent_inference", "Agent inference"
+        MANUAL = "manual", "Manual"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="research_tasks")
+    job = models.ForeignKey("JobRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="research_tasks")
+    query = models.TextField()
+    trigger_source = models.CharField(max_length=40, choices=TriggerSource.choices, default=TriggerSource.MANUAL)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.QUEUED)
+    summary = models.TextField(blank=True)
+    error_message = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "created_at"], name="core_research_work_meet_idx"),
+            models.Index(fields=["workspace", "meeting", "status"], name="core_research_status_idx"),
+        ]
+
+
+class ResearchResult(TimestampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="research_results")
+    task = models.ForeignKey(ResearchTask, on_delete=models.CASCADE, related_name="results")
+    title = models.CharField(max_length=300)
+    url = models.URLField(max_length=1000)
+    snippet = models.TextField(blank=True)
+    source = models.CharField(max_length=160, blank=True)
+    score = models.FloatField(null=True, blank=True)
+    published_at = models.CharField(max_length=120, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["workspace", "meeting", "created_at"], name="core_result_work_meet_idx")]
+
+
+class WorkflowRun(TimestampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, null=True, blank=True, related_name="workflow_runs")
+    job = models.ForeignKey("JobRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="workflow_runs")
+    workflow_type = models.CharField(max_length=120)
+    status = models.CharField(max_length=30, default="queued")
+    metadata = models.JSONField(default=dict, blank=True)
+
+
+class ToolCall(TimestampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, null=True, blank=True, related_name="tool_calls")
+    workflow = models.ForeignKey(WorkflowRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="tool_calls")
+    job = models.ForeignKey("JobRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="tool_calls")
+    tool_name = models.CharField(max_length=120)
+    status = models.CharField(max_length=30, default="queued")
+    input = models.JSONField(default=dict, blank=True)
+    output = models.JSONField(default=dict, blank=True)
+    error_message = models.TextField(blank=True)
 
 
 class IdempotencyKey(TimestampedModel):

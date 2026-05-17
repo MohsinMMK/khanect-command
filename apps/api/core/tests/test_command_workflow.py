@@ -99,7 +99,8 @@ class CommandWorkflowTests(TestCase):
             artifact = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="create chart artifact")
 
         with patch("core.tasks.run_searxng_search.apply_async") as research_apply, patch("core.tasks.generate_artifact.delay") as artifact_delay:
-            process_meeting_command(str(research.id), str(research.job_id))
+            with self.captureOnCommitCallbacks(execute=True):
+                process_meeting_command(str(research.id), str(research.job_id))
             process_meeting_command(str(artifact.id), str(artifact.job_id))
 
         research.refresh_from_db()

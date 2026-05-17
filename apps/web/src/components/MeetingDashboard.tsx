@@ -7,6 +7,7 @@ import {
   listJobs,
   requestArtifact,
   requestMeetingCommand,
+  uploadAudioChunk,
   type GeneratedArtifact,
   type Meeting,
 } from '../api';
@@ -55,6 +56,9 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
       meetingId,
       onEvent: (event) => {
         dispatch({ type: 'eventReceived', event });
+        if (['artifact.ready', 'artifact.failed', 'research.completed', 'research.failed'].includes(event.event_type)) {
+          void loadSnapshot().catch((err) => setError(String(err)));
+        }
       },
       onResync: async () => {
         try {
@@ -80,6 +84,25 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
       const segment = await createTranscriptSegment({ meeting: meetingId, speaker, text });
       dispatch({ type: 'segmentCreated', segment });
       await loadSnapshot();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAudioChunk(chunk: Blob, timing: { start_ms: number; end_ms: number }) {
+    setBusy(true);
+    setError('');
+    try {
+      await uploadAudioChunk({
+        meeting: meetingId,
+        file: chunk,
+        start_ms: timing.start_ms,
+        end_ms: timing.end_ms,
+        filename: `meeting-${meetingId}-${Date.now()}.webm`,
+      });
+      await refreshAsyncState();
     } catch (err) {
       setError(String(err));
     } finally {
@@ -213,7 +236,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
               <CardDescription>Paste notes or transcript first. This creates meeting memory.</CardDescription>
             </CardHeader>
           </Card>
-          <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />
+          <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} onAudioChunk={submitAudioChunk} busy={isBusy} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
@@ -230,7 +253,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
                   <TabsTrigger value="jobs">Jobs</TabsTrigger>
                 </TabsList>
                 <TabsContent value="memory" className="pt-4">
-                  <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} />
+                  <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} contextUploads={state.contextUploads} researchTasks={state.researchTasks} researchResults={state.researchResults} />
                 </TabsContent>
                 <TabsContent value="activity" className="pt-4">
                   <ScrollArea className="h-[32rem]">

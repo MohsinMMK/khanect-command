@@ -4,8 +4,12 @@ import json
 from unittest.mock import patch
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import Client, SimpleTestCase, override_settings
+from rest_framework.settings import api_settings
+from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle, UserRateThrottle
+
+from core.views import AuthBurstRateThrottle
 
 
 LOW_RATE_REST_FRAMEWORK = {
@@ -38,6 +42,15 @@ class RateLimitAbuseControlTests(SimpleTestCase):
     def tearDown(self):
         cache.clear()
 
+    def reload_drf_settings(self):
+        api_settings.reload()
+        SimpleRateThrottle.cache = caches["default"]
+        SimpleRateThrottle.cache.clear()
+        rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+        AnonRateThrottle.THROTTLE_RATES = rates
+        UserRateThrottle.THROTTLE_RATES = rates
+        AuthBurstRateThrottle.THROTTLE_RATES = rates
+
     def test_drf_throttle_config_exists_and_uses_env_backed_rates(self):
         throttle_classes = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"]
         throttle_rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
@@ -50,6 +63,7 @@ class RateLimitAbuseControlTests(SimpleTestCase):
 
     @override_settings(REST_FRAMEWORK=LOW_RATE_REST_FRAMEWORK, CACHES=LOCMEM_CACHE)
     def test_anonymous_endpoint_returns_429_when_anon_rate_exceeded(self):
+        self.reload_drf_settings()
         first = self.client.get("/api/auth/session/")
         second = self.client.get("/api/auth/session/")
 
@@ -64,6 +78,7 @@ class RateLimitAbuseControlTests(SimpleTestCase):
         CACHES=LOCMEM_CACHE,
     )
     def test_login_returns_429_when_public_auth_rate_exceeded(self):
+        self.reload_drf_settings()
         payload = json.dumps({"username": "missing", "password": "wrong"})
 
         with patch("core.serializers.authenticate", return_value=None):

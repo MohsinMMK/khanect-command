@@ -1,4 +1,4 @@
-import type { ActionItem, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSnapshot, MeetingSummary, OutboxEvent, TranscriptSegment } from './api';
+import type { ActionItem, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSnapshot, MeetingSummary, OutboxEvent, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext } from './api';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
@@ -11,6 +11,9 @@ export type MeetingState = {
   actionItems: ActionItem[];
   summary: MeetingSummary | null;
   commands: MeetingCommand[];
+  contextUploads: UploadedContext[];
+  researchTasks: ResearchTask[];
+  researchResults: ResearchResult[];
   events: OutboxEvent[];
   connectionStatus: ConnectionStatus;
   lastSnapshotAt: string | null;
@@ -36,6 +39,9 @@ export const initialMeetingState: MeetingState = {
   actionItems: [],
   summary: null,
   commands: [],
+  contextUploads: [],
+  researchTasks: [],
+  researchResults: [],
   events: [],
   connectionStatus: 'idle',
   lastSnapshotAt: null,
@@ -72,6 +78,18 @@ function sortActionItems(items: ActionItem[]): ActionItem[] {
 }
 
 function sortCommands(items: MeetingCommand[]): MeetingCommand[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function sortContextUploads(items: UploadedContext[]): UploadedContext[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function sortResearchTasks(items: ResearchTask[]): ResearchTask[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function sortResearchResults(items: ResearchResult[]): ResearchResult[] {
   return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
@@ -121,6 +139,9 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
         actionItems: sortActionItems(action.snapshot.action_items ?? []),
         summary: action.snapshot.summary ?? null,
         commands: sortCommands(action.snapshot.commands ?? []),
+        contextUploads: sortContextUploads(action.snapshot.context_uploads ?? []),
+        researchTasks: sortResearchTasks(action.snapshot.research_tasks ?? []),
+        researchResults: sortResearchResults(action.snapshot.research_results ?? []),
         events: sortEvents(action.snapshot.events),
         lastSnapshotAt: new Date().toISOString(),
       };

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, TranscriptSegment } from '../api';
+import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
@@ -12,6 +12,9 @@ export type MeetingMemorySearchProps = {
   summary: MeetingSummary | null;
   artifacts: GeneratedArtifact[];
   commands?: MeetingCommand[];
+  contextUploads?: UploadedContext[];
+  researchTasks?: ResearchTask[];
+  researchResults?: ResearchResult[];
 };
 
 type SearchResult = {
@@ -53,7 +56,7 @@ function resultMatches(result: SearchResult, query: string): boolean {
   return result.haystack.toLowerCase().includes(query.toLowerCase());
 }
 
-export function MeetingMemorySearch({ segments, decisions, actionItems, summary, artifacts, commands = [] }: MeetingMemorySearchProps) {
+export function MeetingMemorySearch({ segments, decisions, actionItems, summary, artifacts, commands = [], contextUploads = [], researchTasks = [], researchResults = [] }: MeetingMemorySearchProps) {
   const [query, setQuery] = useState('');
   const results = useMemo<SearchResult[]>(() => {
     const items: SearchResult[] = [];
@@ -91,10 +94,25 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
       items.push({ id: `command-${command.id}`, type: 'Command', title: command.command_text || command.command_type, snippet: resultText || command.status, status: command.status, haystack });
     }
 
+    for (const upload of contextUploads) {
+      const haystack = compactText([upload.name, upload.mime_type, upload.status, upload.brief_status, upload.pre_meeting_brief, upload.content]);
+      items.push({ id: `context-${upload.id}`, type: 'Brief', title: upload.name || 'Pre-meeting brief', snippet: upload.pre_meeting_brief || upload.content, status: upload.brief_status, haystack });
+    }
+
+    for (const task of researchTasks) {
+      const haystack = compactText([task.query, task.trigger_source, task.status, task.summary, task.error_message, stringifyContent(task.metadata)]);
+      items.push({ id: `research-task-${task.id}`, type: 'Research', title: task.query || 'Research task', snippet: task.summary || task.error_message || task.status, status: task.status, haystack });
+    }
+
+    for (const result of researchResults) {
+      const haystack = compactText([result.title, result.url, result.snippet, result.source, result.published_at, stringifyContent(result.metadata)]);
+      items.push({ id: `research-result-${result.id}`, type: 'Source', title: result.title || result.url, snippet: compactText([result.source, result.snippet, result.url]), haystack });
+    }
+
     const trimmedQuery = query.trim();
     if (!trimmedQuery) return [];
     return items.filter((item) => resultMatches(item, trimmedQuery));
-  }, [actionItems, artifacts, commands, decisions, query, segments, summary]);
+  }, [actionItems, artifacts, commands, contextUploads, decisions, query, researchResults, researchTasks, segments, summary]);
 
   const trimmedQuery = query.trim();
 
@@ -104,7 +122,7 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
         <div>
           <CardDescription>Current snapshot only</CardDescription>
           <CardTitle><h2 id="memory-search-title">Meeting memory search</h2></CardTitle>
-          <CardDescription>Frontend-only search across loaded transcript, decisions, actions, summary, artifacts, and commands.</CardDescription>
+          <CardDescription>Frontend-only search across loaded transcript, briefs, decisions, actions, summary, artifacts, commands, and research.</CardDescription>
         </div>
         <Badge>{results.length} matches</Badge>
       </CardHeader>

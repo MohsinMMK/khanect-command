@@ -30,6 +30,8 @@ function artifact(overrides: Partial<GeneratedArtifact> = {}): GeneratedArtifact
     status: 'ready',
     content_json: { type: 'bar', data: [{ name: 'Transcript segments', value: 2 }] },
     file_path: '',
+    has_file: false,
+    download_url: '',
     error_message: '',
     created_at: now,
     ...overrides,
@@ -75,17 +77,17 @@ describe('ArtifactPanel', () => {
     expect(screen.queryByRole('button', { name: 'Copy preview' })).not.toBeInTheDocument();
   });
 
-  it('shows PPTX outline guidance without promising binary download', () => {
+  it('shows PPTX outline and download action when binary is available', () => {
     render(
       <ArtifactPanel
         meeting={meeting()}
-        artifacts={[artifact({ kind: 'pptx', title: 'Deck outline', content_json: { slides: [{ title: 'Beta Readiness', bullets: ['Decisions'] }] } })]}
+        artifacts={[artifact({ kind: 'pptx', title: 'Deck outline', content_json: { slides: [{ title: 'Beta Readiness', bullets: ['Decisions'] }] }, has_file: true, download_url: '/api/artifacts/artifact-1/download/' })]}
         onRequest={vi.fn()}
       />,
     );
 
     expect(screen.getAllByText('PPTX outline').length).toBeGreaterThan(0);
-    expect(screen.getByText(/binary PPTX download is not available yet/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download PPTX' })).toBeInTheDocument();
     expect(screen.getByLabelText('Deck outline preview')).toHaveTextContent('slides');
   });
 

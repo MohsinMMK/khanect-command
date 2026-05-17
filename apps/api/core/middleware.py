@@ -8,6 +8,7 @@ import time
 import uuid
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import JsonResponse
 
 from .logging import duration_ms, emit_structured
@@ -120,4 +121,4 @@ class IdempotencyMiddleware:
         workspace_id = request.headers.get("X-Workspace-Id") or request.session.get(ACTIVE_WORKSPACE_SESSION_KEY)
         if not workspace_id:
             return None
-        return Workspace.objects.filter(id=workspace_id, owner=request.user).first()
+        return Workspace.objects.filter(Q(owner=request.user) | Q(memberships__user=request.user), id=workspace_id).distinct().first()

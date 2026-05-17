@@ -45,10 +45,11 @@ class ProviderJobTests(TestCase):
 
     def test_research_endpoint_queues_searxng_job(self):
         with patch("core.tasks.run_searxng_search.apply_async") as apply_async:
-            response = self.post_json(
-                f"/api/meetings/{self.meeting.id}/research/",
-                {"query": "cpu whisper benchmarks", "max_results": 3},
-            )
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.post_json(
+                    f"/api/meetings/{self.meeting.id}/research/",
+                    {"query": "cpu whisper benchmarks", "max_results": 3},
+                )
 
         self.assertEqual(response.status_code, 202)
         body = response.json()
@@ -58,7 +59,7 @@ class ProviderJobTests(TestCase):
         self.assertEqual(job.input["query"], "cpu whisper benchmarks")
         self.assertEqual(job.input["max_results"], 3)
         apply_async.assert_called_once_with(args=[str(job.id)], queue="research")
-        self.assertTrue(OutboxEvent.objects.filter(event_type="research.queued", aggregate_id=str(job.id)).exists())
+        self.assertTrue(OutboxEvent.objects.filter(event_type="research.queued", payload__job_id=str(job.id)).exists())
 
     def test_provider_job_endpoints_reject_cross_workspace_meetings(self):
         generate = self.post_json(f"/api/meetings/{self.other_meeting.id}/generate/", {"prompt": "No leak"})

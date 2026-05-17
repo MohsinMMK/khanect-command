@@ -12,7 +12,7 @@ from config.celery import app
 
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
-from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, ProviderCredential, Workspace
+from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured
 from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
@@ -387,7 +387,38 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
 def run_searxng_search(job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
     job = start_job(job)
+    research_task_id = job.input.get("research_task_id")
+    meeting_id = job.input.get("meeting_id")
+    research_task = (
+        ResearchTask.objects.filter(id=research_task_id, workspace=job.workspace, meeting_id=meeting_id).first()
+        if research_task_id
+        else None
+    )
+    workflow = None
+    tool_call = None
     try:
+        if research_task_id and research_task is None:
+            raise RuntimeError("research task does not match job workspace or meeting")
+        workflow = WorkflowRun.objects.create(
+            workspace=job.workspace,
+            meeting_id=meeting_id,
+            job=job,
+            workflow_type="research.search",
+            status="running",
+            metadata={"query": job.input.get("query")},
+        )
+        tool_call = ToolCall.objects.create(
+            workspace=job.workspace,
+            meeting_id=meeting_id,
+            workflow=workflow,
+            job=job,
+            tool_name="searxng.search",
+            status="running",
+            input={"query": job.input.get("query"), "max_results": job.input.get("max_results")},
+        )
+        if research_task:
+            research_task.status = ResearchTask.Status.RUNNING
+            research_task.save(update_fields=["status", "updated_at"])
         assert_provider_available("searxng")
         query = str(job.input.get("query", "")).strip()
         max_results = int(job.input.get("max_results") or 5)
@@ -401,25 +432,69 @@ def run_searxng_search(job_id: str) -> dict:
         }
         record_provider_success("searxng")
         job = succeed_job(job, output=output)
+        if research_task:
+            research_task.results.all().delete()
+            rows = [
+                ResearchResult(
+                    workspace=research_task.workspace,
+                    meeting=research_task.meeting,
+                    task=research_task,
+                    title=str(item.get("title", ""))[:300],
+                    url=str(item.get("url", ""))[:1000],
+                    snippet=str(item.get("content", "")),
+                    source=str(item.get("source", ""))[:160],
+                    score=item.get("score"),
+                    published_at=str(item.get("published_at") or "")[:120],
+                    metadata={"category": item.get("category")},
+                )
+                for item in output.get("results", [])
+                if item.get("title") and item.get("url")
+            ]
+            ResearchResult.objects.bulk_create(rows)
+            research_task.status = ResearchTask.Status.READY
+            research_task.summary = f"{len(rows)} source-aware result(s) saved for: {research_task.query}"
+            research_task.error_message = ""
+            research_task.save(update_fields=["status", "summary", "error_message", "updated_at"])
+        if tool_call:
+            tool_call.status = "succeeded"
+            tool_call.output = {"result_count": output.get("result_count", 0)}
+            tool_call.save(update_fields=["status", "output", "updated_at"])
+        if workflow:
+            workflow.status = "succeeded"
+            workflow.metadata = {"result_count": output.get("result_count", 0)}
+            workflow.save(update_fields=["status", "metadata", "updated_at"])
         emit_event(
             workspace=job.workspace,
-            aggregate_type="job",
-            aggregate_id=str(job.id),
+            aggregate_type="research_task" if research_task else "job",
+            aggregate_id=str(research_task.id) if research_task else str(job.id),
             event_type="research.completed",
-            payload=output,
+            payload={**output, "research_task_id": str(research_task.id) if research_task else None},
         )
         return output
     except Exception as exc:
         error = str(exc)
         record_provider_failure("searxng", error)
         job = fail_job(job, error)
+        if research_task:
+            research_task.status = ResearchTask.Status.FAILED
+            research_task.error_message = error[:4000]
+            research_task.save(update_fields=["status", "error_message", "updated_at"])
+        if tool_call:
+            tool_call.status = "failed"
+            tool_call.error_message = error[:4000]
+            tool_call.save(update_fields=["status", "error_message", "updated_at"])
+        if workflow:
+            workflow.status = "failed"
+            workflow.metadata = {"error": error[:4000]}
+            workflow.save(update_fields=["status", "metadata", "updated_at"])
         emit_event(
             workspace=job.workspace,
-            aggregate_type="job",
-            aggregate_id=str(job.id),
+            aggregate_type="research_task" if research_task else "job",
+            aggregate_id=str(research_task.id) if research_task else str(job.id),
             event_type="research.failed",
             payload={
                 "job_id": str(job.id),
+                "research_task_id": str(research_task.id) if research_task else None,
                 "meeting_id": job.input.get("meeting_id"),
                 "status": job.status,
                 "error": error,
@@ -438,7 +513,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         content = generate_artifact_content(artifact)
         artifact.content_json = content
         artifact.status = "ready"
-        artifact.save(update_fields=["content_json", "status", "updated_at"])
+        artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
         if job:
             job = succeed_job(job, output={"artifact_id": artifact_id})
         emit_event(

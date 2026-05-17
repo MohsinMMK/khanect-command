@@ -16,6 +16,7 @@ export type Workspace = {
   slug: string;
   ai_provider?: 'local_extractive' | 'ollama' | 'openai';
   ai_model?: string;
+  role?: 'owner' | 'admin' | 'member' | '';
   created_at: string;
   updated_at?: string;
 };
@@ -78,6 +79,18 @@ export type TranscriptSegment = {
   created_at: string;
 };
 
+export type UploadedContext = {
+  id: string;
+  workspace: string;
+  name: string;
+  mime_type: string;
+  content: string;
+  status: string;
+  brief_status: string;
+  pre_meeting_brief: string;
+  created_at: string;
+};
+
 export type GeneratedArtifact = {
   id: string;
   workspace: string;
@@ -87,7 +100,22 @@ export type GeneratedArtifact = {
   status: string;
   content_json: Record<string, unknown>;
   file_path: string;
+  has_file?: boolean;
+  download_url?: string;
   error_message: string;
+  created_at: string;
+};
+
+export type AudioChunk = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  storage_path: string;
+  start_ms: number;
+  end_ms: number;
+  status: 'queued' | 'transcribed' | 'failed' | string;
+  attempts: number;
+  last_error: string;
   created_at: string;
 };
 
@@ -181,6 +209,37 @@ export type JobRun = {
   updated_at: string;
 };
 
+export type ResearchResult = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  task: string;
+  title: string;
+  url: string;
+  snippet: string;
+  source: string;
+  score: number | null;
+  published_at: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
+export type ResearchTask = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  job: string | null;
+  query: string;
+  trigger_source: string;
+  status: 'queued' | 'running' | 'ready' | 'failed' | string;
+  summary: string;
+  error_message: string;
+  metadata: Record<string, unknown>;
+  results: ResearchResult[];
+  created_at: string;
+  updated_at: string;
+};
+
 export type OutboxEvent = {
   id: string;
   workspace: string | null;
@@ -202,6 +261,9 @@ export type MeetingSnapshot = {
   action_items: ActionItem[];
   summary: MeetingSummary | null;
   commands: MeetingCommand[];
+  context_uploads: UploadedContext[];
+  research_tasks: ResearchTask[];
+  research_results: ResearchResult[];
   events: OutboxEvent[];
 };
 
@@ -217,7 +279,7 @@ function idempotencyKey(prefix: string): string {
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = options.method?.toUpperCase() ?? 'GET';
   const headers = new Headers(options.headers);
-  if (!headers.has('Content-Type') && options.body) headers.set('Content-Type', 'application/json');
+  if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) headers.set('X-CSRFToken', csrfToken());
 
   const response = await fetch(path, {
@@ -342,6 +404,25 @@ export async function createTranscriptSegment(payload: {
     method: 'POST',
     headers: { 'Idempotency-Key': idempotencyKey('segment') },
     body: JSON.stringify({ source: 'manual', ...payload }),
+  });
+}
+
+export async function uploadAudioChunk(payload: {
+  meeting: string;
+  file: Blob;
+  start_ms: number;
+  end_ms: number;
+  filename?: string;
+}): Promise<AudioChunk> {
+  const form = new FormData();
+  form.append('meeting', payload.meeting);
+  form.append('start_ms', String(payload.start_ms));
+  form.append('end_ms', String(payload.end_ms));
+  form.append('file', payload.file, payload.filename ?? `audio-${Date.now()}.webm`);
+  return apiFetch<AudioChunk>('/api/audio-chunks/', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('audio-chunk') },
+    body: form,
   });
 }
 

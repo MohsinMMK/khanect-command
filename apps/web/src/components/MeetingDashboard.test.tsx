@@ -13,6 +13,7 @@ vi.mock('../api', async () => {
     listJobs: vi.fn(),
     requestArtifact: vi.fn(),
     requestMeetingCommand: vi.fn(),
+    uploadAudioChunk: vi.fn(),
   };
 });
 
@@ -20,7 +21,7 @@ vi.mock('../meetingSocket', () => ({
   connectMeetingSocket: vi.fn(() => vi.fn()),
 }));
 
-import { createTranscriptSegment, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand } from '../api';
+import { createTranscriptSegment, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand, uploadAudioChunk } from '../api';
 import { connectMeetingSocket } from '../meetingSocket';
 
 const now = '2026-05-16T00:00:00.000Z';
@@ -66,6 +67,8 @@ function artifact(overrides: Partial<GeneratedArtifact> = {}): GeneratedArtifact
     status: 'queued',
     content_json: {},
     file_path: '',
+    has_file: false,
+    download_url: '',
     error_message: '',
     created_at: now,
     ...overrides,
@@ -103,6 +106,9 @@ function snapshot(overrides: Partial<MeetingSnapshot> = {}): MeetingSnapshot {
     action_items: [],
     summary: null,
     commands: [],
+    context_uploads: [],
+    research_tasks: [],
+    research_results: [],
     events: [],
     ...overrides,
   };
@@ -112,6 +118,7 @@ const mockedSnapshot = vi.mocked(getMeetingSnapshot);
 const mockedCreateTranscriptSegment = vi.mocked(createTranscriptSegment);
 const mockedRequestCommand = vi.mocked(requestMeetingCommand);
 const mockedRequestArtifact = vi.mocked(requestArtifact);
+const mockedUploadAudioChunk = vi.mocked(uploadAudioChunk);
 const mockedListJobs = vi.mocked(listJobs);
 const mockedListCommands = vi.mocked(listCommands);
 const mockedConnectMeetingSocket = vi.mocked(connectMeetingSocket);
@@ -123,6 +130,18 @@ beforeEach(() => {
   mockedCreateTranscriptSegment.mockResolvedValue(segment());
   mockedRequestCommand.mockResolvedValue(command());
   mockedRequestArtifact.mockResolvedValue(artifact());
+  mockedUploadAudioChunk.mockResolvedValue({
+    id: 'audio-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    storage_path: '',
+    start_ms: 0,
+    end_ms: 1000,
+    status: 'queued',
+    attempts: 0,
+    last_error: '',
+    created_at: now,
+  });
   mockedListJobs.mockResolvedValue([]);
   mockedListCommands.mockResolvedValue([]);
   mockedConnectMeetingSocket.mockReturnValue(vi.fn());

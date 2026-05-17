@@ -1,10 +1,13 @@
 """Core API views and viewsets."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from django.conf import settings
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.db import connection, models
+from django.http import FileResponse, Http404
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -16,7 +19,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderCredential, ProviderHealth, TranscriptSegment, UploadedContext, Workspace
+from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext, Workspace, WorkspaceMembership
 from .serializers import (
     ActionItemSerializer,
     AudioChunkSerializer,
@@ -32,6 +35,8 @@ from .serializers import (
     AiProviderSettingsSerializer,
     ProviderCredentialSerializer,
     ProviderHealthSerializer,
+    ResearchResultSerializer,
+    ResearchTaskSerializer,
     TranscriptSegmentSerializer,
     UploadedContextSerializer,
     WorkspaceSerializer,
@@ -50,6 +55,8 @@ from .services import (
     request_summary_update,
     retrieve_context,
     store_audio_file,
+    accessible_workspaces,
+    user_can_manage_workspace,
 )
 from .providers import OpenAIProvider
 from .secrets import active_key_id, decrypt_secret, encrypt_secret, secret_fingerprint, secret_last4
@@ -65,9 +72,7 @@ class AuthBurstRateThrottle(AnonRateThrottle):
 
 
 def owned_workspaces(request):
-    if not request.user.is_authenticated:
-        return Workspace.objects.none()
-    return Workspace.objects.filter(owner=request.user).order_by("name")
+    return accessible_workspaces(request.user)
 
 
 def get_owned_workspace_or_404(request, workspace_id):
@@ -106,7 +111,8 @@ def serialize_session(request):
             "user": request.user,
             "active_workspace": active_workspace,
             "workspaces": workspaces,
-        }
+        },
+        context={"request": request},
     ).data
 
 
@@ -171,7 +177,7 @@ class WorkspaceScopedViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if hasattr(qs.model, "workspace_id"):
-            qs = qs.filter(workspace__owner=self.request.user)
+            qs = qs.filter(models.Q(workspace__owner=self.request.user) | models.Q(workspace__memberships__user=self.request.user)).distinct()
             workspace_id = self.request.query_params.get("workspace")
             if workspace_id:
                 workspace = get_owned_workspace_or_404(self.request, workspace_id)
@@ -194,6 +200,11 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         workspace = serializer.save(owner=self.request.user)
+        WorkspaceMembership.objects.get_or_create(
+            workspace=workspace,
+            user=self.request.user,
+            defaults={"role": WorkspaceMembership.Role.OWNER},
+        )
         if get_active_workspace(self.request) is None:
             set_active_workspace(self.request, workspace)
 
@@ -206,11 +217,13 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get", "post", "delete"], url_path="ai-provider")
     def ai_provider(self, request, pk=None):
         workspace = self.get_object()
+        if request.method != "GET" and not user_can_manage_workspace(request.user, workspace):
+            raise PermissionDenied("Only workspace owners and admins can manage AI provider settings.")
         credential = ProviderCredential.objects.filter(workspace=workspace, provider=ProviderCredential.Provider.OPENAI).first()
         if request.method == "GET":
             return Response(
                 {
-                    "workspace": WorkspaceSerializer(workspace).data,
+                    "workspace": WorkspaceSerializer(workspace, context={"request": request}).data,
                     "provider": workspace.ai_provider,
                     "model": workspace.ai_model or settings.OPENAI_DEFAULT_MODEL,
                     "openai_enabled": settings.OPENAI_BYOK_ENABLED,
@@ -256,7 +269,7 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
             credential.save()
         return Response(
             {
-                "workspace": WorkspaceSerializer(workspace).data,
+                "workspace": WorkspaceSerializer(workspace, context={"request": request}).data,
                 "provider": workspace.ai_provider,
                 "model": workspace.ai_model or settings.OPENAI_DEFAULT_MODEL,
                 "openai_enabled": settings.OPENAI_BYOK_ENABLED,
@@ -319,11 +332,14 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         action_items = ActionItem.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("status", "due_at", "-created_at")[:100]
         summary = MeetingSummary.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-revision", "-created_at").first()
         commands = MeetingCommand.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
+        context_uploads = UploadedContext.objects.filter(workspace=meeting.workspace, status="ready").order_by("-created_at")[:50]
         events = OutboxEvent.objects.filter(workspace=meeting.workspace).filter(
             models.Q(aggregate_type="meeting", aggregate_id=str(meeting.id))
             | models.Q(aggregate_type="artifact", aggregate_id__in=artifact_ids)
             | models.Q(payload__meeting_id=str(meeting.id))
         ).order_by("created_at")[:500]
+        research_tasks = ResearchTask.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
+        research_results = ResearchResult.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("created_at")[:200]
         return Response(
             {
                 "meeting": self.get_serializer(meeting).data,
@@ -334,6 +350,9 @@ class MeetingViewSet(WorkspaceScopedViewSet):
                 "action_items": ActionItemSerializer(action_items, many=True).data,
                 "summary": MeetingSummarySerializer(summary).data if summary else None,
                 "commands": MeetingCommandSerializer(commands, many=True).data,
+                "context_uploads": UploadedContextSerializer(context_uploads, many=True).data,
+                "research_tasks": ResearchTaskSerializer(research_tasks, many=True).data,
+                "research_results": ResearchResultSerializer(research_results, many=True).data,
                 "events": OutboxEventSerializer(events, many=True).data,
             }
         )
@@ -392,7 +411,7 @@ class TranscriptSegmentViewSet(WorkspaceScopedViewSet):
     def perform_create(self, serializer):
         workspace = self.require_active_workspace()
         meeting = serializer.validated_data["meeting"]
-        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+        if meeting.workspace_id != workspace.id:
             raise PermissionDenied("Meeting is not in the active workspace.")
         if meeting.status == Meeting.Status.ENDED:
             raise ValidationError({"meeting": "Cannot add transcript segments to an ended meeting."})
@@ -424,7 +443,7 @@ class AudioChunkViewSet(WorkspaceScopedViewSet):
     def perform_create(self, serializer):
         workspace = self.require_active_workspace()
         meeting = serializer.validated_data["meeting"]
-        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+        if meeting.workspace_id != workspace.id:
             raise PermissionDenied("Meeting is not in the active workspace.")
         if meeting.status == Meeting.Status.ENDED:
             raise ValidationError({"meeting": "Cannot add audio chunks to an ended meeting."})
@@ -451,14 +470,14 @@ class MeetingDecisionViewSet(WorkspaceScopedViewSet):
         qs = super().get_queryset()
         meeting_id = self.request.query_params.get("meeting")
         if meeting_id:
-            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+            qs = qs.filter(meeting_id=meeting_id)
         return qs
 
     def perform_create(self, serializer):
         workspace = self.require_active_workspace()
         meeting = serializer.validated_data["meeting"]
         segment = serializer.validated_data.get("transcript_segment")
-        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+        if meeting.workspace_id != workspace.id:
             raise PermissionDenied("Meeting is not in the active workspace.")
         if segment and (segment.workspace_id != workspace.id or segment.meeting_id != meeting.id):
             raise PermissionDenied("Transcript segment is not in the active meeting.")
@@ -474,14 +493,14 @@ class ActionItemViewSet(WorkspaceScopedViewSet):
         qs = super().get_queryset()
         meeting_id = self.request.query_params.get("meeting")
         if meeting_id:
-            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+            qs = qs.filter(meeting_id=meeting_id)
         return qs
 
     def perform_create(self, serializer):
         workspace = self.require_active_workspace()
         meeting = serializer.validated_data["meeting"]
         segment = serializer.validated_data.get("transcript_segment")
-        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+        if meeting.workspace_id != workspace.id:
             raise PermissionDenied("Meeting is not in the active workspace.")
         if segment and (segment.workspace_id != workspace.id or segment.meeting_id != meeting.id):
             raise PermissionDenied("Transcript segment is not in the active meeting.")
@@ -496,16 +515,40 @@ class GeneratedArtifactViewSet(WorkspaceScopedViewSet):
         qs = super().get_queryset()
         meeting_id = self.request.query_params.get("meeting")
         if meeting_id:
-            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+            qs = qs.filter(meeting_id=meeting_id)
         return qs
 
     def perform_create(self, serializer):
         workspace = self.require_active_workspace()
         meeting = serializer.validated_data["meeting"]
-        if meeting.workspace_id != workspace.id or meeting.workspace.owner_id != self.request.user.id:
+        if meeting.workspace_id != workspace.id:
             raise PermissionDenied("Meeting is not in the active workspace.")
         artifact = serializer.save(workspace=workspace, status="queued")
         request_artifact(artifact)
+
+    @action(detail=True, methods=["get"])
+    def download(self, _request, pk=None):
+        artifact = self.get_object()
+        if artifact.kind != GeneratedArtifact.Kind.PPTX or artifact.status != "ready" or not artifact.file_path:
+            raise Http404("Artifact file not available.")
+        media_root = settings.MEDIA_ROOT.resolve()
+        target = Path(artifact.file_path)
+        if not target.is_absolute():
+            target = media_root / target
+        target = target.resolve()
+        try:
+            target.relative_to(media_root)
+        except ValueError:
+            raise Http404("Artifact file not available.")
+        if not target.exists() or not target.is_file():
+            raise Http404("Artifact file not available.")
+        filename = _safe_download_filename(artifact.title, ".pptx")
+        return FileResponse(
+            open(target, "rb"),
+            as_attachment=True,
+            filename=filename,
+            content_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        )
 
 
 class MeetingCommandViewSet(WorkspaceScopedViewSet):
@@ -517,7 +560,7 @@ class MeetingCommandViewSet(WorkspaceScopedViewSet):
         qs = super().get_queryset()
         meeting_id = self.request.query_params.get("meeting")
         if meeting_id:
-            qs = qs.filter(meeting_id=meeting_id, meeting__workspace__owner=self.request.user)
+            qs = qs.filter(meeting_id=meeting_id)
         return qs
 
 
@@ -538,3 +581,9 @@ class ProviderHealthViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ProviderHealth.objects.order_by("provider")
     serializer_class = ProviderHealthSerializer
     permission_classes = [IsAuthenticated]
+
+
+def _safe_download_filename(title: str, extension: str) -> str:
+    safe = "".join(char.lower() if char.isalnum() else "-" for char in title).strip("-")
+    safe = "-".join(part for part in safe.split("-") if part)[:80] or "artifact"
+    return f"{safe}{extension}"

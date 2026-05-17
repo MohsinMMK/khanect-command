@@ -14,13 +14,19 @@ from .models import (
     MeetingSummary,
     OutboxEvent,
     ProviderHealth,
+    ResearchResult,
+    ResearchTask,
     TranscriptSegment,
     UploadedContext,
+    ToolCall,
     Workspace,
+    WorkspaceMembership,
+    WorkflowRun,
 )
 
 for model in [
     Workspace,
+    WorkspaceMembership,
     Meeting,
     TranscriptSegment,
     UploadedContext,
@@ -35,5 +41,9 @@ for model in [
     OutboxEvent,
     JobRun,
     ProviderHealth,
+    ResearchTask,
+    ResearchResult,
+    WorkflowRun,
+    ToolCall,
 ]:
     admin.site.register(model)

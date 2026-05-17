@@ -16,9 +16,12 @@ from .models import (
     OutboxEvent,
     ProviderCredential,
     ProviderHealth,
+    ResearchResult,
+    ResearchTask,
     TranscriptSegment,
     UploadedContext,
     Workspace,
+    WorkspaceMembership,
 )
 
 
@@ -30,10 +33,21 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class WorkspaceSerializer(serializers.ModelSerializer):
+    role = serializers.SerializerMethodField()
+
     class Meta:
         model = Workspace
-        fields = ["id", "name", "slug", "ai_provider", "ai_model", "created_at", "updated_at"]
+        fields = ["id", "name", "slug", "ai_provider", "ai_model", "role", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def get_role(self, obj) -> str:
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return ""
+        if obj.owner_id == request.user.id:
+            return WorkspaceMembership.Role.OWNER
+        membership = obj.memberships.filter(user=request.user).first()
+        return membership.role if membership else ""
 
 
 class LoginSerializer(serializers.Serializer):
@@ -85,8 +99,8 @@ class TranscriptSegmentSerializer(serializers.ModelSerializer):
 class UploadedContextSerializer(serializers.ModelSerializer):
     class Meta:
         model = UploadedContext
-        fields = ["id", "workspace", "name", "mime_type", "content", "status", "created_at"]
-        read_only_fields = ["id", "workspace", "status", "created_at"]
+        fields = ["id", "workspace", "name", "mime_type", "content", "status", "brief_status", "pre_meeting_brief", "created_at"]
+        read_only_fields = ["id", "workspace", "status", "brief_status", "pre_meeting_brief", "created_at"]
 
 
 class AudioChunkSerializer(serializers.ModelSerializer):
@@ -111,10 +125,42 @@ class AudioChunkSerializer(serializers.ModelSerializer):
 
 
 class GeneratedArtifactSerializer(serializers.ModelSerializer):
+    download_url = serializers.SerializerMethodField()
+    has_file = serializers.SerializerMethodField()
+
     class Meta:
         model = GeneratedArtifact
-        fields = ["id", "workspace", "meeting", "kind", "title", "status", "content_json", "file_path", "error_message", "created_at"]
-        read_only_fields = ["id", "workspace", "status", "content_json", "file_path", "error_message", "created_at"]
+        fields = ["id", "workspace", "meeting", "kind", "title", "status", "content_json", "file_path", "has_file", "download_url", "error_message", "created_at"]
+        read_only_fields = ["id", "workspace", "status", "content_json", "file_path", "has_file", "download_url", "error_message", "created_at"]
+
+    def get_has_file(self, obj) -> bool:
+        return bool(obj.file_path)
+
+    def get_download_url(self, obj) -> str:
+        if not obj.file_path:
+            return ""
+        return f"/api/artifacts/{obj.id}/download/"
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["file_path"] = ""
+        return data
+
+
+class ResearchResultSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ResearchResult
+        fields = ["id", "workspace", "meeting", "task", "title", "url", "snippet", "source", "score", "published_at", "metadata", "created_at"]
+        read_only_fields = fields
+
+
+class ResearchTaskSerializer(serializers.ModelSerializer):
+    results = ResearchResultSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = ResearchTask
+        fields = ["id", "workspace", "meeting", "job", "query", "trigger_source", "status", "summary", "error_message", "metadata", "results", "created_at", "updated_at"]
+        read_only_fields = fields
 
 
 class MeetingDecisionSerializer(serializers.ModelSerializer):

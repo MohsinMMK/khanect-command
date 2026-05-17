@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, TranscriptSegment } from '../api';
+import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, TranscriptSegment, UploadedContext } from '../api';
 import { MeetingMemorySearch } from './MeetingMemorySearch';
 
 const now = '2026-05-16T00:00:00.000Z';
@@ -126,6 +126,21 @@ function command(overrides: Partial<MeetingCommand> = {}): MeetingCommand {
   };
 }
 
+function contextUpload(overrides: Partial<UploadedContext> = {}): UploadedContext {
+  return {
+    id: 'context-1',
+    workspace: 'workspace-1',
+    name: 'Beta pre-read',
+    mime_type: 'text/plain',
+    content: 'Brief source content',
+    status: 'ready',
+    brief_status: 'ready',
+    pre_meeting_brief: 'Pre-meeting brief flags latency risk.',
+    created_at: now,
+    ...overrides,
+  };
+}
+
 function renderSearch() {
   return render(
     <MeetingMemorySearch
@@ -135,6 +150,7 @@ function renderSearch() {
       summary={summary()}
       artifacts={[artifact()]}
       commands={[command()]}
+      contextUploads={[contextUpload()]}
     />,
   );
 }
@@ -153,6 +169,7 @@ describe('MeetingMemorySearch', () => {
     expect(screen.getByText('Summary')).toBeInTheDocument();
     expect(screen.getByText('Artifact')).toBeInTheDocument();
     expect(screen.getByText('Command')).toBeInTheDocument();
+    expect(screen.getByText('Brief')).toBeInTheDocument();
     expect(screen.getByText('Accept CPU-only beta scope')).toBeInTheDocument();
     expect(screen.getByText('Latency risk chart')).toBeInTheDocument();
   });

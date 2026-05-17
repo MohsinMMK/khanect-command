@@ -38,6 +38,9 @@ function snapshot(id: string, segmentId: string): MeetingSnapshot {
     action_items: [],
     summary: null,
     commands: [],
+    context_uploads: [],
+    research_tasks: [],
+    research_results: [],
     events: [],
   };
 }

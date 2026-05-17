@@ -19,7 +19,7 @@ const kindLabels: Record<GeneratedArtifact['kind'], string> = {
 const kindGuidance: Record<GeneratedArtifact['kind'], string> = {
   mermaid: 'Preview renders source text. Copy into Mermaid Live Editor or docs that support Mermaid.',
   chart: 'Preview renders JSON. Copy it into chart tooling or download JSON for handoff.',
-  pptx: 'Preview renders slide outline JSON. Copy outline into presentation tooling; binary PPTX download is not available yet.',
+  pptx: 'Preview renders slide outline JSON. Download the PPTX when server generation finishes.',
 };
 
 type Props = {
@@ -97,10 +97,10 @@ function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-muted-foreground">{kindGuidance[artifact.kind]}</p>
-      {artifact.file_path ? (
-        <p className="text-muted-foreground">Server file recorded. Direct browser download link is not exposed yet; use preview download below.</p>
+      {artifact.has_file && artifact.download_url ? (
+        <Button variant="outline" type="button" onClick={() => { window.location.href = artifact.download_url || ''; }}>Download PPTX</Button>
       ) : (
-        <p className="text-muted-foreground">No binary download is available for this artifact yet.</p>
+        <p className="text-muted-foreground">{artifact.kind === 'pptx' ? 'PPTX download will appear when the file is ready.' : 'No binary download is available for this artifact yet.'}</p>
       )}
       {canUseContent ? (
         <>

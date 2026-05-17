@@ -10,8 +10,11 @@ from typing import Any
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.db import transaction
+from django.db.models import Q
+from pgvector.django import CosineDistance
 
-from .models import ActionItem, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, TranscriptSegment, UploadedContext
+from .knowledge import build_pre_meeting_brief, embed_query, embed_texts, fallback_embedding
+from .models import ActionItem, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ResearchTask, TranscriptSegment, UploadedContext, Workspace
 from .outbox import dispatch_event, meeting_id_for_event
 
 
@@ -37,6 +40,25 @@ def emit_event(*, workspace, aggregate_type: str, aggregate_id: str, event_type:
     )
     publish_event_after_commit(event)
     return event
+
+
+def accessible_workspaces(user):
+    if not user.is_authenticated:
+        return Workspace.objects.none()
+    return Workspace.objects.filter(Q(owner=user) | Q(memberships__user=user)).distinct().order_by("name")
+
+
+def workspace_role(user, workspace) -> str:
+    if not user.is_authenticated or workspace is None:
+        return ""
+    if workspace.owner_id == user.id:
+        return "owner"
+    membership = workspace.memberships.filter(user=user).first()
+    return membership.role if membership else ""
+
+
+def user_can_manage_workspace(user, workspace) -> bool:
+    return workspace_role(user, workspace) in {"owner", "admin"}
 
 
 def serialize_command_payload(command: MeetingCommand) -> dict[str, Any]:
@@ -220,11 +242,28 @@ def chunk_text(text: str, *, size: int = 1200, overlap: int = 120) -> Iterable[s
 def ingest_context(upload: UploadedContext) -> int:
     ContextChunk.objects.filter(upload=upload).delete()
     count = 0
-    for ordinal, text in enumerate(chunk_text(upload.content), start=1):
-        ContextChunk.objects.create(workspace=upload.workspace, upload=upload, ordinal=ordinal, text=text)
+    chunks = list(chunk_text(upload.content))
+    embeddings: list[list[float]]
+    if settings.EMBEDDINGS_ENABLED:
+        try:
+            embeddings = embed_texts(chunks)
+        except Exception as exc:
+            embeddings = [fallback_embedding(text) for text in chunks]
+            upload.brief_status = "degraded"
+            upload.pre_meeting_brief = f"{upload.name}: embedding provider unavailable; keyword and local fallback retrieval remain available. Error: {str(exc)[:240]}"
+        else:
+            upload.brief_status = "ready"
+            upload.pre_meeting_brief = build_pre_meeting_brief(title=upload.name, chunks=chunks)
+    else:
+        embeddings = [fallback_embedding(text) for text in chunks]
+        upload.brief_status = "ready"
+        upload.pre_meeting_brief = build_pre_meeting_brief(title=upload.name, chunks=chunks)
+    for ordinal, text in enumerate(chunks, start=1):
+        embedding = embeddings[ordinal - 1] if ordinal - 1 < len(embeddings) else fallback_embedding(text)
+        ContextChunk.objects.create(workspace=upload.workspace, upload=upload, ordinal=ordinal, text=text, embedding=embedding)
         count += 1
     upload.status = "ready"
-    upload.save(update_fields=["status", "updated_at"])
+    upload.save(update_fields=["status", "brief_status", "pre_meeting_brief", "updated_at"])
     emit_event(
         workspace=upload.workspace,
         aggregate_type="context_upload",
@@ -236,6 +275,27 @@ def ingest_context(upload: UploadedContext) -> int:
 
 
 def retrieve_context(workspace, query: str, *, limit: int = 5) -> list[dict]:
+    if not query.strip() or limit <= 0:
+        return []
+    if ContextChunk.objects.filter(workspace=workspace, embedding__isnull=False).exists():
+        try:
+            query_embedding = embed_query(query) if settings.EMBEDDINGS_ENABLED else fallback_embedding(query)
+            chunks = (
+                ContextChunk.objects.filter(workspace=workspace, embedding__isnull=False)
+                .annotate(distance=CosineDistance("embedding", query_embedding))
+                .order_by("distance", "created_at")[:limit]
+            )
+            return [
+                {
+                    "id": str(chunk.id),
+                    "text": chunk.text,
+                    "score": max(0.0, 1.0 - float(chunk.distance)),
+                    "distance": float(chunk.distance),
+                }
+                for chunk in chunks
+            ]
+        except Exception:
+            pass
     terms = [term.lower() for term in query.split() if len(term) > 2]
     chunks = ContextChunk.objects.filter(workspace=workspace).order_by("created_at")[:200]
     scored = []
@@ -399,6 +459,7 @@ def request_llm_generation(*, workspace, meeting, prompt: str, purpose: str = "g
     return job
 
 
+@transaction.atomic
 def request_research_search(*, workspace, meeting, query: str, max_results: int | None = None) -> JobRun:
     job = JobRun.objects.create(
         workspace=workspace,
@@ -406,16 +467,30 @@ def request_research_search(*, workspace, meeting, query: str, max_results: int 
         provider="searxng",
         input={"meeting_id": str(meeting.id), "query": query, "max_results": max_results or settings.SEARXNG_MAX_RESULTS},
     )
+    research_task = ResearchTask.objects.create(
+        workspace=workspace,
+        meeting=meeting,
+        job=job,
+        query=query,
+        trigger_source=ResearchTask.TriggerSource.MANUAL,
+        status=ResearchTask.Status.QUEUED,
+        metadata={"max_results": max_results or settings.SEARXNG_MAX_RESULTS},
+    )
+    job.input["research_task_id"] = str(research_task.id)
+    job.save(update_fields=["input", "updated_at"])
     emit_event(
         workspace=workspace,
-        aggregate_type="job",
-        aggregate_id=str(job.id),
+        aggregate_type="research_task",
+        aggregate_id=str(research_task.id),
         event_type="research.queued",
-        payload={"job_id": str(job.id), "meeting_id": str(meeting.id), "query": query},
+        payload={"job_id": str(job.id), "research_task_id": str(research_task.id), "meeting_id": str(meeting.id), "query": query},
     )
-    from .tasks import run_searxng_search
+    def enqueue() -> None:
+        from .tasks import run_searxng_search
 
-    run_searxng_search.apply_async(args=[str(job.id)], queue="research")
+        run_searxng_search.apply_async(args=[str(job.id)], queue="research")
+
+    transaction.on_commit(enqueue)
     return job
 
 

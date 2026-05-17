@@ -19,7 +19,7 @@ class SummaryWorkflowTests(TestCase):
         User = get_user_model()
         self.user = User.objects.create_user(username="summary-user", password="pass")
         self.other_user = User.objects.create_user(username="summary-other", password="pass")
-        self.workspace = Workspace.objects.create(owner=self.user, name="Summary", slug="summary")
+        self.workspace = Workspace.objects.create(owner=self.user, name="Summary", slug="summary", ai_provider=Workspace.AiProvider.OLLAMA)
         self.other_workspace = Workspace.objects.create(owner=self.other_user, name="Other Summary", slug="other-summary")
         self.meeting = Meeting.objects.create(workspace=self.workspace, title="Summary Meeting")
         self.other_meeting = Meeting.objects.create(workspace=self.other_workspace, title="Other Meeting")
