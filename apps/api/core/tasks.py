@@ -10,15 +10,16 @@ from django.db import transaction
 
 from config.celery import app
 
+from .agentic import build_agentic_plan
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
-from .models import AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
+from .models import ApprovalRequest, AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured
 from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
 from .providers import FasterWhisperProvider, OllamaProvider, OpenAIProvider, SearxngProvider
 from .secrets import decrypt_secret
-from .services import create_transcript_segment, emit_event, request_artifact, request_research_search, request_summary_update, serialize_command_payload, serialize_summary_payload
+from .services import create_transcript_segment, emit_event, request_agentic_workflow, request_artifact, request_research_search, request_summary_update, serialize_approval_payload, serialize_command_payload, serialize_memory_proposal_payload, serialize_summary_payload, serialize_tool_call_payload, serialize_workflow_run_payload
 
 task_logger = logging.getLogger("core.task")
 _task_starts: dict[str, float] = {}
@@ -222,6 +223,16 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
             command.status = MeetingCommand.Status.COMPLETED
             command.result = {"artifact_id": str(artifact.id), "job_id": str(child_job.id), "kind": artifact.kind}
             command.result_text = "Artifact job queued."
+        elif intent.command_type == MeetingCommand.CommandType.AGENTIC_WORKFLOW:
+            workflow = request_agentic_workflow(
+                workspace=command.workspace,
+                meeting=command.meeting,
+                workflow_type=intent.payload.get("workflow_type") or "war_room",
+                prompt=intent.payload.get("prompt") or command.command_text,
+            )
+            command.status = MeetingCommand.Status.COMPLETED
+            command.result = {"workflow_run_id": str(workflow.id), "job_id": str(workflow.job_id), "workflow_type": workflow.workflow_type}
+            command.result_text = "Agent War Room workflow queued."
         else:
             command.status = MeetingCommand.Status.UNSUPPORTED
             command.result = intent.payload
@@ -255,6 +266,136 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
                 event_type="meeting.command.failed",
                 payload=payload,
             )
+        raise
+
+
+@app.task(name="core.run_agentic_workflow")
+def run_agentic_workflow(workflow_id: str) -> dict:
+    workflow = WorkflowRun.objects.select_related("workspace", "meeting", "job").get(id=workflow_id)
+    job = workflow.job
+    if job:
+        if job.workspace_id != workflow.workspace_id or str(job.input.get("meeting_id")) != str(workflow.meeting_id) or str(job.input.get("workflow_run_id")) != str(workflow.id):
+            raise RuntimeError("agentic workflow job does not match workflow")
+        job = start_job(job)
+    workflow.status = "running"
+    workflow.save(update_fields=["status", "updated_at"])
+    emit_event(
+        workspace=workflow.workspace,
+        aggregate_type="workflow_run",
+        aggregate_id=str(workflow.id),
+        event_type="workflow.run.started",
+        payload={"meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "job_id": str(job.id) if job else None, "workflow": serialize_workflow_run_payload(workflow)},
+    )
+    try:
+        prompt = str(workflow.metadata.get("prompt") or (job.input.get("prompt") if job else "") or "").strip()
+        options = workflow.metadata.get("options") or (job.input.get("options") if job else {}) or {}
+        plan = build_agentic_plan(meeting=workflow.meeting, workflow_type=workflow.workflow_type, prompt=prompt, options=options)
+        activity = []
+        for step in plan["steps"]:
+            tool_call = ToolCall.objects.create(
+                workspace=workflow.workspace,
+                meeting=workflow.meeting,
+                workflow=workflow,
+                job=job,
+                tool_name=step.tool_name,
+                status="succeeded",
+                input={"agent": step.agent, "task": step.current_task, "prompt": prompt},
+                output={**step.output, "agent": step.agent, "confidence": step.confidence, "requires_approval": step.requires_approval},
+            )
+            activity.append(
+                {
+                    "agent": step.agent,
+                    "tool_call_id": str(tool_call.id),
+                    "tool_name": step.tool_name,
+                    "status": tool_call.status,
+                    "current_task": step.current_task,
+                    "confidence": step.confidence,
+                    "output": step.output,
+                    "requires_approval": step.requires_approval,
+                    "updated_at": tool_call.updated_at.isoformat(),
+                }
+            )
+            emit_event(
+                workspace=workflow.workspace,
+                aggregate_type="tool_call",
+                aggregate_id=str(tool_call.id),
+                event_type="agent.tool.succeeded",
+                payload={"meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "tool_call": serialize_tool_call_payload(tool_call)},
+            )
+
+        approval = ApprovalRequest.objects.create(
+            workspace=workflow.workspace,
+            meeting=workflow.meeting,
+            workflow=workflow,
+            job=job,
+            action_type="save_memory",
+            title="Approve durable memory write",
+            payload=plan["approval_payload"],
+        )
+        memory_payload = plan["memory_proposal"]
+        memory = MemoryProposal.objects.create(
+            workspace=workflow.workspace,
+            meeting=workflow.meeting,
+            workflow=workflow,
+            approval=approval,
+            fact=memory_payload["fact"],
+            source=memory_payload["source"],
+            scope=memory_payload["scope"],
+            sensitivity=memory_payload["sensitivity"],
+            confidence=memory_payload["confidence"],
+            metadata=memory_payload["metadata"],
+        )
+        workflow.status = "paused_for_approval"
+        workflow.metadata = {
+            **workflow.metadata,
+            "runtime": plan["runtime"],
+            "agent_activity": activity,
+            "simulation_outputs": plan["simulation_outputs"],
+            "stakeholder_panel": plan["stakeholder_panel"],
+            "approval_policy": "approve_to_act",
+        }
+        workflow.save(update_fields=["status", "metadata", "updated_at"])
+        output = {
+            "job_id": str(job.id) if job else None,
+            "meeting_id": str(workflow.meeting_id),
+            "workflow_run_id": str(workflow.id),
+            "status": workflow.status,
+            "runtime": plan["runtime"],
+            "agent_activity_count": len(activity),
+            "approval_request_id": str(approval.id),
+            "memory_proposal_id": str(memory.id),
+        }
+        record_provider_success("agno")
+        if job:
+            job = succeed_job(job, output=output)
+        emit_event(
+            workspace=workflow.workspace,
+            aggregate_type="workflow_run",
+            aggregate_id=str(workflow.id),
+            event_type="workflow.run.paused_for_approval",
+            payload={
+                **output,
+                "workflow": serialize_workflow_run_payload(workflow),
+                "approval_request": serialize_approval_payload(approval),
+                "memory_proposal": serialize_memory_proposal_payload(memory),
+            },
+        )
+        return output
+    except Exception as exc:
+        error = str(exc)
+        record_provider_failure("agno", error)
+        workflow.status = "failed"
+        workflow.metadata = {**workflow.metadata, "error": error[:4000]}
+        workflow.save(update_fields=["status", "metadata", "updated_at"])
+        if job:
+            job = fail_job(job, error)
+        emit_event(
+            workspace=workflow.workspace,
+            aggregate_type="workflow_run",
+            aggregate_id=str(workflow.id),
+            event_type="workflow.run.failed",
+            payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
+        )
         raise
 
 

@@ -3,6 +3,7 @@ from django.contrib import admin
 
 from .models import (
     ActionItem,
+    ApprovalRequest,
     AudioChunk,
     ContextChunk,
     GeneratedArtifact,
@@ -12,6 +13,7 @@ from .models import (
     MeetingCommand,
     MeetingDecision,
     MeetingSummary,
+    MemoryProposal,
     OutboxEvent,
     ProviderHealth,
     ResearchResult,
@@ -35,8 +37,10 @@ for model in [
     GeneratedArtifact,
     MeetingDecision,
     ActionItem,
+    ApprovalRequest,
     MeetingCommand,
     MeetingSummary,
+    MemoryProposal,
     IdempotencyKey,
     OutboxEvent,
     JobRun,

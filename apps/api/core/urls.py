@@ -18,6 +18,7 @@ from .views import (
     health,
     login_view,
     logout_view,
+    resolve_approval,
     session,
     system_status,
 )
@@ -42,5 +43,6 @@ urlpatterns = [
     path("auth/session/", session, name="auth-session"),
     path("auth/login/", login_view, name="auth-login"),
     path("auth/logout/", logout_view, name="auth-logout"),
+    path("approvals/<uuid:approval_id>/resolve/", resolve_approval, name="approval-resolve"),
     path("", include(router.urls)),
 ]

@@ -124,6 +124,7 @@ CELERY_TASK_ROUTES = {
     "core.update_meeting_summary": {"queue": "llm"},
     "core.health_probe": {"queue": "maintenance"},
     "core.run_searxng_search": {"queue": "research"},
+    "core.run_agentic_workflow": {"queue": "llm"},
     "core.transcribe_audio_chunk": {"queue": "stt"},
 }
 CELERY_TASK_TRACK_STARTED = True
@@ -170,6 +171,8 @@ SUMMARY_MAX_SEGMENTS = max(1, int(os.getenv("SUMMARY_MAX_SEGMENTS", "30")))
 SUMMARY_MAX_CONTEXT_CHUNKS = max(0, int(os.getenv("SUMMARY_MAX_CONTEXT_CHUNKS", "5")))
 SUMMARY_PROMPT_CHAR_LIMIT = max(2000, int(os.getenv("SUMMARY_PROMPT_CHAR_LIMIT", "12000")))
 COMMAND_TEXT_MAX_CHARS = max(100, int(os.getenv("COMMAND_TEXT_MAX_CHARS", "2000")))
+AGENTIC_WORKFLOW_PROMPT_MAX_CHARS = max(100, int(os.getenv("AGENTIC_WORKFLOW_PROMPT_MAX_CHARS", "2000")))
+AGNO_ENABLED = env_bool("AGNO_ENABLED", True)
 COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS = max(1, int(os.getenv("COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS", "30")))
 COMMAND_TASK_TIME_LIMIT_SECONDS = max(COMMAND_TASK_SOFT_TIME_LIMIT_SECONDS, int(os.getenv("COMMAND_TASK_TIME_LIMIT_SECONDS", "45")))
 CELERY_TASK_ANNOTATIONS = {

@@ -155,6 +155,7 @@ class ProviderFailureRecoveryTests(TestCase):
         ProviderHealth.objects.create(provider="faster-whisper", status=ProviderHealth.Status.OK, failure_count=0)
         ProviderHealth.objects.create(provider="ollama", status=ProviderHealth.Status.DEGRADED, failure_count=1, last_error="recent llm error")
         ProviderHealth.objects.create(provider="searxng", status=ProviderHealth.Status.OK, failure_count=0)
+        ProviderHealth.objects.create(provider="agno", status=ProviderHealth.Status.OK, failure_count=0)
 
         degraded = self.client.get("/api/status/")
 

@@ -11,8 +11,10 @@ vi.mock('../api', async () => {
     getMeetingSnapshot: vi.fn(),
     listCommands: vi.fn(),
     listJobs: vi.fn(),
+    resolveApproval: vi.fn(),
     requestArtifact: vi.fn(),
     requestMeetingCommand: vi.fn(),
+    startAgenticWorkflow: vi.fn(),
     uploadAudioChunk: vi.fn(),
   };
 });
@@ -21,7 +23,7 @@ vi.mock('../meetingSocket', () => ({
   connectMeetingSocket: vi.fn(() => vi.fn()),
 }));
 
-import { createTranscriptSegment, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand, uploadAudioChunk } from '../api';
+import { createTranscriptSegment, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand, startAgenticWorkflow, uploadAudioChunk } from '../api';
 import { connectMeetingSocket } from '../meetingSocket';
 
 const now = '2026-05-16T00:00:00.000Z';
@@ -109,6 +111,12 @@ function snapshot(overrides: Partial<MeetingSnapshot> = {}): MeetingSnapshot {
     context_uploads: [],
     research_tasks: [],
     research_results: [],
+    workflow_runs: [],
+    tool_calls: [],
+    approval_requests: [],
+    memory_proposals: [],
+    agent_activity: [],
+    simulation_outputs: [],
     events: [],
     ...overrides,
   };
@@ -118,6 +126,7 @@ const mockedSnapshot = vi.mocked(getMeetingSnapshot);
 const mockedCreateTranscriptSegment = vi.mocked(createTranscriptSegment);
 const mockedRequestCommand = vi.mocked(requestMeetingCommand);
 const mockedRequestArtifact = vi.mocked(requestArtifact);
+const mockedStartAgenticWorkflow = vi.mocked(startAgenticWorkflow);
 const mockedUploadAudioChunk = vi.mocked(uploadAudioChunk);
 const mockedListJobs = vi.mocked(listJobs);
 const mockedListCommands = vi.mocked(listCommands);
@@ -130,6 +139,17 @@ beforeEach(() => {
   mockedCreateTranscriptSegment.mockResolvedValue(segment());
   mockedRequestCommand.mockResolvedValue(command());
   mockedRequestArtifact.mockResolvedValue(artifact());
+  mockedStartAgenticWorkflow.mockResolvedValue({
+    id: 'workflow-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    job: 'job-1',
+    workflow_type: 'war_room',
+    status: 'queued',
+    metadata: {},
+    created_at: now,
+    updated_at: now,
+  });
   mockedUploadAudioChunk.mockResolvedValue({
     id: 'audio-1',
     workspace: 'workspace-1',
@@ -195,6 +215,18 @@ describe('MeetingDashboard', () => {
     await user.click(screen.getByRole('button', { name: 'Request' }));
 
     await waitFor(() => expect(mockedRequestArtifact).toHaveBeenCalledWith('meeting-1', 'chart', 'Launch chart'));
+  });
+
+  it('starts the Agent War Room workflow through API', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+
+    await screen.findByText('Beta Readiness');
+    await user.click(screen.getByRole('tab', { name: 'War Room' }));
+    await user.type(screen.getByPlaceholderText('Ask agent team what to evaluate'), 'Should we launch public beta?');
+    await user.click(screen.getByRole('button', { name: 'Start War Room' }));
+
+    await waitFor(() => expect(mockedStartAgenticWorkflow).toHaveBeenCalledWith('meeting-1', 'war_room', 'Should we launch public beta?'));
   });
 
   it('dispatches socket events into visible transcript state', async () => {

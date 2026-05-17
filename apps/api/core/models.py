@@ -216,6 +216,7 @@ class MeetingCommand(TimestampedModel):
         SUMMARY_REFRESH = "summary_refresh", "Summary refresh"
         RESEARCH_SEARCH = "research_search", "Research search"
         ARTIFACT_REQUEST = "artifact_request", "Artifact request"
+        AGENTIC_WORKFLOW = "agentic_workflow", "Agentic workflow"
         UNSUPPORTED = "unsupported", "Unsupported"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -348,6 +349,63 @@ class ToolCall(TimestampedModel):
     input = models.JSONField(default=dict, blank=True)
     output = models.JSONField(default=dict, blank=True)
     error_message = models.TextField(blank=True)
+
+
+class ApprovalRequest(TimestampedModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        EXPIRED = "expired", "Expired"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="approval_requests")
+    workflow = models.ForeignKey(WorkflowRun, on_delete=models.CASCADE, related_name="approval_requests")
+    job = models.ForeignKey("JobRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="approval_requests")
+    action_type = models.CharField(max_length=80)
+    title = models.CharField(max_length=220)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
+    payload = models.JSONField(default=dict, blank=True)
+    decision_reason = models.TextField(blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "status"], name="core_approval_status_idx"),
+            models.Index(fields=["workspace", "workflow", "created_at"], name="core_approval_workflow_idx"),
+        ]
+
+
+class MemoryProposal(TimestampedModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="memory_proposals")
+    workflow = models.ForeignKey(WorkflowRun, on_delete=models.CASCADE, related_name="memory_proposals")
+    approval = models.ForeignKey(ApprovalRequest, on_delete=models.SET_NULL, null=True, blank=True, related_name="memory_proposals")
+    fact = models.TextField()
+    source = models.CharField(max_length=160, blank=True)
+    scope = models.CharField(max_length=80, default="meeting")
+    sensitivity = models.CharField(max_length=40, default="normal")
+    confidence = models.FloatField(default=0.0)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "status"], name="core_memory_status_idx"),
+            models.Index(fields=["workspace", "workflow", "created_at"], name="core_memory_workflow_idx"),
+        ]
 
 
 class IdempotencyKey(TimestampedModel):

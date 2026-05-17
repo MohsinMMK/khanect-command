@@ -5,15 +5,19 @@ import {
   getMeetingSnapshot,
   listCommands,
   listJobs,
+  resolveApproval,
   requestArtifact,
   requestMeetingCommand,
+  startAgenticWorkflow,
   uploadAudioChunk,
   type GeneratedArtifact,
   type Meeting,
+  type WorkflowRun,
 } from '../api';
 import { connectMeetingSocket } from '../meetingSocket';
 import { initialMeetingState, meetingReducer } from '../meetingReducer';
 import { ActivityFeed } from './ActivityFeed';
+import { AgentWarRoomPanel } from './AgentWarRoomPanel';
 import { ArtifactPanel } from './ArtifactPanel';
 import { CommandPanel } from './CommandPanel';
 import { JobStatusPanel } from './JobStatusPanel';
@@ -56,7 +60,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
       meetingId,
       onEvent: (event) => {
         dispatch({ type: 'eventReceived', event });
-        if (['artifact.ready', 'artifact.failed', 'research.completed', 'research.failed'].includes(event.event_type)) {
+        if (['artifact.ready', 'artifact.failed', 'research.completed', 'research.failed', 'workflow.run.paused_for_approval', 'workflow.run.failed', 'approval.approved', 'approval.rejected'].includes(event.event_type)) {
           void loadSnapshot().catch((err) => setError(String(err)));
         }
       },
@@ -162,6 +166,34 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
     }
   }
 
+  async function runAgenticWorkflow(workflowType: WorkflowRun['workflow_type'], prompt: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const workflow = await startAgenticWorkflow(meetingId, workflowType, prompt);
+      dispatch({ type: 'agenticWorkflowRequested', workflow });
+      await refreshAsyncState();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitApproval(approvalId: string, decision: 'approved' | 'rejected', reason: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const approval = await resolveApproval(approvalId, decision, reason);
+      dispatch({ type: 'approvalResolved', approval });
+      await loadSnapshot();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!state.meeting) {
     return (
       <Card>
@@ -249,11 +281,15 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
               <Tabs defaultValue="memory">
                 <TabsList>
                   <TabsTrigger value="memory">Memory</TabsTrigger>
+                  <TabsTrigger value="war-room">War Room</TabsTrigger>
                   <TabsTrigger value="activity">Activity</TabsTrigger>
                   <TabsTrigger value="jobs">Jobs</TabsTrigger>
                 </TabsList>
                 <TabsContent value="memory" className="pt-4">
                   <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} contextUploads={state.contextUploads} researchTasks={state.researchTasks} researchResults={state.researchResults} />
+                </TabsContent>
+                <TabsContent value="war-room" className="pt-4">
+                  <AgentWarRoomPanel workflows={state.workflowRuns} toolCalls={state.toolCalls} agentActivity={state.agentActivity} approvalRequests={state.approvalRequests} memoryProposals={state.memoryProposals} simulationOutputs={state.simulationOutputs} onStartWorkflow={runAgenticWorkflow} onResolveApproval={submitApproval} busy={isBusy} />
                 </TabsContent>
                 <TabsContent value="activity" className="pt-4">
                   <ScrollArea className="h-[32rem]">

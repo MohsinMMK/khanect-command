@@ -20,7 +20,8 @@ dependencies = [
   "cryptography>=43.0,<46.0",
   "openai>=1.100,<3.0",
   "fastembed>=0.8,<0.9",
-  "python-pptx>=1.0,<1.1"
+  "python-pptx>=1.0,<1.1",
+  "agno>=2.6.5,<2.7"
 ]
 
 [project.optional-dependencies]

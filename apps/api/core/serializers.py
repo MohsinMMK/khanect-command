@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from .models import (
     ActionItem,
+    ApprovalRequest,
     AudioChunk,
     GeneratedArtifact,
     JobRun,
@@ -13,15 +14,18 @@ from .models import (
     MeetingCommand,
     MeetingDecision,
     MeetingSummary,
+    MemoryProposal,
     OutboxEvent,
     ProviderCredential,
     ProviderHealth,
     ResearchResult,
     ResearchTask,
+    ToolCall,
     TranscriptSegment,
     UploadedContext,
     Workspace,
     WorkspaceMembership,
+    WorkflowRun,
 )
 
 
@@ -160,6 +164,66 @@ class ResearchTaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = ResearchTask
         fields = ["id", "workspace", "meeting", "job", "query", "trigger_source", "status", "summary", "error_message", "metadata", "results", "created_at", "updated_at"]
+        read_only_fields = fields
+
+
+class WorkflowRunSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WorkflowRun
+        fields = ["id", "workspace", "meeting", "job", "workflow_type", "status", "metadata", "created_at", "updated_at"]
+        read_only_fields = fields
+
+
+class ToolCallSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ToolCall
+        fields = ["id", "workspace", "meeting", "workflow", "job", "tool_name", "status", "input", "output", "error_message", "created_at", "updated_at"]
+        read_only_fields = fields
+
+
+class ApprovalRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ApprovalRequest
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "workflow",
+            "job",
+            "action_type",
+            "title",
+            "status",
+            "payload",
+            "decision_reason",
+            "resolved_by",
+            "resolved_at",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class MemoryProposalSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MemoryProposal
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "workflow",
+            "approval",
+            "fact",
+            "source",
+            "scope",
+            "sensitivity",
+            "confidence",
+            "status",
+            "expires_at",
+            "approved_at",
+            "metadata",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = fields
 
 

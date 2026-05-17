@@ -162,7 +162,7 @@ export type MeetingCommand = {
   transcript_segment: string | null;
   source: string;
   command_text: string;
-  command_type: 'summary_refresh' | 'research_search' | 'artifact_request' | 'unsupported';
+  command_type: 'summary_refresh' | 'research_search' | 'artifact_request' | 'agentic_workflow' | 'unsupported';
   status: 'queued' | 'running' | 'completed' | 'failed' | 'unsupported';
   result: Record<string, unknown>;
   result_text: string;
@@ -240,6 +240,90 @@ export type ResearchTask = {
   updated_at: string;
 };
 
+export type WorkflowRun = {
+  id: string;
+  workspace: string | null;
+  meeting: string | null;
+  job: string | null;
+  workflow_type: 'war_room' | 'future_simulation' | 'stakeholder_panel' | 'memory_mint' | 'artifact_pack' | string;
+  status: 'queued' | 'running' | 'paused_for_approval' | 'succeeded' | 'failed' | string;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ToolCall = {
+  id: string;
+  workspace: string | null;
+  meeting: string | null;
+  workflow: string | null;
+  job: string | null;
+  tool_name: string;
+  status: string;
+  input: Record<string, any>;
+  output: Record<string, any>;
+  error_message: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ApprovalRequest = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  workflow: string;
+  job: string | null;
+  action_type: string;
+  title: string;
+  status: 'pending' | 'approved' | 'rejected' | 'expired' | string;
+  payload: Record<string, any>;
+  decision_reason: string;
+  resolved_by: number | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MemoryProposal = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  workflow: string;
+  approval: string | null;
+  fact: string;
+  source: string;
+  scope: string;
+  sensitivity: string;
+  confidence: number;
+  status: 'pending' | 'approved' | 'rejected' | string;
+  expires_at: string | null;
+  approved_at: string | null;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AgentActivity = {
+  workflow: string;
+  workflow_type: string;
+  agent: string;
+  tool_call_id: string;
+  tool_name: string;
+  status: string;
+  current_task: string;
+  confidence: number;
+  output: Record<string, any>;
+  requires_approval: boolean;
+  updated_at: string;
+};
+
+export type SimulationOutput = {
+  workflow: string;
+  workflow_type: string;
+  prompt: string;
+  scenarios: Array<{ name: string; outcome: string; risk: string }>;
+};
+
 export type OutboxEvent = {
   id: string;
   workspace: string | null;
@@ -264,6 +348,12 @@ export type MeetingSnapshot = {
   context_uploads: UploadedContext[];
   research_tasks: ResearchTask[];
   research_results: ResearchResult[];
+  workflow_runs?: WorkflowRun[];
+  tool_calls?: ToolCall[];
+  approval_requests?: ApprovalRequest[];
+  memory_proposals?: MemoryProposal[];
+  agent_activity?: AgentActivity[];
+  simulation_outputs?: SimulationOutput[];
   events: OutboxEvent[];
 };
 
@@ -439,6 +529,22 @@ export async function requestMeetingCommand(meetingId: string, commandText: stri
     method: 'POST',
     headers: { 'Idempotency-Key': idempotencyKey('command') },
     body: JSON.stringify({ command_text: commandText, source: 'typed' }),
+  });
+}
+
+export async function startAgenticWorkflow(meetingId: string, workflowType: WorkflowRun['workflow_type'], prompt: string): Promise<WorkflowRun> {
+  return apiFetch<WorkflowRun>(`/api/meetings/${meetingId}/agentic-workflows/`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('agentic-workflow') },
+    body: JSON.stringify({ workflow_type: workflowType, prompt, options: {} }),
+  });
+}
+
+export async function resolveApproval(approvalId: string, decision: 'approved' | 'rejected', reason: string): Promise<ApprovalRequest> {
+  return apiFetch<ApprovalRequest>(`/api/approvals/${approvalId}/resolve/`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('approval') },
+    body: JSON.stringify({ decision, reason }),
   });
 }
 

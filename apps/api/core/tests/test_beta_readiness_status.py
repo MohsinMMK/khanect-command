@@ -20,7 +20,7 @@ class BetaReadinessStatusTests(TestCase):
     @patch("core.status.check_worker", return_value={"status": "ok", "worker_count": 1, "latency_ms": 1})
     @patch("core.status.check_redis", return_value={"status": "ok", "latency_ms": 1})
     def test_status_includes_beta_readiness_keys(self, _redis, _worker):
-        for provider in ["faster-whisper", "ollama", "searxng"]:
+        for provider in ["faster-whisper", "ollama", "searxng", "agno"]:
             ProviderHealth.objects.create(provider=provider, status=ProviderHealth.Status.OK)
 
         response = self.client.get("/api/status/")

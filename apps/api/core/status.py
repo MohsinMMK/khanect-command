@@ -14,7 +14,7 @@ from config.celery import app as celery_app
 from .logging import duration_ms, safe_error
 from .models import JobRun, OutboxEvent, ProviderHealth
 
-EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng"]
+EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "agno"]
 CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "outbox", "maintenance"]
 
 

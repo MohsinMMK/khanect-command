@@ -19,9 +19,11 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .models import ActionItem, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext, Workspace, WorkspaceMembership
+from .agentic import AGENTIC_WORKFLOW_TYPES
+from .models import ActionItem, ApprovalRequest, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace, WorkspaceMembership
 from .serializers import (
     ActionItemSerializer,
+    ApprovalRequestSerializer,
     AudioChunkSerializer,
     AuthSessionSerializer,
     GeneratedArtifactSerializer,
@@ -31,14 +33,17 @@ from .serializers import (
     MeetingDecisionSerializer,
     MeetingSerializer,
     MeetingSummarySerializer,
+    MemoryProposalSerializer,
     OutboxEventSerializer,
     AiProviderSettingsSerializer,
     ProviderCredentialSerializer,
     ProviderHealthSerializer,
     ResearchResultSerializer,
     ResearchTaskSerializer,
+    ToolCallSerializer,
     TranscriptSegmentSerializer,
     UploadedContextSerializer,
+    WorkflowRunSerializer,
     WorkspaceSerializer,
 )
 from .services import (
@@ -49,11 +54,14 @@ from .services import (
     ingest_context,
     request_artifact,
     request_audio_transcription,
+    request_agentic_workflow,
     request_llm_generation,
     request_meeting_command,
     request_research_search,
     request_summary_update,
     retrieve_context,
+    serialize_approval_payload,
+    serialize_memory_proposal_payload,
     store_audio_file,
     accessible_workspaces,
     user_can_manage_workspace,
@@ -116,6 +124,10 @@ def serialize_session(request):
     ).data
 
 
+def owned_approvals(request):
+    return ApprovalRequest.objects.filter(models.Q(workspace__owner=request.user) | models.Q(workspace__memberships__user=request.user)).distinct()
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(_request):
@@ -137,6 +149,48 @@ def system_status(_request):
     payload = build_status()
     http_status = status.HTTP_503_SERVICE_UNAVAILABLE if payload["status"] == "down" else status.HTTP_200_OK
     return Response(payload, status=http_status)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def resolve_approval(request, approval_id):
+    approval = get_object_or_404(owned_approvals(request).select_related("workspace", "meeting", "workflow"), id=approval_id)
+    decision = str(request.data.get("decision") or "").strip()
+    if decision not in {ApprovalRequest.Status.APPROVED, ApprovalRequest.Status.REJECTED}:
+        raise ValidationError({"decision": "Decision must be approved or rejected."})
+    if approval.status != ApprovalRequest.Status.PENDING:
+        raise ValidationError({"approval": "Approval has already been resolved."})
+    if approval.action_type.startswith("admin_") and not user_can_manage_workspace(request.user, approval.workspace):
+        raise PermissionDenied("Only workspace owners and admins can approve admin-level agent actions.")
+    reason = str(request.data.get("reason") or "").strip()[:1000]
+    approval.status = decision
+    approval.decision_reason = reason
+    approval.resolved_by = request.user
+    approval.resolved_at = timezone.now()
+    approval.save(update_fields=["status", "decision_reason", "resolved_by", "resolved_at", "updated_at"])
+    memory_updates = []
+    for proposal in MemoryProposal.objects.filter(approval=approval):
+        proposal.status = MemoryProposal.Status.APPROVED if decision == ApprovalRequest.Status.APPROVED else MemoryProposal.Status.REJECTED
+        proposal.approved_at = approval.resolved_at if decision == ApprovalRequest.Status.APPROVED else None
+        proposal.save(update_fields=["status", "approved_at", "updated_at"])
+        memory_updates.append(serialize_memory_proposal_payload(proposal))
+    if not ApprovalRequest.objects.filter(workflow=approval.workflow, status=ApprovalRequest.Status.PENDING).exists():
+        approval.workflow.status = "succeeded"
+        approval.workflow.metadata = {**approval.workflow.metadata, "approval_resolved": True}
+        approval.workflow.save(update_fields=["status", "metadata", "updated_at"])
+    emit_event(
+        workspace=approval.workspace,
+        aggregate_type="approval_request",
+        aggregate_id=str(approval.id),
+        event_type=f"approval.{decision}",
+        payload={
+            "meeting_id": str(approval.meeting_id),
+            "workflow_run_id": str(approval.workflow_id),
+            "approval_request": serialize_approval_payload(approval),
+            "memory_proposals": memory_updates,
+        },
+    )
+    return Response(ApprovalRequestSerializer(approval).data)
 
 
 @api_view(["GET"])
@@ -340,6 +394,18 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         ).order_by("created_at")[:500]
         research_tasks = ResearchTask.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         research_results = ResearchResult.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("created_at")[:200]
+        workflow_runs = list(WorkflowRun.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100])
+        workflow_ids = [workflow.id for workflow in workflow_runs]
+        tool_calls = ToolCall.objects.filter(workspace=meeting.workspace, meeting=meeting, workflow_id__in=workflow_ids).order_by("-created_at")[:300]
+        approval_requests = ApprovalRequest.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
+        memory_proposals = MemoryProposal.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
+        agent_activity = []
+        simulation_outputs = []
+        for workflow in workflow_runs:
+            for item in workflow.metadata.get("agent_activity", []):
+                agent_activity.append({**item, "workflow": str(workflow.id), "workflow_type": workflow.workflow_type})
+            for item in workflow.metadata.get("simulation_outputs", []):
+                simulation_outputs.append({**item, "workflow": str(workflow.id), "workflow_type": workflow.workflow_type})
         return Response(
             {
                 "meeting": self.get_serializer(meeting).data,
@@ -353,7 +419,48 @@ class MeetingViewSet(WorkspaceScopedViewSet):
                 "context_uploads": UploadedContextSerializer(context_uploads, many=True).data,
                 "research_tasks": ResearchTaskSerializer(research_tasks, many=True).data,
                 "research_results": ResearchResultSerializer(research_results, many=True).data,
+                "workflow_runs": WorkflowRunSerializer(workflow_runs, many=True).data,
+                "tool_calls": ToolCallSerializer(tool_calls, many=True).data,
+                "approval_requests": ApprovalRequestSerializer(approval_requests, many=True).data,
+                "memory_proposals": MemoryProposalSerializer(memory_proposals, many=True).data,
+                "agent_activity": agent_activity,
+                "simulation_outputs": simulation_outputs,
                 "events": OutboxEventSerializer(events, many=True).data,
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="agentic-workflows")
+    def agentic_workflows(self, request, pk=None):
+        meeting = self.get_object()
+        workflow_type = str(request.data.get("workflow_type") or "").strip()
+        if workflow_type not in AGENTIC_WORKFLOW_TYPES:
+            raise ValidationError({"workflow_type": f"Must be one of: {', '.join(sorted(AGENTIC_WORKFLOW_TYPES))}."})
+        prompt = str(request.data.get("prompt") or "").strip()
+        if not prompt:
+            raise ValidationError({"prompt": "Prompt is required."})
+        if len(prompt) > settings.AGENTIC_WORKFLOW_PROMPT_MAX_CHARS:
+            raise ValidationError({"prompt": "Prompt is too long."})
+        options = request.data.get("options") or {}
+        if not isinstance(options, dict):
+            raise ValidationError({"options": "Options must be an object."})
+        workflow = request_agentic_workflow(workspace=meeting.workspace, meeting=meeting, workflow_type=workflow_type, prompt=prompt, options=options)
+        return Response(WorkflowRunSerializer(workflow).data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["get"], url_path=r"agentic-workflows/(?P<workflow_id>[^/.]+)")
+    def agentic_workflow_detail(self, _request, pk=None, workflow_id=None):
+        meeting = self.get_object()
+        workflow = get_object_or_404(WorkflowRun.objects.filter(workspace=meeting.workspace, meeting=meeting), id=workflow_id)
+        tool_calls = ToolCall.objects.filter(workspace=meeting.workspace, meeting=meeting, workflow=workflow).order_by("created_at")
+        approvals = ApprovalRequest.objects.filter(workspace=meeting.workspace, meeting=meeting, workflow=workflow).order_by("-created_at")
+        memories = MemoryProposal.objects.filter(workspace=meeting.workspace, meeting=meeting, workflow=workflow).order_by("-created_at")
+        return Response(
+            {
+                "workflow": WorkflowRunSerializer(workflow).data,
+                "tool_calls": ToolCallSerializer(tool_calls, many=True).data,
+                "approval_requests": ApprovalRequestSerializer(approvals, many=True).data,
+                "memory_proposals": MemoryProposalSerializer(memories, many=True).data,
+                "agent_activity": workflow.metadata.get("agent_activity", []),
+                "simulation_outputs": workflow.metadata.get("simulation_outputs", []),
             }
         )
 

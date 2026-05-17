@@ -1,4 +1,4 @@
-import type { ActionItem, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSnapshot, MeetingSummary, OutboxEvent, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext } from './api';
+import type { ActionItem, AgentActivity, ApprovalRequest, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSnapshot, MeetingSummary, MemoryProposal, OutboxEvent, ResearchResult, ResearchTask, SimulationOutput, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun } from './api';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
@@ -14,6 +14,12 @@ export type MeetingState = {
   contextUploads: UploadedContext[];
   researchTasks: ResearchTask[];
   researchResults: ResearchResult[];
+  workflowRuns: WorkflowRun[];
+  toolCalls: ToolCall[];
+  approvalRequests: ApprovalRequest[];
+  memoryProposals: MemoryProposal[];
+  agentActivity: AgentActivity[];
+  simulationOutputs: SimulationOutput[];
   events: OutboxEvent[];
   connectionStatus: ConnectionStatus;
   lastSnapshotAt: string | null;
@@ -25,6 +31,8 @@ export type MeetingAction =
   | { type: 'segmentCreated'; segment: TranscriptSegment }
   | { type: 'artifactRequested'; artifact: GeneratedArtifact }
   | { type: 'commandRequested'; command: MeetingCommand }
+  | { type: 'agenticWorkflowRequested'; workflow: WorkflowRun }
+  | { type: 'approvalResolved'; approval: ApprovalRequest }
   | { type: 'commandsLoaded'; commands: MeetingCommand[] }
   | { type: 'jobsLoaded'; jobs: JobRun[] }
   | { type: 'meetingEnded'; meeting: Meeting }
@@ -42,6 +50,12 @@ export const initialMeetingState: MeetingState = {
   contextUploads: [],
   researchTasks: [],
   researchResults: [],
+  workflowRuns: [],
+  toolCalls: [],
+  approvalRequests: [],
+  memoryProposals: [],
+  agentActivity: [],
+  simulationOutputs: [],
   events: [],
   connectionStatus: 'idle',
   lastSnapshotAt: null,
@@ -93,6 +107,22 @@ function sortResearchResults(items: ResearchResult[]): ResearchResult[] {
   return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
+function sortWorkflowRuns(items: WorkflowRun[]): WorkflowRun[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function sortToolCalls(items: ToolCall[]): ToolCall[] {
+  return byId(items).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function sortApprovalRequests(items: ApprovalRequest[]): ApprovalRequest[] {
+  return byId(items).sort((a, b) => a.status.localeCompare(b.status) || b.created_at.localeCompare(a.created_at));
+}
+
+function sortMemoryProposals(items: MemoryProposal[]): MemoryProposal[] {
+  return byId(items).sort((a, b) => a.status.localeCompare(b.status) || b.created_at.localeCompare(a.created_at));
+}
+
 function segmentFromEvent(event: OutboxEvent): TranscriptSegment | null {
   if (event.event_type !== 'transcript.segment.created') return null;
   return event.payload.segment ?? null;
@@ -116,6 +146,27 @@ function commandFromEvent(event: OutboxEvent): MeetingCommand | null {
 function summaryFromEvent(event: OutboxEvent): MeetingSummary | null {
   if (!['meeting.summary.queued', 'meeting.summary.updated', 'meeting.summary.failed'].includes(event.event_type)) return null;
   return event.payload.summary ?? null;
+}
+
+function workflowFromEvent(event: OutboxEvent): WorkflowRun | null {
+  if (!['workflow.run.queued', 'workflow.run.started', 'workflow.run.paused_for_approval', 'workflow.run.failed'].includes(event.event_type)) return null;
+  return event.payload.workflow ?? null;
+}
+
+function toolCallFromEvent(event: OutboxEvent): ToolCall | null {
+  if (event.event_type !== 'agent.tool.succeeded') return null;
+  return event.payload.tool_call ?? null;
+}
+
+function approvalFromEvent(event: OutboxEvent): ApprovalRequest | null {
+  if (!['workflow.run.paused_for_approval', 'approval.approved', 'approval.rejected'].includes(event.event_type)) return null;
+  return event.payload.approval_request ?? null;
+}
+
+function memoryProposalsFromEvent(event: OutboxEvent): MemoryProposal[] {
+  if (event.event_type === 'workflow.run.paused_for_approval' && event.payload.memory_proposal) return [event.payload.memory_proposal];
+  if (['approval.approved', 'approval.rejected'].includes(event.event_type) && Array.isArray(event.payload.memory_proposals)) return event.payload.memory_proposals;
+  return [];
 }
 
 function newerSummary(current: MeetingSummary | null, incoming: MeetingSummary | null): MeetingSummary | null {
@@ -142,6 +193,12 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
         contextUploads: sortContextUploads(action.snapshot.context_uploads ?? []),
         researchTasks: sortResearchTasks(action.snapshot.research_tasks ?? []),
         researchResults: sortResearchResults(action.snapshot.research_results ?? []),
+        workflowRuns: sortWorkflowRuns(action.snapshot.workflow_runs ?? []),
+        toolCalls: sortToolCalls(action.snapshot.tool_calls ?? []),
+        approvalRequests: sortApprovalRequests(action.snapshot.approval_requests ?? []),
+        memoryProposals: sortMemoryProposals(action.snapshot.memory_proposals ?? []),
+        agentActivity: action.snapshot.agent_activity ?? [],
+        simulationOutputs: action.snapshot.simulation_outputs ?? [],
         events: sortEvents(action.snapshot.events),
         lastSnapshotAt: new Date().toISOString(),
       };
@@ -151,6 +208,10 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
       const actionItem = actionItemFromEvent(action.event);
       const command = commandFromEvent(action.event);
       const summary = summaryFromEvent(action.event);
+      const workflow = workflowFromEvent(action.event);
+      const toolCall = toolCallFromEvent(action.event);
+      const approval = approvalFromEvent(action.event);
+      const memoryProposals = memoryProposalsFromEvent(action.event);
       return {
         ...state,
         segments: segment ? sortSegments([...state.segments, segment]) : state.segments,
@@ -158,6 +219,10 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
         actionItems: actionItem ? sortActionItems([...state.actionItems, actionItem]) : state.actionItems,
         summary: newerSummary(state.summary, summary),
         commands: command ? sortCommands([...state.commands, command]) : state.commands,
+        workflowRuns: workflow ? sortWorkflowRuns([...state.workflowRuns, workflow]) : state.workflowRuns,
+        toolCalls: toolCall ? sortToolCalls([...state.toolCalls, toolCall]) : state.toolCalls,
+        approvalRequests: approval ? sortApprovalRequests([...state.approvalRequests, approval]) : state.approvalRequests,
+        memoryProposals: memoryProposals.length ? sortMemoryProposals([...state.memoryProposals, ...memoryProposals]) : state.memoryProposals,
         events: sortEvents([...state.events, action.event]),
       };
     }
@@ -167,6 +232,10 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
       return { ...state, artifacts: sortArtifacts([...state.artifacts, action.artifact]) };
     case 'commandRequested':
       return { ...state, commands: sortCommands([...state.commands, action.command]) };
+    case 'agenticWorkflowRequested':
+      return { ...state, workflowRuns: sortWorkflowRuns([...state.workflowRuns, action.workflow]) };
+    case 'approvalResolved':
+      return { ...state, approvalRequests: sortApprovalRequests([...state.approvalRequests, action.approval]) };
     case 'commandsLoaded':
       return { ...state, commands: sortCommands([...state.commands, ...action.commands]) };
     case 'jobsLoaded':

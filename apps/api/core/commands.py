@@ -21,6 +21,8 @@ def classify_command(text: str) -> CommandIntent:
     if any(term in normalized for term in ["research", "search", "look up", "find "]):
         query = _strip_prefixes(text, ["research", "search", "look up", "find"])
         return CommandIntent(MeetingCommand.CommandType.RESEARCH_SEARCH, {"query": query or text})
+    if any(term in normalized for term in ["war room", "agent team", "agentic workflow", "future simulation", "stakeholder panel", "memory mint"]):
+        return CommandIntent(MeetingCommand.CommandType.AGENTIC_WORKFLOW, {"workflow_type": _agentic_workflow_type(normalized), "prompt": text.strip()})
     if any(term in normalized for term in ["artifact", "chart", "diagram", "mermaid", "deck", "pptx", "slides"]):
         return CommandIntent(MeetingCommand.CommandType.ARTIFACT_REQUEST, {"kind": _artifact_kind(normalized), "title": _artifact_title(text)})
     return CommandIntent(MeetingCommand.CommandType.UNSUPPORTED, {"reason": "No supported command intent detected."})
@@ -32,6 +34,16 @@ def _artifact_kind(normalized: str) -> str:
     if "deck" in normalized or "pptx" in normalized or "slides" in normalized:
         return GeneratedArtifact.Kind.PPTX
     return GeneratedArtifact.Kind.CHART
+
+
+def _agentic_workflow_type(normalized: str) -> str:
+    if "future simulation" in normalized:
+        return "future_simulation"
+    if "stakeholder panel" in normalized:
+        return "stakeholder_panel"
+    if "memory mint" in normalized:
+        return "memory_mint"
+    return "war_room"
 
 
 def _artifact_title(text: str) -> str:

@@ -14,7 +14,8 @@ from django.db.models import Q
 from pgvector.django import CosineDistance
 
 from .knowledge import build_pre_meeting_brief, embed_query, embed_texts, fallback_embedding
-from .models import ActionItem, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, OutboxEvent, ResearchTask, TranscriptSegment, UploadedContext, Workspace
+from .agentic import AGENTIC_WORKFLOW_TYPES
+from .models import ActionItem, ApprovalRequest, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace
 from .outbox import dispatch_event, meeting_id_for_event
 
 
@@ -139,6 +140,122 @@ def serialize_summary_payload(summary: MeetingSummary) -> dict[str, Any]:
         "created_at": summary.created_at.isoformat(),
         "updated_at": summary.updated_at.isoformat(),
     }
+
+
+def serialize_workflow_run_payload(workflow: WorkflowRun) -> dict[str, Any]:
+    return {
+        "id": str(workflow.id),
+        "workspace": str(workflow.workspace_id) if workflow.workspace_id else None,
+        "meeting": str(workflow.meeting_id) if workflow.meeting_id else None,
+        "job": str(workflow.job_id) if workflow.job_id else None,
+        "workflow_type": workflow.workflow_type,
+        "status": workflow.status,
+        "metadata": workflow.metadata,
+        "created_at": workflow.created_at.isoformat(),
+        "updated_at": workflow.updated_at.isoformat(),
+    }
+
+
+def serialize_tool_call_payload(tool_call: ToolCall) -> dict[str, Any]:
+    return {
+        "id": str(tool_call.id),
+        "workspace": str(tool_call.workspace_id) if tool_call.workspace_id else None,
+        "meeting": str(tool_call.meeting_id) if tool_call.meeting_id else None,
+        "workflow": str(tool_call.workflow_id) if tool_call.workflow_id else None,
+        "job": str(tool_call.job_id) if tool_call.job_id else None,
+        "tool_name": tool_call.tool_name,
+        "status": tool_call.status,
+        "input": tool_call.input,
+        "output": tool_call.output,
+        "error_message": tool_call.error_message,
+        "created_at": tool_call.created_at.isoformat(),
+        "updated_at": tool_call.updated_at.isoformat(),
+    }
+
+
+def serialize_approval_payload(approval: ApprovalRequest) -> dict[str, Any]:
+    return {
+        "id": str(approval.id),
+        "workspace": str(approval.workspace_id),
+        "meeting": str(approval.meeting_id),
+        "workflow": str(approval.workflow_id),
+        "job": str(approval.job_id) if approval.job_id else None,
+        "action_type": approval.action_type,
+        "title": approval.title,
+        "status": approval.status,
+        "payload": approval.payload,
+        "decision_reason": approval.decision_reason,
+        "resolved_by": approval.resolved_by_id,
+        "resolved_at": approval.resolved_at.isoformat() if approval.resolved_at else None,
+        "created_at": approval.created_at.isoformat(),
+        "updated_at": approval.updated_at.isoformat(),
+    }
+
+
+def serialize_memory_proposal_payload(proposal: MemoryProposal) -> dict[str, Any]:
+    return {
+        "id": str(proposal.id),
+        "workspace": str(proposal.workspace_id),
+        "meeting": str(proposal.meeting_id),
+        "workflow": str(proposal.workflow_id),
+        "approval": str(proposal.approval_id) if proposal.approval_id else None,
+        "fact": proposal.fact,
+        "source": proposal.source,
+        "scope": proposal.scope,
+        "sensitivity": proposal.sensitivity,
+        "confidence": proposal.confidence,
+        "status": proposal.status,
+        "expires_at": proposal.expires_at.isoformat() if proposal.expires_at else None,
+        "approved_at": proposal.approved_at.isoformat() if proposal.approved_at else None,
+        "metadata": proposal.metadata,
+        "created_at": proposal.created_at.isoformat(),
+        "updated_at": proposal.updated_at.isoformat(),
+    }
+
+
+@transaction.atomic
+def request_agentic_workflow(*, workspace, meeting, workflow_type: str, prompt: str, options: dict[str, Any] | None = None) -> WorkflowRun:
+    if workflow_type not in AGENTIC_WORKFLOW_TYPES:
+        raise ValueError("Unsupported agentic workflow type.")
+    options = options or {}
+    job = JobRun.objects.create(
+        workspace=workspace,
+        job_type=f"agentic.{workflow_type}",
+        provider="agno",
+        input={"meeting_id": str(meeting.id), "workflow_type": workflow_type, "prompt": prompt, "options": options},
+    )
+    workflow = WorkflowRun.objects.create(
+        workspace=workspace,
+        meeting=meeting,
+        job=job,
+        workflow_type=workflow_type,
+        status="queued",
+        metadata={
+            "prompt": prompt,
+            "options": options,
+            "agent_activity": [],
+            "simulation_outputs": [],
+            "runtime": "pending",
+            "approval_policy": "approve_to_act",
+        },
+    )
+    job.input["workflow_run_id"] = str(workflow.id)
+    job.save(update_fields=["input", "updated_at"])
+    emit_event(
+        workspace=workspace,
+        aggregate_type="workflow_run",
+        aggregate_id=str(workflow.id),
+        event_type="workflow.run.queued",
+        payload={"meeting_id": str(meeting.id), "workflow_run_id": str(workflow.id), "job_id": str(job.id), "workflow": serialize_workflow_run_payload(workflow)},
+    )
+
+    def enqueue() -> None:
+        from .tasks import run_agentic_workflow
+
+        run_agentic_workflow.apply_async(args=[str(workflow.id)], queue="llm")
+
+    transaction.on_commit(enqueue)
+    return workflow
 
 
 @transaction.atomic
