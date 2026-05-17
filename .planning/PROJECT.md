@@ -8,16 +8,15 @@ A production-minded real-time AI meeting assistant and workflow automation SaaS.
 
 Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## Current Milestone: v1.2 Production Beta Readiness — Planned
+## Current Milestone: Production Beta — Live
 
-**Goal:** Move the completed private v1.1 product slice toward a safe production beta through stabilization, production operations proof, live provider validation, beta-facing UX, and an approval-gated public exposure path.
+**Goal:** Keep the live `command.khanect.com` beta honest, recoverable, and ready for limited beta users before adding more v1.3 feature scope.
 
-**Planned focus:**
-- Pin dependencies, expand frontend tests, and harden release gates.
-- Prove backup/restore/media/outbox/readiness operations before real users.
-- Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
-- Improve meeting memory/search, artifact UX, command guidance, and beta documentation.
-- Update public exposure packet and stage checklist; execute public exposure only after explicit approval.
+**Current focus:**
+- Keep living docs, planning state, and ops runbooks aligned with the live deployment.
+- Run repeatable public QA before real beta user sessions.
+- Track degraded readiness signals instead of hiding them.
+- Keep future DNS/proxy/firewall/TLS/Caddy/Compose/provider mutations approval-gated.
 
 ## Requirements
 
@@ -43,10 +42,10 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [x] v1.2 Production Beta Readiness: complete; public exposure approval path staged, public execution not approved/not executed.
-- [ ] Public exposure execution only after explicit approval packet acceptance.
-- [ ] Durable multi-process outbox dispatcher implementation or explicit risk-accepted deferral.
-- [ ] Live Ollama/SearXNG deployment or honest degraded beta mode decision.
+- [x] v1.2 Production Beta Readiness: complete.
+- [x] Public beta exposure for `command.khanect.com`: approved and executed after explicit approval.
+- [ ] Production beta readiness caveats: classify/resolve historical dead letters, unpublished outbox rows, and durable backup evidence status.
+- [ ] Live Ollama/SearXNG deployment remains deferred unless separately approved; honest degraded beta mode is the current default.
 
 ### Validated in v1.2
 
@@ -69,7 +68,8 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - ✓ Public exposure approval packet updated with v1.2 evidence.
 - ✓ App-level abuse throttles added before exposure.
 - ✓ Public exposure dry-run/rollback docs and preflight script staged.
-- ✓ Public exposure decision recorded as NOT EXECUTED pending explicit approval.
+- ✓ Public exposure decision was later updated to EXECUTED after explicit user approval for `command.khanect.com`.
+- ✓ Production beta acceptance verified public `/` HTTP 200, `/api/health/` HTTP 200, `/api/status/` HTTP 403, release gate PASS, and browser QA of Agent War Room workflow/approval rejection/refresh/mobile behavior.
 
 ### Out of Scope
 
@@ -94,7 +94,7 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 - **Memory**: reserve 1.5GB for OS/runners; app stack max ~4.5GB.
 - **Disk**: keep under 70GB used; rotate logs/audio chunks.
 - **Reliability**: outbox, idempotency, JobRun, ProviderHealth built early.
-- **Deployment**: isolate under `/opt/khanect/infra/meeting-ai`.
+- **Deployment**: active beta app path `/opt/khanect/projects/command`; static frontend served from `/opt/khanect/public/command.khanect.com/dist`; Compose project `khanect-command`.
 - **Security**: ask before destructive VPS/DNS/billing/firewall changes.
 
 ## Key Decisions
@@ -108,7 +108,8 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 | Ollama small models only | Avoid paid API default while respecting RAM | ✓ Integrated with bounded calls and degradation |
 | GSD fine granularity + quality profile | User selected detailed, high-quality execution | ✓ Good |
 | Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | ✓ Good |
-| v1.2 combined scope | User selected all directions: production readiness, public exposure path, product features, stabilization | - Planned |
+| v1.2 combined scope | User selected all directions: production readiness, public exposure path, product features, stabilization | ✓ Complete |
+| Bounded public beta exposure | User approved `command.khanect.com` after approval packet; Caddy serves frontend and proxies API/WebSocket while app ports stay localhost-only | ✓ Live |
 
 ---
 ## Evolution
@@ -129,4 +130,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-16 after v1.2 completion.*
+*Last updated: 2026-05-18 after production beta deployment reconciliation.*

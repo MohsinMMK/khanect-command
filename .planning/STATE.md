@@ -2,18 +2,18 @@
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-05-16)
+See: `.planning/PROJECT.md` (updated 2026-05-18)
 
 **Core value:** Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.  
-**Current focus:** v1.2 Production Beta Readiness
+**Current focus:** production beta operations reconciliation
 
 ## Current Position
 
-Milestone: v1.2 Production Beta Readiness  
-Phase: 21 of 21 (Public Exposure Approval Path)
-Plan: 4 of 4 complete
-Status: v1.2 Production Beta Readiness complete; public exposure not approved/not executed
-Last activity: 2026-05-16 - Completed Phase 21 `Public Exposure Approval Path` with updated approval packet, evidence index, abuse throttles, dry-run/rollback docs, and NOT EXECUTED decision record.
+Milestone: production beta
+Phase: post-deployment reconciliation
+Plan: public beta accepted and deployed
+Status: `command.khanect.com` public beta is live; living docs and operator evidence reconciled after deployment
+Last activity: 2026-05-18 - Reconciled repo docs with live production beta state, active VPS path `/opt/khanect/projects/command`, Compose project `khanect-command`, and current readiness caveats.
 
 Progress: [██████████] 100% for v1.2
 
@@ -49,7 +49,7 @@ Delivered:
 - Production operations readiness. *(Phase 18 complete.)*
 - Live provider runtime validation. *(Phase 19 complete.)*
 - Product beta UX. *(Phase 20 complete.)*
-- Public exposure approval path. *(Phase 21 complete; public mutations not approved/not executed.)*
+- Public exposure approval path. *(Phase 21 complete; user later approved bounded public execution for `command.khanect.com`.)*
 
 ## Performance Metrics
 
@@ -65,9 +65,9 @@ Delivered:
 
 - Use Hostinger VPS resource budget: 2 vCPU, 7.9GB RAM, 96GB disk, no GPU.
 - Keep existing VPS services: hermes-agent, agno-app, GitHub runners.
-- Deploy new app isolated under `/opt/khanect/infra/meeting-ai`.
+- Deploy new app isolated under `/opt/khanect/projects/command`.
 - Build reliability primitives before AI features.
-- Private VPS deploy complete at `/opt/khanect/infra/meeting-ai`; API/web bound to `127.0.0.1`; public DNS/proxy/firewall untouched.
+- Production beta deploy live at `/opt/khanect/projects/command`; API/web remain bound to `127.0.0.1`; public access goes through Caddy for `command.khanect.com`.
 - Release gate passed locally and on VPS via `scripts/release-gate-smoke.py`.
 - v1.1 improved product usability before public exposure.
 - Phase 11 uses Django session auth, CSRF bootstrap endpoint, and server-side active workspace stored in session.
@@ -91,24 +91,26 @@ Delivered:
 - Phase 16 16-02 added production security checklist, env-driven security settings, `validate_production_env` command, tests, and passed approved VPS validation; no public exposure changes were made.
 - Phase 16 16-03 added public exposure approval packet with decision table, evidence checklist, action authorization matrix, risk register, and rollback summary; no public exposure changes were made.
 - v1.2 scope selected as all directions: production readiness, public exposure path, product features, and stabilization.
-- Public exposure remains approval-gated: no DNS/proxy/firewall/TLS/Compose public binding changes without explicit approval packet acceptance.
+- Public exposure for `command.khanect.com` was approved and executed after the Phase 21 packet. Any future DNS/proxy/firewall/TLS/Caddy/Compose public-binding changes still require explicit approval.
+- Latest deployment acceptance: production env validation passed, public `/` and `/api/health/` returned HTTP 200, public `/api/status/` returned HTTP 403, release gate passed, and browser QA verified Agent War Room workflow/approval rejection/refresh/mobile behavior.
 
 ### Pending Todos
 
-- v1.2 complete. Next step: review public exposure approval packet or start v1.3 planning.
-- Do not execute public exposure changes until explicit approval packet acceptance.
+- Keep living docs aligned with the live production beta state.
+- Burn down or explicitly accept readiness caveats: honest-degraded Ollama/SearXNG/faster-whisper state, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and durable backup evidence storage.
+- Run repeatable public QA before real beta user sessions.
 
 ### Blockers/Concerns
 
 - CPU-heavy STT/LLM tasks must stay serialized.
-- Public proxy/domain exposure still requires explicit approval.
-- Secrets remain local `.env`; production secret process is documented and validated, but real public exposure secrets must be reviewed before launch.
+- Additional public proxy/domain/Caddy/TLS/firewall changes still require explicit approval.
+- Secrets remain local `.env`; production secret process is documented and validated. Never print or commit VPS `.env` secrets.
 - Channels layer defaults to in-memory for local compatibility but can switch to Redis with `CHANNEL_LAYER_BACKEND=redis`; durable outbox dispatcher is still v1.2 work.
 - Phase 13 VPS smoke did not run live Ollama/SearXNG services because they are not deployed in the private stack; adapters degraded safely on DNS failures. v1.2 must decide deploy vs honest stub before beta demos.
 - Local backend pytest outside Compose can fail with `psycopg.OperationalError: failed to resolve host 'db'`; run DB-backed tests in Compose/VPS environment or start local DB before treating as app regression.
 
 ## Session Continuity
 
-Last session: 2026-05-16  
-Stopped at: v1.2 complete. Public exposure decision: NOT EXECUTED because explicit approval was not granted.  
-Resume file: `docs/operations/public-exposure-approval-packet.md`
+Last session: 2026-05-18
+Stopped at: production beta deployed and accepted; docs reconciliation in progress.
+Resume file: `docs/operations/production-beta-status.md`

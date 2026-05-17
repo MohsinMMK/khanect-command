@@ -8,7 +8,8 @@ CPU-aware MVP foundation for a meeting assistant and workflow automation SaaS.
 - Data: PostgreSQL 16 + pgvector, Redis
 - Frontend: Vite, React, TypeScript
 - AI target: faster-whisper INT8 CPU, Ollama small models, FastEmbed, SearXNG
-- Deployment target: Hostinger VPS, isolated under `/opt/khanect/infra/meeting-ai`
+- Deployment target: Hostinger VPS beta stack under `/opt/khanect/projects/command`
+- Public beta URL: <https://command.khanect.com/>
 
 ## Local Quick Start
 
@@ -57,8 +58,15 @@ Total nominal cap: ~3.9GB. Future STT/LLM workers must run with concurrency=1.
 - GSD project: `.planning/PROJECT.md`
 - GSD roadmap: `.planning/ROADMAP.md`
 
+## Production Beta
+
+- Active public endpoint: <https://command.khanect.com/>
+- Public health: <https://command.khanect.com/api/health/>
+- Public `/api/status/` remains blocked by Caddy with HTTP 403; use private/VPS checks for readiness details.
+- Caddy serves the static frontend from `/opt/khanect/public/command.khanect.com/dist` and proxies `/api/*` and `/ws/*` to `127.0.0.1:8000`.
+- Compose project: `khanect-command`; API/web ports remain localhost-only.
+
 ## Safety Rules
 
-- Do not expose public domain until health checks and logs are stable.
 - Do not disturb existing VPS services: `hermes-agent`, `agno-app`, GitHub runners.
-- Ask before destructive VPS, DNS, billing, firewall, or public proxy changes.
+- Ask before destructive VPS, DNS, billing, firewall, public proxy, Caddy route, TLS, volume, backup restore, or provider runtime changes.

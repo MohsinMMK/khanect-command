@@ -85,9 +85,10 @@
 - Local dev runs API and web with `.env.example` defaults; frontend proxies `/api` and `/ws` to `api:8000`.
 
 **Production:**
-- Target platform: Hostinger VPS, Docker Compose project under `/opt/khanect/infra/meeting-ai`.
+- Target platform: Hostinger VPS, Docker Compose project under `/opt/khanect/projects/command`.
+- Active Compose project: `khanect-command`.
 - CPU-only budget: faster-whisper INT8, small Ollama models, async Celery work.
-- `compose.prod.yml` binds API to `127.0.0.1:8000`; public exposure requires separate approval.
+- `compose.prod.yml` binds API to `127.0.0.1:8000`; Caddy exposes only `command.khanect.com` and blocks public `/api/status/`.
 
 ---
 

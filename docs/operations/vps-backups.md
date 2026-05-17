@@ -1,12 +1,12 @@
 # VPS Database Backups
 
-Scope: PostgreSQL database backup for private VPS deployment at `/opt/khanect/infra/meeting-ai`.
+Scope: PostgreSQL database backup for production beta VPS deployment at `/opt/khanect/projects/command`.
 
 Out of scope for 15-03: media/audio file backup and automatic production restore. Production restore or destructive DB changes require explicit approval.
 
 ## Paths
 
-- App path: `/opt/khanect/infra/meeting-ai`
+- App path: `/opt/khanect/projects/command`
 - Compose file: `infra/docker/compose.prod.yml`
 - Backup dir: `/opt/khanect/backups/meeting-ai`
 - Script: `scripts/vps-backup.sh`
@@ -25,7 +25,7 @@ meeting-ai-db-YYYYmmdd-HHMMSS-PID.dump.json
 
 ```bash
 ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 ./scripts/vps-backup.sh
 ```
 
@@ -61,7 +61,7 @@ The script:
 ```bash
 cd /opt/khanect/backups/meeting-ai
 sha256sum -c meeting-ai-db-YYYYmmdd-HHMMSS.dump.sha256
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 docker compose -f infra/docker/compose.prod.yml exec -T db sh -lc 'set -e; tmp=$(mktemp); trap "rm -f \"$tmp\"" EXIT; cat > "$tmp"; pg_restore -l "$tmp" >/dev/null' \
   < /opt/khanect/backups/meeting-ai/meeting-ai-db-YYYYmmdd-HHMMSS-PID.dump
 ```
@@ -71,7 +71,7 @@ docker compose -f infra/docker/compose.prod.yml exec -T db sh -lc 'set -e; tmp=$
 This creates a temporary database only. It must not touch production DB.
 
 ```bash
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 DUMP=/opt/khanect/backups/meeting-ai/meeting-ai-db-YYYYmmdd-HHMMSS.dump
 TEMP_DB=meeting_ai_restore_$(date -u +%Y%m%d%H%M%S)
 
@@ -86,14 +86,14 @@ docker compose -f infra/docker/compose.prod.yml exec -T db sh -lc 'dropdb -U "$P
 Default full release gate creates app smoke data in the target DB, then creates a temporary backup artifact, verifies checksum/metadata/catalog, restores into a unique temporary database, validates restored table counts, then drops the temp database:
 
 ```bash
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml
 ```
 
 Run only the non-destructive restore drill against a retained backup artifact:
 
 ```bash
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 python3 scripts/release-gate-smoke.py \
   --compose-file infra/docker/compose.prod.yml \
   --restore-drill-only \
@@ -115,12 +115,12 @@ After=docker.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/khanect/infra/meeting-ai
+WorkingDirectory=/opt/khanect/projects/command
 Environment=COMPOSE_FILE=infra/docker/compose.prod.yml
 Environment=BACKUP_DIR=/opt/khanect/backups/meeting-ai
 Environment=RETENTION_DAYS=14
 Environment=MIN_FREE_MB=2048
-ExecStart=/opt/khanect/infra/meeting-ai/scripts/vps-backup.sh
+ExecStart=/opt/khanect/projects/command/scripts/vps-backup.sh
 EOF
 ```
 

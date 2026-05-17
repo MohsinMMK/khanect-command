@@ -1,14 +1,16 @@
 # Public Exposure Rollback Plan
 
-Status: rollback rehearsal only. No rollback mutation is authorized until public exposure has been explicitly approved and executed.
+Status: rollback rehearsal and operator guide for the live `command.khanect.com` beta. No rollback mutation is authorized unless the user explicitly approves the rollback action.
 
 ## Purpose
 
-Rollback restores private baseline if approved public exposure fails. Current private baseline:
+Rollback restores the private app baseline if approved public exposure fails. Current bounded public baseline:
 
 - API bound to `127.0.0.1:8000` only.
 - Web bound to `127.0.0.1:5173` only.
-- Public DNS/proxy/firewall/TLS unchanged unless later approved.
+- Public `command.khanect.com` path runs through Caddy on 80/443.
+- Caddy serves static frontend and proxies `/api/*` and `/ws/*`.
+- Public `/api/status*` is blocked with HTTP 403.
 - DB volumes and backups preserved.
 
 ## Rollback Order Of Operations

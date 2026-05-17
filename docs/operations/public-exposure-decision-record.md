@@ -45,7 +45,7 @@ Verification observed:
 
 ## Remaining Approval Steps
 
-Before any public exposure execution, user must provide explicit approval after reviewing `docs/operations/public-exposure-approval-packet.md`.
+The initial `command.khanect.com` public beta exposure has already been approved and executed. Before any further exposure expansion or mutation, the user must provide explicit approval after reviewing `docs/operations/public-exposure-approval-packet.md`.
 
 Required approval must name:
 
@@ -68,7 +68,7 @@ DRY_RUN=1 bash scripts/public-exposure-preflight.sh
 docker compose -f infra/docker/compose.prod.yml config
 ```
 
-Private host checks only after operator consent on approved private host/VPS:
+Private host checks on approved private host/VPS:
 
 ```bash
 curl -fsS http://127.0.0.1:8000/api/health/

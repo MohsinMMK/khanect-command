@@ -77,8 +77,10 @@
 **Hosting:**
 - Target: Docker Compose on Hostinger VPS.
   - Production Compose: `infra/docker/compose.prod.yml`.
-  - API prod binding: `127.0.0.1:8000:8000`; no public proxy/TLS/DNS mutation is approved by current state.
-  - Deployment path preference from project rules: `/opt/khanect/infra/meeting-ai`.
+  - API prod binding: `127.0.0.1:8000:8000`; Caddy proxies public `/api/*` and `/ws/*` for `command.khanect.com`.
+  - Public `/api/status*` is blocked at Caddy with HTTP 403; `/api/health/` is public.
+  - Deployment path: `/opt/khanect/projects/command`.
+  - Compose project: `khanect-command`.
 
 **CI Pipeline:**
 - No `.github/workflows/` found in top-level tree during mapping.
@@ -96,7 +98,7 @@
 **Production:**
 - Compose reads `.env.example` and optional `.env` in `infra/docker/compose.prod.yml`.
 - Security-related env placeholders in `.env.example`: `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, secure cookie flags, SSL proxy flags, HSTS flags.
-- Public exposure remains unapproved; no DNS/proxy/firewall/TLS/public binding changes should happen without explicit packet approval.
+- Public beta exposure for `command.khanect.com` is approved/executed. Further DNS/proxy/firewall/TLS/Caddy/Compose public-binding changes still require explicit packet approval.
 
 ## Webhooks & Callbacks
 

@@ -1,8 +1,8 @@
 # Public Exposure Evidence Index
 
-Status: evidence index only. Public exposure is not approved and not executed.
+Status: public beta exposure for `command.khanect.com` is approved and executed. This file is now the evidence index for the current bounded public beta posture and future exposure changes.
 
-This index links v1.2 Phase 17-20 evidence needed by `docs/operations/public-exposure-approval-packet.md`.
+This index links v1.2 Phase 17-20 evidence, the Phase 21 approval path, and post-deployment acceptance evidence needed by `docs/operations/public-exposure-approval-packet.md`.
 
 ## Phase 17: Stabilization and Test Confidence
 
@@ -50,19 +50,22 @@ Provider approval caveat: public copy and demo script must not claim live AI/sea
 - `docs/operations/production-security-checklist.md` - production env/security checklist.
 - `docs/operations/beta-operations-readiness.md` - beta operator go/no-go table.
 - `docs/operations/demo-readiness.md` - demo checklist and approval-gated public exposure reminder.
+- `docs/operations/production-beta-status.md` - current live deployment status and readiness caveats.
+- `docs/operations/production-beta-qa-script.md` - repeatable public beta QA script.
 
-## Evidence Gaps Before Yes Decision
+## Current Deployment Evidence
 
-- Public domain/subdomain not chosen.
-- DNS provider/access method not recorded.
-- Reverse proxy and TLS challenge method not selected.
-- Rate-limit/auth abuse controls still pending Phase 21-02.
-- Proxy/TLS/DNS/firewall rollback dry-run still pending Phase 21-03.
-- Live private release gate, restore drill, and production env validation must be run in approved environment.
-- `/api/status/` and `/admin/` exposure policies remain undecided.
+- Domain: `command.khanect.com`.
+- DNS: Hostinger `command` A record points to `194.164.149.3`; AAAA intentionally deferred.
+- Proxy/TLS: Caddy automatic HTTPS.
+- Frontend: static bundle served from `/opt/khanect/public/command.khanect.com/dist`.
+- API/WebSocket: Caddy proxies `/api/*` and `/ws/*` to `127.0.0.1:8000`.
+- Public status policy: `/api/status*` blocked with HTTP 403; `/api/health/` public.
+- App path: `/opt/khanect/projects/command`; Compose project `khanect-command`.
+- Latest acceptance: production env validation passed; release gate passed; browser QA verified login, meeting creation, transcript entry, Agent War Room workflow, approval rejection, refresh persistence, and mobile viewport.
 
 ## Current Decision
 
-Public exposure decision: **not approved**.
+Public exposure decision: **approved and executed for `command.khanect.com`**.
 
-Public mutations executed by this evidence update: **none**.
+Further public mutations executed by this evidence update: **none**.

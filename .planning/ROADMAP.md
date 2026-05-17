@@ -2,7 +2,7 @@
 
 ## Overview
 
-v1.2 moves the completed private v1.1 product slice toward a safe production beta. Scope includes stabilization, production operations, live provider runtime, beta-facing product polish, and a public exposure path. Public exposure execution remains approval-gated: no DNS, proxy, firewall, TLS, or public Compose binding changes without explicit packet approval.
+v1.2 moved the completed private v1.1 product slice to a safe production beta. The public beta is live at `https://command.khanect.com/` after explicit approval. Future DNS, proxy, firewall, TLS, Caddy route, VPS service, Compose public-binding, destructive, or provider-runtime changes remain approval-gated.
 
 ## Phases
 
@@ -10,7 +10,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 - [x] **Phase 18: Production Operations Readiness** - Prove restore/media/outbox/readiness operations before beta users.
 - [x] **Phase 19: Live Provider Runtime Validation** - Deploy or intentionally stub Ollama/SearXNG and validate CPU-safe provider behavior.
 - [x] **Phase 20: Product Beta UX** - Improve search/memory, artifact UX, command guidance, and user/operator docs.
-- [x] **Phase 21: Public Exposure Approval Path** - Update approval packet and stage exposure checklist; execute only after explicit approval.
+- [x] **Phase 21: Public Exposure Approval Path** - Update approval packet, stage exposure checklist, and execute bounded public beta exposure after explicit approval.
 
 ## Phase Details
 
@@ -83,7 +83,7 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 - [x] 21-01: Update public exposure approval packet with v1.2 evidence.
 - [x] 21-02: Implement rate-limit/auth abuse controls required for beta.
 - [x] 21-03: Dry-run proxy/TLS/DNS/firewall checklist and rollback.
-- [x] 21-04: Execute public exposure only if explicit approval is granted. Result: not approved/not executed.
+- [x] 21-04: Execute public exposure only if explicit approval is granted. Result: approved follow-up executed for `command.khanect.com`.
 
 ## Progress
 
@@ -93,7 +93,14 @@ v1.2 moves the completed private v1.1 product slice toward a safe production bet
 | 18. Production Operations Readiness | 4/4 | Complete | 2026-05-16 |
 | 19. Live Provider Runtime Validation | 4/4 | Complete | 2026-05-16 |
 | 20. Product Beta UX | 4/4 | Complete | 2026-05-16 |
-| 21. Public Exposure Approval Path | 4/4 | Complete; public execution not approved/not executed | 2026-05-16 |
+| 21. Public Exposure Approval Path | 4/4 | Complete; public beta executed after approval | 2026-05-16 |
+
+## Post-Deployment Focus
+
+- Living docs and planning state must match the live deployment path `/opt/khanect/projects/command` and Compose project `khanect-command`.
+- Production beta readiness remains honest-degraded for disabled/unmeasured providers.
+- Historical release-gate/smoke dead letters and unpublished outbox rows must be either acknowledged as accepted risk or cleaned through a backed-up, approved maintenance path.
+- Next feature planning should wait until beta QA evidence and operator status are current.
 
 ---
 *Roadmap initialized: 2026-05-16 for v1.2 Production Beta Readiness.*

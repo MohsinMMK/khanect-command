@@ -4,24 +4,25 @@ Target: Hostinger VPS `194.164.149.3`, Ubuntu 24.04, Docker installed.
 
 ## Current Status
 
-Private localhost-bound deployment completed on 2026-05-16.
+Public beta deployment completed and accepted for `command.khanect.com`.
 
-- Path: `/opt/khanect/infra/meeting-ai`
+- Path: `/opt/khanect/projects/command`
 - Compose file: `infra/docker/compose.prod.yml`
+- Compose project: `khanect-command`
 - API: `127.0.0.1:8000` only
 - Web: `127.0.0.1:5173` only
-- Public DNS/proxy/firewall: not changed
+- Public DNS/proxy/firewall/TLS: `command.khanect.com` A record points to `194.164.149.3`; Caddy serves static frontend and proxies `/api/*` and `/ws/*`.
+- Public status policy: `/api/status*` returns HTTP 403; `/api/health/` remains public.
 - Health: API `ok`
-- Smoke test: workspace, meeting, transcript, context chunk/search, artifact job, JobRun, OutboxEvent passed
-- VPS resources after deploy: ~2.2GiB RAM used, ~5.6GiB available, 37G/96G disk used
+- Smoke test: release gate passed; public browser QA verified login, meeting, transcript, Agent War Room workflow, approval rejection, refresh persistence, and mobile viewport.
 
 ## Safety
 
-Do not run public proxy, DNS, firewall, or destructive cleanup without explicit approval.
+Do not run public proxy, DNS, firewall, Caddy route, TLS, provider runtime, backup restore, or destructive cleanup mutations without explicit approval.
 Deploy app under:
 
 ```bash
-/opt/khanect/infra/meeting-ai
+/opt/khanect/projects/command
 ```
 
 Keep existing services untouched:
@@ -30,12 +31,11 @@ Keep existing services untouched:
 - `agno-app`
 - GitHub runners
 
-## Private Health Deploy
+## Production Beta Deploy
 
 ```bash
 ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3
-mkdir -p /opt/khanect/infra/meeting-ai
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 # clone/pull private repo with approved credential path
 cp .env.example .env
 # edit secrets before start
@@ -50,7 +50,7 @@ Reverse proxy/domain/TLS plan lives in `docs/operations/public-exposure-plan.md`
 
 Approval packet lives in `docs/operations/public-exposure-approval-packet.md`.
 
-No public DNS, proxy, firewall, TLS, or Compose binding changes are allowed without explicit approval recorded in the packet. Current deployment remains private on `127.0.0.1:8000` and `127.0.0.1:5173`.
+The initial `command.khanect.com` exposure is approved and executed. No further public DNS, proxy, firewall, TLS, Caddy route, provider runtime, or Compose binding changes are allowed without explicit approval recorded in a new packet/update. API/web remain private on `127.0.0.1:8000` and `127.0.0.1:5173`.
 
 ## Backups
 
@@ -59,7 +59,7 @@ Database backup script and timer docs live in `docs/operations/vps-backups.md`.
 Manual VPS backup:
 
 ```bash
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 ./scripts/vps-backup.sh
 ```
 
@@ -77,7 +77,7 @@ Default backup path: `/opt/khanect/backups/meeting-ai`. Phase 15 15-03 covers DB
 `docker compose down` requires explicit approval before execution.
 
 ```bash
-cd /opt/khanect/infra/meeting-ai
+cd /opt/khanect/projects/command
 docker compose -f infra/docker/compose.prod.yml down
 ```
 

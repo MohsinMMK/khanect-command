@@ -28,6 +28,16 @@
 
 ## Latest Evidence
 
+2026-05-18 production beta acceptance:
+
+- Public URL: `https://command.khanect.com/` HTTP 200.
+- Public health: `/api/health/` HTTP 200.
+- Public status: `/api/status/` HTTP 403.
+- Production env validator passed for `command.khanect.com`.
+- Release-gate smoke passed against production Compose after HTTPS test-client fix.
+- Browser QA passed for login, meeting creation, transcript entry, Agent War Room workflow, approval rejection, refresh persistence, and mobile viewport.
+- Readiness caveats remained honest: provider degraded/unknown states, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and backup proof recorded as release evidence rather than an app status row.
+
 2026-05-16 private VPS smoke test:
 
 - API health: `ok`

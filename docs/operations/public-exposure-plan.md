@@ -1,15 +1,17 @@
 # Public Exposure Plan
 
-Status: planning only. No DNS, firewall, reverse proxy, TLS, or Compose public-binding changes have been made.
+Status: original plan plus current baseline. Public beta exposure for `command.khanect.com` has been approved and executed; future DNS, firewall, reverse proxy, TLS, Caddy route, provider runtime, or Compose public-binding changes still need explicit approval.
 
-## Current Private Baseline
+## Current Production Beta Baseline
 
 - VPS: Hostinger Ubuntu 24.04, IPv4 `194.164.149.3`, IPv6 `2a02:4780:12:d7c2::1`.
-- App path: `/opt/khanect/infra/meeting-ai`.
+- App path: `/opt/khanect/projects/command`.
 - Compose file: `infra/docker/compose.prod.yml`.
+- Compose project: `khanect-command`.
 - API: `127.0.0.1:8000` only.
 - Web: `127.0.0.1:5173` only.
-- Public DNS/proxy/firewall: unchanged.
+- Public DNS/proxy/firewall/TLS: `command.khanect.com` A record to `194.164.149.3`; Caddy active on 80/443 with automatic HTTPS.
+- Public `/api/status*`: blocked with HTTP 403.
 - Backup dir: `/opt/khanect/backups/meeting-ai`.
 - Release gate: `python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml`.
 

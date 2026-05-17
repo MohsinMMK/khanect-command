@@ -44,10 +44,10 @@
 
 ## Security Considerations
 
-**Public exposure not approved:**
-- Risk: Accidentally changing DNS/proxy/firewall/TLS/public Compose binding could expose unfinished app.
-- Current mitigation: `infra/docker/compose.prod.yml` binds API to `127.0.0.1:8000`; project state says public exposure requires approval packet.
-- Recommendations: Keep prod bindings private until explicit approval; review `docs/operations/` and approval packet before exposure.
+**Public exposure is live and bounded:**
+- Risk: Future DNS/proxy/firewall/TLS/Caddy/Compose public-binding changes could widen the public surface beyond the approved beta path.
+- Current mitigation: `infra/docker/compose.prod.yml` binds API/web to localhost; Caddy exposes `command.khanect.com`, proxies `/api/*` and `/ws/*`, and blocks public `/api/status*`.
+- Recommendations: Keep prod bindings private; require explicit approval for further public route, TLS, firewall, DNS, provider runtime, or destructive VPS changes.
 
 **Session/CSRF correctness matters:**
 - Risk: Django session auth can be weakened by incorrect `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, cookie security, or proxy SSL header settings.
@@ -105,9 +105,9 @@
 - Test coverage: Provider tests exist (`test_provider_foundation.py`, `test_provider_jobs.py`, `test_ollama_provider.py`, `test_searxng_provider.py`).
 
 **Production Compose exposure:**
-- Why fragile: One line in `infra/docker/compose.prod.yml` can expose API publicly.
-- Common failures: changing `127.0.0.1:8000:8000` to `8000:8000`, adding proxy labels prematurely.
-- Safe modification: Require explicit approval packet and deployment checklist.
+- Why fragile: One line in `infra/docker/compose.prod.yml` can bypass Caddy and expose API/web directly.
+- Common failures: changing `127.0.0.1:8000:8000` to `8000:8000`, adding public labels, or exposing `/api/status*`.
+- Safe modification: Keep Caddy as the only public entry point and require explicit approval packet for any public binding/route change.
 - Test coverage: Static review/manual approval, not automated.
 
 ## Scaling Limits
@@ -144,17 +144,17 @@
 
 ## Missing Critical Features
 
-**Public production exposure packet not executed:**
-- Problem: v1.1 implementation complete but public exposure remains unapproved.
-- Current workaround: API stays private/local-bound in production Compose.
-- Blocks: External user access.
-- Implementation complexity: Medium; requires proxy/TLS/DNS/firewall review and explicit approval.
+**Production beta readiness still has honest degraded signals:**
+- Problem: Public beta is live, but provider readiness remains honest-degraded/unknown for disabled or unmeasured local services; historical smoke artifacts also keep jobs/outbox readiness degraded.
+- Current workaround: UI/status surface degraded provider/job/outbox states; public `/api/status*` is blocked and private operator checks carry detail.
+- Blocks: Confidence for real beta users until caveats are accepted or resolved.
+- Implementation complexity: Medium; classify historical rows, run approved maintenance only with backup, and keep provider runtime changes separately approved.
 
-**Backup/restore verification before production users:**
-- Problem: Project rules require backup/restore test before production users.
-- Current workaround: backup script exists at `scripts/vps-backup.sh`, but mapping did not verify restore test status.
-- Blocks: Safe production onboarding.
-- Implementation complexity: Medium; perform backup, restore to disposable target, document result.
+**Backup/restore evidence before real beta users:**
+- Problem: Release gate can prove a temporary restore drill, but app readiness does not store durable backup proof.
+- Current workaround: keep release-gate output, dump metadata, checksum, catalog, and temp DB cleanup evidence with release records.
+- Blocks: Safe production onboarding if evidence is skipped or stale.
+- Implementation complexity: Medium; add durable operator evidence record later if needed.
 
 **Frontend E2E coverage:**
 - Problem: No browser-level automated check for login/workspace/meeting/realtime UI.

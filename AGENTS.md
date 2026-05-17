@@ -98,23 +98,24 @@
   - `codex-hostinger-admin-2026-03-13`
 
 ## VPS Docker State
-- Active containers (10):
-  - `khanect-meeting-ai-api-1` — local image `khanect-meeting-ai-api`, Up, healthy, `127.0.0.1:8000`.
-  - `khanect-meeting-ai-worker-1` — local image `khanect-meeting-ai-worker`, Up, Celery concurrency 1.
-  - `khanect-meeting-ai-web-1` — local image `khanect-meeting-ai-web`, Up, `127.0.0.1:5173`.
-  - `khanect-meeting-ai-db-1` — pgvector PostgreSQL 16, Up, healthy, internal only.
-  - `khanect-meeting-ai-redis-1` — Redis 7.4, Up, healthy, internal only.
+- Active Khanect Command beta containers:
+  - `khanect-command-api-1` — local image `khanect-command-api`, Up, healthy, `127.0.0.1:8000`.
+  - `khanect-command-worker-1` — local image `khanect-command-worker`, Up, Celery concurrency 1.
+  - `khanect-command-web-1` — local image `khanect-command-web`, Up, `127.0.0.1:5173`.
+  - `khanect-command-db-1` — pgvector PostgreSQL 16, Up, healthy, internal only.
+  - `khanect-command-redis-1` — Redis 7.4, Up, healthy, internal only.
+- Other active containers to preserve:
   - `hermes-agent` — nousresearch/hermes-agent:latest, Up, healthy, `127.0.0.1:8642`.
   - `agno-app` — agno-automation:local, Up, `:8000` internal/no public host port observed.
   - `github-runner-omni-2`, `github-runner-omni`, `github-runner-eventconnect`, `github-runner-web` — CI runners.
 - Compose paths:
-  - `/opt/khanect/infra/meeting-ai/infra/docker/compose.prod.yml`
+  - `/opt/khanect/projects/command/infra/docker/compose.prod.yml`
   - `/opt/khanect/infra/agno/docker-compose.yml`
   - `/opt/khanect/infra/ci-runner/docker-compose.yml`
   - `/opt/agents/docker-compose.yml`
-- Remaining volumes include meeting AI PostgreSQL/Redis data plus CI runner cache volumes.
-- Remaining images include meeting AI local images, `nousresearch/hermes-agent:latest`, `agno-automation:local`.
-- Remaining networks include meeting AI Compose network, `agents_agents-net`, `agno-internal`, `ci-runner-internal`, `edge`.
+- Remaining volumes include `khanect-command_command_pgdata`, `khanect-command_command_redisdata`, plus CI runner cache volumes.
+- Remaining images include Khanect Command local images, `nousresearch/hermes-agent:latest`, `agno-automation:local`.
+- Remaining networks include `khanect-command_default`, `agents_agents-net`, `agno-internal`, `ci-runner-internal`, `edge`.
 - Listening ports: 22 (SSH), 80/443 (Caddy), 8000/5173/8642 localhost-only.
 - Resource budget for MVP stack: keep worker concurrency 1, reserve 1.5GB RAM, use max ~4.5GB RAM for meeting AI, keep disk under 70GB used, avoid always-on large LLM.
 
@@ -154,7 +155,8 @@
 ## Deployment Safety
 - VPS cleaned May 2026 and now hosts meeting AI beta stack.
 - Do not run without explicit user approval: `docker compose down`, `docker system prune`, `docker volume rm`, force recreate, firewall changes, reboot, DNS mutation, Caddy route removal, TLS/cert destructive changes.
-- App path: `/opt/khanect/infra/meeting-ai`.
+- App path: `/opt/khanect/projects/command`.
+- Compose project: `khanect-command`.
 - Keep API/web Compose ports localhost-only; expose only through Caddy on 80/443.
 
 ## Safe Read-Only SSH Commands

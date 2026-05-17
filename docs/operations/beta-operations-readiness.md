@@ -1,10 +1,10 @@
 # Beta operations readiness
 
-**Status:** operator go/no-go checklist for beta. Public exposure remains approval-gated.
+**Status:** operator go/no-go checklist for the live `command.khanect.com` beta. Further public exposure changes remain approval-gated.
 
 ## Purpose
 
-Use this page with `docs/operations/beta-release-gate.md` before beta users or any public exposure approval packet. `/api/status/` now includes `readiness` signals; release gate prints them for decision evidence.
+Use this page with `docs/operations/beta-release-gate.md`, `docs/operations/production-beta-status.md`, and `docs/operations/production-beta-qa-script.md` before beta users or any further public exposure approval packet. `/api/status/` includes private `readiness` signals; release gate prints them for decision evidence.
 
 ## Provider readiness docs
 
@@ -29,7 +29,7 @@ Read these provider docs before beta demo or mode change:
 | Backup/restore proof | Release gate `backup_restore` PASS from restore drill; status may stay `unknown` because app stores no proof record | Restore drill JSON, dump path, checksum, metadata, temp DB cleanup | skipped proof without risk acceptance, restore/catalog/checksum failure |
 | Media retention | `readiness.media_retention.status=ok`; dry-run reviewed; no delete unless backup proof exists | `media_retention` dry-run JSON, settings | missing settings, apply run without backup proof |
 | Disk budget | VPS/app host below 70 GB used and enough media headroom | Approved private-host disk check output | disk growth near budget, no retention plan |
-| Public exposure | Explicit approval packet accepted | Approval record | any DNS/proxy/firewall/TLS/public binding change without approval |
+| Public exposure | Existing `command.khanect.com` path remains bounded; further public mutations have explicit approval | Approval record, Caddy config check | any DNS/proxy/firewall/TLS/Caddy/public binding change without approval |
 
 ## Commands
 
@@ -75,7 +75,7 @@ Disk budget evidence on approved private host only:
 df -h
 ```
 
-Do not run VPS, DNS, proxy, firewall, TLS, or public binding commands unless public exposure approval exists.
+Do not run VPS, DNS, proxy, firewall, TLS, Caddy route, provider runtime, backup restore, or public binding mutation commands unless explicit approval exists.
 
 ## Evidence bundle
 
@@ -93,4 +93,4 @@ Save:
 
 ## Decision rule
 
-Go only when required areas are `ok` or have explicit documented risk acceptance. Backup proof skipped or public exposure approval missing means no-go for beta/public exposure.
+Go only when required areas are `ok` or have explicit documented risk acceptance. Backup proof skipped, unresolved growing job/outbox degradation, or missing approval for additional public mutations means no-go for beta expansion.

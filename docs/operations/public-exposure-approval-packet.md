@@ -6,11 +6,12 @@ Public exposure proceeded only for the named domain, proxy, TLS method, and boun
 
 Related evidence index: `docs/operations/public-exposure-evidence.md`.
 
-## Current v1.2 Private Baseline
+## Current Production Beta Baseline
 
 - VPS: `194.164.149.3` (`srv1222580.hstgr.cloud`), IPv6 `2a02:4780:12:d7c2::1`.
-- App path: `/opt/khanect/infra/meeting-ai`.
+- App path: `/opt/khanect/projects/command`.
 - Compose file: `infra/docker/compose.prod.yml`.
+- Compose project: `khanect-command`.
 - API: `127.0.0.1:8000` only.
 - Web: `127.0.0.1:5173` only.
 - Backup path: `/opt/khanect/backups/meeting-ai`.
@@ -48,7 +49,7 @@ Without a statement like this, no public action is authorized.
 
 ## Recommended Approval Option
 
-Recommended path for first public beta exposure, if user later approves:
+Recommended path that was approved for the first public beta exposure:
 
 | Decision | Recommended value | Reason |
 |---|---|---|
@@ -74,33 +75,33 @@ Not approved: DNS AAAA record, Compose public app bindings, destructive Docker/D
 Accepted risks: honest-degraded provider mode; Caddy is a new managed service; HSTS starts disabled.
 ```
 
-## Prerequisites Before Approval
+## Current Approval Checklist
 
 - [x] Public subdomain pattern selected: `command.khanect.com`.
-- [ ] DNS provider/access method confirmed.
-- [ ] Reverse proxy selected: Caddy, nginx, or Traefik.
-- [ ] TLS challenge method selected.
-- [ ] `/api/status/` exposure policy selected: `public`, `proxy-restricted`, or `auth-required`.
-- [ ] `/admin/` exposure policy selected; proxy/IP restriction recommended.
-- [ ] Frontend serving strategy selected; static serving preferred over Vite dev server.
-- [ ] Rate-limit/auth abuse controls implemented before public beta exposure.
-- [ ] Media/audio backup policy accepted before real user uploads.
-- [ ] Maintenance window and rollback contact recorded.
+- [x] DNS provider/access method confirmed.
+- [x] Reverse proxy selected: Caddy.
+- [x] TLS challenge method selected: Caddy automatic HTTPS over HTTP-01.
+- [x] `/api/status/` exposure policy selected: proxy-restricted/blocked publicly with HTTP 403.
+- [x] Frontend serving strategy selected: Caddy static serving from `/opt/khanect/public/command.khanect.com/dist`.
+- [x] Rate-limit/auth abuse controls implemented before public beta exposure.
+- [x] Media/audio backup policy documented before real user uploads.
+- [ ] `/admin/` exposure policy should be reviewed before admin use over public domain.
+- [ ] Maintenance window and rollback contact should be recorded before real beta users.
 
-## Required Evidence Before Approval
+## Required Evidence For Future Exposure Changes
 
 - [ ] `docker compose -f infra/docker/compose.prod.yml config` passes.
 - [ ] `curl -fsS http://127.0.0.1:8000/api/health/` passes on approved private host/VPS.
-- [ ] `/api/status/` readiness reviewed and accepted.
+- [ ] Private `/api/status/` readiness reviewed and accepted.
 - [ ] `python3 scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml` passes privately.
-- [ ] `./scripts/vps-backup.sh --no-prune` succeeds.
+- [ ] `./scripts/vps-backup.sh --no-prune` succeeds, or a current backup/restore evidence bundle is accepted.
 - [ ] Restore drill passes against disposable restore target.
 - [ ] Media retention dry-run reviewed; no deletion without backup proof.
 - [ ] `python manage.py validate_production_env --strict --domain <app-domain>` passes with production `.env`.
-- [ ] `docs/operations/production-security-checklist.md` complete.
+- [ ] `docs/operations/production-security-checklist.md` complete for the change.
 - [ ] Logs reviewed for redaction and request IDs.
 - [ ] RAM/disk within guardrails.
-- [ ] Phase 17-20 evidence reviewed in `docs/operations/public-exposure-evidence.md`.
+- [ ] Current evidence reviewed in `docs/operations/public-exposure-evidence.md` and `docs/operations/production-beta-status.md`.
 - [ ] Open decisions resolved or risks explicitly accepted.
 
 ## Current v1.2 Evidence Snapshot
@@ -108,23 +109,23 @@ Accepted risks: honest-degraded provider mode; Caddy is a new managed service; H
 | Area | v1.2 evidence | Current exposure impact |
 |---|---|---|
 | Phase 17 frontend tests/build | Frontend dependencies pinned; Vitest/browser-ish coverage added; build checks passed in recorded summaries | Supports UI confidence, not public approval alone |
-| Phase 17 backend regression | Backend coverage inventory added; local full DB suite blocked by `db` DNS outside Compose | Requires Compose/private host rerun before approval |
-| Phase 18 backup/restore | Restore runbook/evidence template added; release gate supports restore proof | Live restore proof still required before approval |
+| Phase 17 backend regression | Backend coverage inventory added; focused acceptance tests passed in API container during production beta acceptance | Rerun before substantial release changes |
+| Phase 18 backup/restore | Restore runbook/evidence template added; release gate supports restore proof | Keep release evidence with deployment records |
 | Phase 18 media retention | Dry-run-first `media_retention` command and policy exist | Apply/delete requires backup proof and approval |
 | Phase 18 outbox/readiness | Durable outbox dispatcher and `/api/status/` readiness signals exist | Required for beta go/no-go evidence |
 | Phase 19 provider mode | Honest-degraded mode documented; provider benchmark/failure docs exist | Do not claim unavailable AI/search; providers may be degraded |
-| Phase 20 beta UX/docs | Memory search, artifact UX, command degraded messaging, user/support docs exist | Improves beta honesty; public exposure still gated |
+| Phase 20 beta UX/docs | Memory search, artifact UX, command degraded messaging, user/support docs exist | Improves beta honesty; future exposure expansion still gated |
 
 ## Action Authorization Matrix
 
-| Action | Allowed before approval? | Notes |
+| Action | Allowed without new approval? | Notes |
 |---|---:|---|
 | Read docs, inspect local config | Yes | Non-mutating only |
 | Private localhost health/release gate | Yes, with operator consent if on VPS | No public surface changes |
 | DNS record changes | No | Requires explicit approval |
 | UFW/firewall changes | No | Requires explicit approval; preserve SSH |
-| Reverse proxy install/start/public route | No | Requires explicit approval |
-| TLS certificate issuance needing public ports | No | Requires explicit approval |
+| Reverse proxy install/start/public route change | No | Requires explicit approval |
+| TLS certificate issuance or route change needing public ports | No | Requires explicit approval |
 | Compose public port binding changes | No | Avoid; keep API/web localhost-bound |
 | Domain purchase/billing/registrar changes | No | Separate explicit approval required |
 | VPS reboot | No | Separate explicit approval required |
@@ -132,14 +133,14 @@ Accepted risks: honest-degraded provider mode; Caddy is a new managed service; H
 | `docker compose down -v`, `docker volume rm`, `docker system prune` | No | Destructive; separate explicit approval required |
 | Production DB restore/drop | No | Separate explicit approval and rollback plan required |
 
-## Proposed Cutover Summary
+## Current Cutover Summary
 
 Target architecture:
 
 ```text
-https://<app-domain>/      -> web frontend
-https://<app-domain>/api/  -> API on 127.0.0.1:8000
-wss://<app-domain>/ws/     -> ASGI WebSocket on 127.0.0.1:8000
+https://command.khanect.com/      -> static web frontend
+https://command.khanect.com/api/  -> API on 127.0.0.1:8000
+wss://command.khanect.com/ws/     -> ASGI WebSocket on 127.0.0.1:8000
 ```
 
 Rules:
@@ -181,9 +182,9 @@ Forbidden rollback shortcuts without separate approval: `docker compose down -v`
 
 | Risk | Status | Mitigation required |
 |---|---|---|
-| Vite dev server used for prod web | Open | Replace with static serving or accept temporary MVP risk |
+| Vite dev server used for prod web | Closed | Caddy serves static built web assets |
 | Rate limits/auth abuse controls | Implemented | App-level DRF/auth throttles exist; proxy-level rate limits still recommended before exposure |
-| `/api/status/` public policy undecided | Open | Choose public/proxy-restricted/auth-required |
+| `/api/status/` public policy | Closed for beta | Caddy blocks `/api/status*` publicly with HTTP 403 |
 | `/admin/` exposed | Open | Strong credentials + proxy/IP restriction |
 | Ollama/SearXNG not deployed | Known | Keep UI/provider status honest |
 | Live restore proof not recorded in repo evidence | Open | Run documented proof on approved private host |
@@ -192,12 +193,12 @@ Forbidden rollback shortcuts without separate approval: `docker compose down -v`
 
 ## Approval Outcome Log
 
-- Requested by: `<name>`
-- Approver: `<name>`
-- Timestamp: `<UTC timestamp>`
-- Decision: `not approved` by default; update only after explicit approval
+- Requested by: user
+- Approver: user
+- Timestamp: 2026-05-16T19:05:00Z execution update
+- Decision: approved and executed for `command.khanect.com`; future mutations require new explicit approval
 - Approved domain: `command.khanect.com`
-- Approved proxy/TLS method: `<proxy> / <tls-method>`
-- Approved public mutations: `<DNS/firewall/proxy/TLS only as listed>`
-- Accepted risks: `<none or list>`
+- Approved proxy/TLS method: Caddy / automatic HTTPS over HTTP-01
+- Approved public mutations: DNS A record, use existing 80/443 allowance, Caddy route activation, TLS issuance, production host/CSRF/proxy env update
+- Accepted risks: honest-degraded provider mode; HSTS initially disabled; no AAAA record
 - Explicitly not approved: destructive Docker, volume deletion, production restore/drop, billing/domain purchase unless separately stated.
