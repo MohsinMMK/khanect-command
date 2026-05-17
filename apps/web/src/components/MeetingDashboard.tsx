@@ -18,9 +18,14 @@ import { CommandPanel } from './CommandPanel';
 import { JobStatusPanel } from './JobStatusPanel';
 import { MeetingMemorySearch } from './MeetingMemorySearch';
 import { TranscriptPanel } from './TranscriptPanel';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
  type Props = {
   meetingId: string;
@@ -143,28 +148,104 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
     );
   }
 
+  const meetingProgress = Math.min(100, Math.round(((state.segments.length ? 1 : 0) + (state.summary ? 1 : 0) + (state.artifacts.length ? 1 : 0)) / 3 * 100));
+
   return (
     <section className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardDescription>Meeting Dashboard</CardDescription>
-          <CardTitle>{state.meeting.title}</CardTitle>
-          <CardDescription>Started {new Date(state.meeting.started_at).toLocaleString()}</CardDescription>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-col gap-1">
+              <CardDescription>Meeting workbench</CardDescription>
+              <CardTitle className="font-heading text-2xl">{state.meeting.title}</CardTitle>
+              <CardDescription>Started {new Date(state.meeting.started_at).toLocaleString()}</CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge data-status={state.meeting.status}>{state.meeting.status}</Badge>
+              <Badge variant="outline" data-status={state.connectionStatus}>{state.connectionStatus}</Badge>
+              <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</Button>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
-          <Badge data-status={state.meeting.status}>{state.meeting.status}</Badge>
-          <Badge variant="outline" data-status={state.connectionStatus}>{state.connectionStatus}</Badge>
-          <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</Button>
+        <CardContent className="flex flex-col gap-4">
+          <Progress value={meetingProgress} />
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className="rounded-xl border p-3">
+              <p className="text-sm text-muted-foreground">Transcript chunks</p>
+              <p className="text-2xl font-medium">{state.segments.length}</p>
+            </div>
+            <div className="rounded-xl border p-3">
+              <p className="text-sm text-muted-foreground">Commands</p>
+              <p className="text-2xl font-medium">{state.commands.length}</p>
+            </div>
+            <div className="rounded-xl border p-3">
+              <p className="text-sm text-muted-foreground">Outputs</p>
+              <p className="text-2xl font-medium">{state.artifacts.length}</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
-      {error && <p className="text-destructive">{error}</p>}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-        <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />
-        <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} />
-        <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />
-        <ActivityFeed events={state.events} />
-        <JobStatusPanel jobs={state.jobs} />
-        <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} busy={isBusy} />
+
+      {error && (
+        <Alert>
+          <AlertTitle>Meeting action failed</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 2xl:grid-cols-[minmax(300px,0.9fr)_minmax(380px,1.1fr)_minmax(340px,0.85fr)]">
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>1. Capture</CardTitle>
+              <CardDescription>Paste notes or transcript first. This creates meeting memory.</CardDescription>
+            </CardHeader>
+          </Card>
+          <TranscriptPanel meeting={state.meeting} segments={state.segments} onSubmit={submitTranscript} busy={isBusy} />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>2. Understand</CardTitle>
+              <CardDescription>Search current meeting memory and watch live activity/job state.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="memory">
+                <TabsList>
+                  <TabsTrigger value="memory">Memory</TabsTrigger>
+                  <TabsTrigger value="activity">Activity</TabsTrigger>
+                  <TabsTrigger value="jobs">Jobs</TabsTrigger>
+                </TabsList>
+                <TabsContent value="memory" className="pt-4">
+                  <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} />
+                </TabsContent>
+                <TabsContent value="activity" className="pt-4">
+                  <ScrollArea className="h-[32rem]">
+                    <ActivityFeed events={state.events} />
+                  </ScrollArea>
+                </TabsContent>
+                <TabsContent value="jobs" className="pt-4">
+                  <ScrollArea className="h-[32rem]">
+                    <JobStatusPanel jobs={state.jobs} />
+                  </ScrollArea>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>3. Act</CardTitle>
+              <CardDescription>Run commands and generate outputs from meeting memory.</CardDescription>
+            </CardHeader>
+          </Card>
+          <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />
+          <Separator />
+          <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} busy={isBusy} />
+        </div>
       </div>
     </section>
   );
