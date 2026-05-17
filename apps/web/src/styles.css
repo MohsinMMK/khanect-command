@@ -1073,7 +1073,171 @@ textarea {
   }
 }
 
-/* Authenticated app shell: shadcn/Base UI SaaS dashboard */
+/* Authenticated app shell: shadcn/Base UI preset layer. Keep this layout-only; let the b75ctireHA preset own component styling. */
+:root:has(.app-shell) {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.app-shell .hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.app-shell .hero h1 {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  margin: 0;
+}
+
+.app-shell .eyebrow,
+.app-shell .lede,
+.app-shell .muted,
+.app-shell small {
+  color: var(--muted-foreground);
+}
+
+.app-shell .workspace-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.app-shell .meeting-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 280px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.app-shell .meeting-sidebar {
+  position: sticky;
+  top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.app-shell .meeting-dashboard,
+.app-shell .compact-form,
+.app-shell .transcript-form,
+.app-shell .artifact-form,
+.app-shell .command-form,
+.app-shell .timeline,
+.app-shell .activity-list,
+.app-shell .memory-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.app-shell .dashboard-grid,
+.app-shell .grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.app-shell .dashboard-grid {
+  grid-template-columns: 1fr;
+}
+
+.app-shell .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.5rem;
+}
+
+.app-shell .dashboard-header,
+.app-shell .status-stack,
+.app-shell .command-actions,
+.app-shell .command-examples,
+.app-shell .memory-search-header,
+.app-shell .memory-result-meta,
+.app-shell .lane-card-content {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-shell .dashboard-header,
+.app-shell .memory-search-header {
+  justify-content: space-between;
+}
+
+.app-shell .command-examples,
+.app-shell .memory-result-meta {
+  flex-wrap: wrap;
+}
+
+.app-shell .timeline,
+.app-shell .activity-list,
+.app-shell .memory-results {
+  max-height: 28rem;
+  overflow: auto;
+}
+
+.app-shell .artifact-preview,
+.app-shell .lane-card-content > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.app-shell pre {
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.app-shell .empty-state,
+.app-shell .workspace-empty {
+  min-height: 16rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.app-shell .error {
+  color: var(--destructive);
+}
+
+@media (max-width: 1100px) {
+  .app-shell {
+    padding: 1rem;
+  }
+
+  .app-shell .workspace-layout,
+  .app-shell .meeting-layout,
+  .app-shell .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell .meeting-sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell .hero,
+  .app-shell .dashboard-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media not all { /* Legacy app-shell overrides disabled; keep below for audit until next cleanup. */
+
 :root:has(.app-shell) {
   color: var(--foreground);
   background: var(--background);
@@ -1750,4 +1914,5 @@ textarea {
     align-items: stretch;
     flex-direction: column;
   }
+}
 }

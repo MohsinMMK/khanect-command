@@ -1,6 +1,20 @@
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, ArrowRight, BrainCircuit, Database, FileText, LockKeyhole, LogOut, RadioTower, ServerCog, ShieldCheck, UserCircle, Workflow } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Activity03Icon,
+  AiBrain03Icon,
+  ArrowRight02Icon,
+  Database02Icon,
+  File02Icon,
+  InformationCircleIcon,
+  LockKeyIcon,
+  Logout01Icon,
+  Radio01Icon,
+  ServerStack01Icon,
+  Shield02Icon,
+  WorkflowSquare03Icon,
+} from '@hugeicons/core-free-icons';
 import {
   createMeeting,
   createWorkspace,
@@ -25,17 +39,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
 import './index.css';
 import './styles.css';
 
-const lanes = [
-  { icon: FileText, label: 'Transcript', value: 'Manual transcript stream' },
-  { icon: Workflow, label: 'Reliability', value: 'Snapshot + event dedupe' },
-  { icon: Activity, label: 'Artifacts', value: 'Mermaid, charts, PPTX jobs' },
-  { icon: RadioTower, label: 'Realtime', value: 'WebSocket + reconnect resync' },
+type HugeiconGlyph = React.ComponentProps<typeof HugeiconsIcon>['icon'];
+
+function AppIcon({ icon, size = 16, ...props }: Omit<React.ComponentProps<typeof HugeiconsIcon>, 'icon' | 'size'> & { icon: HugeiconGlyph; size?: number }) {
+  return <HugeiconsIcon icon={icon} size={size} strokeWidth={1.5} {...props} />;
+}
+
+const lanes: { icon: HugeiconGlyph; label: string; value: string }[] = [
+  { icon: File02Icon, label: 'Transcript', value: 'Manual transcript stream' },
+  { icon: WorkflowSquare03Icon, label: 'Reliability', value: 'Snapshot + event dedupe' },
+  { icon: Activity03Icon, label: 'Artifacts', value: 'Mermaid, charts, PPTX jobs' },
+  { icon: Radio01Icon, label: 'Realtime', value: 'WebSocket + reconnect resync' },
 ];
 
 function slugify(value: string) {
@@ -194,12 +212,12 @@ function App() {
             </div>
             <div className="status-stack">
               <Badge variant="outline" className="gap-1.5 font-mono" data-state={apiState}>
-                <ServerCog size={14} />
+                <AppIcon icon={ServerStack01Icon} data-icon="inline-start" />
                 API: {health?.status ?? (error ? 'check failed' : 'checking')}
               </Badge>
               {session?.user && (
                 <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>
-                  <LogOut size={16} /> Logout {session.user.username}
+                  <AppIcon icon={Logout01Icon} data-icon="inline-start" /> Logout {session.user.username}
                 </Button>
               )}
             </div>
@@ -212,7 +230,7 @@ function App() {
               <p className="lede">Khanect Command captures decisions, transcripts, action items, artifacts, and follow-up work in one controlled workspace for teams that need meeting memory with operational discipline.</p>
               <div className="hero-actions">
                 <button type="button" className="primary-cta" onClick={() => setShowLogin(true)}>
-                  PRIVATE BETA SIGN IN <ArrowRight size={18} />
+                  PRIVATE BETA SIGN IN <AppIcon icon={ArrowRight02Icon} />
                 </button>
                 <a className="secondary-cta" href="mailto:hello@khanect.com?subject=Khanect%20Command%20beta%20access">REQUEST ACCESS</a>
               </div>
@@ -299,7 +317,7 @@ function App() {
             </section>
           ) : (
             <Alert variant="default" className="border border-dashed bg-muted/30">
-              <InfoIcon size={16} />
+              <AppIcon icon={InformationCircleIcon} />
               <AlertTitle>No workspace selected</AlertTitle>
               <AlertDescription>Create or switch to a workspace above to start capturing meetings.</AlertDescription>
             </Alert>
@@ -322,12 +340,12 @@ function App() {
               <p>Transcript chunks, decisions, action items, summaries, commands, and artifacts stay tied to server-validated workspaces.</p>
             </article>
             <article className="landing-card dark-card">
-              <BrainCircuit size={32} />
+              <AppIcon icon={AiBrain03Icon} size={32} />
               <h2>HONEST AI STATE</h2>
               <p>Provider status is explicit. CPU-safe beta mode avoids fake latency promises and keeps degraded states visible.</p>
             </article>
             <article className="landing-card">
-              <ShieldCheck size={32} />
+              <AppIcon icon={Shield02Icon} size={32} />
               <h2>RELIABILITY FIRST</h2>
               <p>Idempotency keys, durable snapshots, Celery queues, outbox events, and reconnect-safe workflows reduce meeting-data loss.</p>
             </article>
@@ -363,7 +381,7 @@ function App() {
               <p>Command is live at command.khanect.com as an invite-only beta. Existing beta users can sign in. New teams can request access.</p>
             </div>
             <form className={`auth-card ${showLogin ? 'is-visible' : ''}`} onSubmit={submitLogin}>
-              <LockKeyhole size={28} />
+              <AppIcon icon={LockKeyIcon} size={28} />
               <h2>Beta sign in</h2>
               <p>Access is invite-only. Use a Khanect-issued account.</p>
               <label>
@@ -383,10 +401,10 @@ function App() {
       {authenticated && session?.active_workspace && (
         <>
           <section className="grid" aria-label="Workflow lanes">
-            {lanes.map(({ icon: Icon, label, value }) => (
+            {lanes.map(({ icon, label, value }) => (
               <Card className="card" key={label}>
                 <CardContent className="lane-card-content">
-                  <Icon size={24} />
+                  <AppIcon icon={icon} size={24} />
                   <div>
                     <CardTitle>{label}</CardTitle>
                     <CardDescription>{value}</CardDescription>
@@ -398,7 +416,7 @@ function App() {
 
           <Card className="panel">
             <CardContent className="lane-card-content">
-              <Database size={22} />
+              <AppIcon icon={Database02Icon} size={22} />
               <div>
                 <CardTitle>Beta runtime boundary</CardTitle>
                 <CardDescription>Dashboard uses durable REST snapshots plus best-effort WebSocket events. Provider state stays honest.</CardDescription>
