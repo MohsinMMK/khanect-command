@@ -118,6 +118,26 @@
 - Listening ports: 22 (SSH), 80/443 (Caddy), 8000/5173/8642 localhost-only.
 - Resource budget for MVP stack: keep worker concurrency 1, reserve 1.5GB RAM, use max ~4.5GB RAM for meeting AI, keep disk under 70GB used, avoid always-on large LLM.
 
+## VPS Firecrawl Setup
+- Firecrawl is installed as a separate VPS project for Hermes web search/scrape/extract support.
+- Project path: `/opt/agents/firecrawl`.
+- Compose file: `/opt/agents/firecrawl/docker-compose.yml`.
+- Compose project: `firecrawl`.
+- Active services:
+  - `firecrawl-api` — `ghcr.io/firecrawl/firecrawl:latest`, bound to `127.0.0.1:3002`.
+  - `firecrawl-playwright` — `ghcr.io/firecrawl/playwright-service:latest`, internal only.
+  - `firecrawl-redis` — `redis:alpine`, internal only.
+  - `firecrawl-rabbitmq` — `rabbitmq:3-management`, internal only.
+  - `firecrawl-postgres` — `ghcr.io/firecrawl/nuq-postgres:latest`, internal only.
+- Data path: `/opt/agents/firecrawl/data`.
+- Docker network: `firecrawl_backend`.
+- Hermes is attached to `firecrawl_backend` and should use Firecrawl at `http://firecrawl-api:3002`.
+- VPS-local Firecrawl URL: `http://127.0.0.1:3002`.
+- Firecrawl is not publicly exposed. Access from the PC requires SSH tunneling, for example:
+  - `ssh -N -L 3002:127.0.0.1:3002 -i "$HOME\.ssh\codex-hostinger-admin" root@194.164.149.3`
+- Do not expose Firecrawl publicly without explicit user approval and protective auth/rate limits; it can fetch arbitrary URLs and consume VPS resources.
+- Verified May 2026: Hermes container can call Firecrawl `/v1/scrape` successfully with HTTP 200.
+
 ## Public Exposure State
 - Approved/executed May 2026 after user approval: `command.khanect.com` public beta endpoint.
 - DNS: Hostinger `khanect.com` zone has A record `command -> 194.164.149.3`, TTL 300. AAAA intentionally deferred.
