@@ -100,6 +100,34 @@ def parse_summary_response(text: str) -> dict[str, Any]:
     return {"summary_text": summary_text, "key_points": key_points, "open_questions": open_questions}
 
 
+def build_local_summary(
+    meeting: Meeting,
+    *,
+    segments: list[TranscriptSegment],
+    decisions: list[MeetingDecision],
+    action_items: list[ActionItem],
+) -> dict[str, Any]:
+    """Create deterministic beta summary when LLM provider is disabled."""
+    transcript_lines = [segment.text.strip() for segment in segments if segment.text.strip()]
+    summary_seed = " ".join(transcript_lines[:3]).strip()
+    if summary_seed:
+        summary_text = f"{meeting.title}: {summary_seed[:700]}"
+    else:
+        summary_text = f"{meeting.title}: No transcript content has been captured yet."
+
+    key_points: list[str] = []
+    key_points.extend(f"Decision: {item.title}" for item in decisions[:5])
+    key_points.extend(f"Action: {item.title}" for item in action_items[:5])
+    if not key_points:
+        key_points = [line[:180] for line in transcript_lines[:5]] or ["Add transcript text to generate richer meeting memory."]
+
+    open_questions = [line[:180] for line in transcript_lines if "?" in line][:5]
+    if not open_questions:
+        open_questions = ["LLM provider is disabled, so this beta summary uses transcript extraction only."]
+
+    return {"summary_text": summary_text, "key_points": key_points, "open_questions": open_questions}
+
+
 def context_refs(context_results: list[dict]) -> list[dict]:
     refs = []
     for item in context_results:

@@ -269,15 +269,29 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
     summary.error_message = ""
     summary.save(update_fields=["status", "error_message", "updated_at"])
     try:
-        assert_provider_available("ollama")
-        from .summaries import build_summary_prompt, collect_summary_inputs, context_refs, parse_summary_response
+        from django.conf import settings
+
+        from .summaries import build_local_summary, build_summary_prompt, collect_summary_inputs, context_refs, parse_summary_response
 
         inputs = collect_summary_inputs(summary.meeting)
-        prompt = build_summary_prompt(summary.meeting, **inputs)
-        result = OllamaProvider().generate(prompt)
-        if not result.ok:
-            raise RuntimeError(result.error or "ollama summary failed")
-        parsed = parse_summary_response(str(result.data.get("text", "")))
+        if settings.OLLAMA_ENABLED:
+            assert_provider_available("ollama")
+            prompt = build_summary_prompt(summary.meeting, **inputs)
+            result = OllamaProvider().generate(prompt)
+            if not result.ok:
+                raise RuntimeError(result.error or "ollama summary failed")
+            parsed = parse_summary_response(str(result.data.get("text", "")))
+            model_name = str(result.data.get("model", ""))
+            metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code")}
+        else:
+            parsed = build_local_summary(
+                summary.meeting,
+                segments=inputs["segments"],
+                decisions=inputs["decisions"],
+                action_items=inputs["action_items"],
+            )
+            model_name = "local-extractive-beta"
+            metadata = {"provider_status": "disabled", "fallback": "local_extractive"}
         summary.summary_text = parsed["summary_text"]
         summary.key_points = parsed["key_points"]
         summary.open_questions = parsed["open_questions"]
@@ -285,9 +299,9 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         summary.transcript_segment_count = len(inputs["segments"])
         summary.from_segment = inputs["segments"][0] if inputs["segments"] else None
         summary.to_segment = inputs["segments"][-1] if inputs["segments"] else None
-        summary.model_name = str(result.data.get("model", ""))
+        summary.model_name = model_name
         summary.status = MeetingSummary.Status.READY
-        summary.metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code")}
+        summary.metadata = metadata
         summary.save(
             update_fields=[
                 "summary_text",
@@ -304,7 +318,8 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             ]
         )
         output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
-        record_provider_success("ollama")
+        if settings.OLLAMA_ENABLED:
+            record_provider_success("ollama")
         if job:
             job = succeed_job(job, output=output)
         emit_event(
