@@ -51,6 +51,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarSeparator, SidebarTrigger } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -108,6 +109,7 @@ function App() {
   const [providerStatus, setProviderStatus] = useState('');
   const [activeTab, setActiveTab] = useState<AppTab>(() => readInitialAppTab());
   const [commandOpen, setCommandOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -514,6 +516,12 @@ function App() {
       { id: 'settings' as AppTab, label: 'Go to Settings', description: 'Team, AI, account, system', shortcut: 'S' },
       { id: 'help' as AppTab, label: 'Go to Help', description: 'Product map and terminology', shortcut: 'H' },
     ];
+    const newUserSteps = [
+      { title: 'Create team space', done: workspaceReady, action: 'Open Settings', tab: 'settings' as AppTab, detail: 'Team space keeps meetings, memory, and AI settings together.' },
+      { title: 'Create meeting', done: meetingReady, action: 'Open Meetings', tab: 'meetings' as AppTab, detail: 'One meeting contains transcript, summary, actions, decisions, and outputs.' },
+      { title: 'Add transcript', done: false, action: 'Use sample transcript', tab: 'meetings' as AppTab, detail: 'Paste notes or click sample transcript inside Capture.' },
+      { title: 'Run summary', done: false, action: 'Use Commands', tab: 'meetings' as AppTab, detail: 'Run “summarize this meeting” after transcript exists.' },
+    ];
 
     return (
       <SidebarProvider>
@@ -599,6 +607,7 @@ function App() {
             </Breadcrumb>
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="outline" className="font-mono">API: {health?.status ?? (error ? 'check failed' : 'checking')}</Badge>
+              <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>Guide</Button>
               <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}>Search</Button>
               <Button size="sm" onClick={() => goTo('meetings')} disabled={!workspaceReady}>New meeting</Button>
               <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>Logout</Button>
@@ -619,7 +628,10 @@ function App() {
                 <Alert>
                   <AppIcon icon={InformationCircleIcon} data-icon="inline-start" />
                   <AlertTitle>Recommended path: create team space → create meeting → paste transcript → generate summary.</AlertTitle>
-                  <AlertDescription>Technical health details moved out of your way. Main work now happens in Meetings.</AlertDescription>
+                  <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <span>Technical health details moved out of your way. Main work now happens in Meetings.</span>
+                    <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>Open new-user guide</Button>
+                  </AlertDescription>
                 </Alert>
                 <Card>
                   <CardHeader>
@@ -628,6 +640,18 @@ function App() {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-5">
                     <Progress value={setupProgress} />
+                    <div className="grid gap-3 md:grid-cols-4">
+                      {newUserSteps.map((step, index) => (
+                        <Card key={step.title}>
+                          <CardContent className="flex flex-col gap-2">
+                            <Badge variant={step.done ? 'default' : 'secondary'} className="w-fit">{index + 1}</Badge>
+                            <CardTitle>{step.title}</CardTitle>
+                            <CardDescription>{step.detail}</CardDescription>
+                            <Button variant="ghost" size="sm" className="justify-start" onClick={() => goTo(step.tab)}>{step.action}</Button>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
                     <div className="grid gap-3 md:grid-cols-3">
                       {[
                         ['1', 'Team space', workspaceReady ? session?.active_workspace?.name ?? 'Selected' : 'Create or select team space', workspaceReady],
@@ -720,6 +744,11 @@ function App() {
                   ))}
                 </CommandGroup>
                 <CommandGroup heading="Meeting actions">
+                  <CommandItem value="new user guide onboarding help" onSelect={() => { setGuideOpen(true); setCommandOpen(false); }}>
+                    <span>Open new-user guide</span>
+                    <span className="text-muted-foreground">See first-run workflow.</span>
+                    <CommandShortcut>G</CommandShortcut>
+                  </CommandItem>
                   <CommandItem value="new meeting create" disabled={!workspaceReady} onSelect={() => goTo('meetings')}>
                     <span>New meeting</span>
                     <span className="text-muted-foreground">Open Meetings and create a call.</span>
@@ -734,6 +763,37 @@ function App() {
               </CommandList>
             </Command>
           </CommandDialog>
+
+          <Sheet open={guideOpen} onOpenChange={setGuideOpen}>
+            <SheetContent className="sm:max-w-xl">
+              <SheetHeader>
+                <SheetTitle>New-user guide</SheetTitle>
+                <SheetDescription>Follow this path to understand Khanect Command in under five minutes.</SheetDescription>
+              </SheetHeader>
+              <div className="flex flex-col gap-4 px-6">
+                {newUserSteps.map((step, index) => (
+                  <Card key={step.title}>
+                    <CardContent className="flex gap-3">
+                      <Badge variant={step.done ? 'default' : 'secondary'} className="mt-1 h-fit">{index + 1}</Badge>
+                      <div className="flex flex-1 flex-col gap-2">
+                        <CardTitle>{step.title}</CardTitle>
+                        <CardDescription>{step.detail}</CardDescription>
+                        <Button variant="outline" size="sm" className="w-fit" onClick={() => { goTo(step.tab); setGuideOpen(false); }}>{step.action}</Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                <Alert>
+                  <AlertTitle>Fastest demo path</AlertTitle>
+                  <AlertDescription>Create meeting → Use sample transcript → Add transcript → Run “summarize this meeting”.</AlertDescription>
+                </Alert>
+              </div>
+              <SheetFooter>
+                <Button onClick={() => { goTo('meetings'); setGuideOpen(false); }} disabled={!workspaceReady}>Go to Meetings</Button>
+                <Button variant="outline" onClick={() => setGuideOpen(false)}>Close</Button>
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
         </SidebarInset>
       </SidebarProvider>
     );
