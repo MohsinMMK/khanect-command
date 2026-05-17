@@ -303,89 +303,168 @@ function App() {
     ];
 
     const setupPanel = (
-      <section className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>1. Team space</CardTitle>
-            <CardDescription>Choose where meetings and AI settings live.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <FieldGroup>
-              <Field>
-                <FieldLabel>Current team space</FieldLabel>
-                <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
-                  <SelectTrigger className="w-full" aria-label="Active workspace">
-                    <SelectValue placeholder="No team space selected" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {session?.workspaces.map((workspace) => (
-                        <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </FieldGroup>
-            <Separator />
-            <form onSubmit={submitWorkspace}>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="workspace-name-shell">New team space</FieldLabel>
-                  <Input id="workspace-name-shell" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="workspace-slug-shell">Slug</FieldLabel>
-                  <Input id="workspace-slug-shell" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
-                  <FieldDescription>Leave blank to auto-generate.</FieldDescription>
-                </Field>
-                <Button type="submit" disabled={busy || !workspaceName.trim()}>Create team space</Button>
-              </FieldGroup>
-            </form>
-          </CardContent>
-        </Card>
+      <Tabs defaultValue="team" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="team">Team space</TabsTrigger>
+          <TabsTrigger value="ai">AI</TabsTrigger>
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="system">System</TabsTrigger>
+        </TabsList>
 
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>2. AI settings</CardTitle>
-            <CardDescription>Local works now. OpenAI BYOK adds better summaries with encrypted key.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={submitAiProvider}>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel>AI mode</FieldLabel>
-                  <ToggleGroup value={[aiProvider]} onValueChange={(value) => value[0] && setAiProvider(value[0] as AiProviderSettings['provider'])} variant="outline" className="flex-wrap" disabled={busy || !session?.active_workspace}>
-                    <ToggleGroupItem value="local_extractive">Local</ToggleGroupItem>
-                    <ToggleGroupItem value="ollama">Ollama</ToggleGroupItem>
-                    <ToggleGroupItem value="openai">OpenAI BYOK</ToggleGroupItem>
-                  </ToggleGroup>
-                  <FieldDescription>For first use, choose Local unless you already have OpenAI key.</FieldDescription>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="ai-model-shell">OpenAI model</FieldLabel>
-                  <Input id="ai-model-shell" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
-                </Field>
-                {aiProvider === 'openai' && (
+        <TabsContent value="team">
+          <section className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <Card>
+              <CardHeader>
+                <CardTitle>Team space</CardTitle>
+                <CardDescription>Meeting memory writes here. Choose current team or create a new one.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <FieldGroup>
                   <Field>
-                    <FieldLabel htmlFor="openai-key-shell">OpenAI API key</FieldLabel>
-                    <Input id="openai-key-shell" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
-                    <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
+                    <FieldLabel>Current team space</FieldLabel>
+                    <Select value={activeWorkspaceId || undefined} onValueChange={(value) => value && changeWorkspace(value)} disabled={busy || !session?.workspaces.length}>
+                      <SelectTrigger className="w-full" aria-label="Active workspace">
+                        <SelectValue placeholder="No team space selected" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {session?.workspaces.map((workspace) => (
+                            <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FieldDescription>{session?.workspaces.length ?? 0} team spaces available.</FieldDescription>
                   </Field>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={busy || !session?.active_workspace}>Save settings</Button>
-                  <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test key</Button>
-                  <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove key</Button>
+                </FieldGroup>
+                <Separator />
+                <form onSubmit={submitWorkspace}>
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel htmlFor="workspace-name-shell">New team space</FieldLabel>
+                      <Input id="workspace-name-shell" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="workspace-slug-shell">Slug</FieldLabel>
+                      <Input id="workspace-slug-shell" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
+                      <FieldDescription>Leave blank to auto-generate.</FieldDescription>
+                    </Field>
+                    <Button type="submit" disabled={busy || !workspaceName.trim()}>Create team space</Button>
+                  </FieldGroup>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>How team space works</CardTitle>
+                <CardDescription>Use one space per company, project, or client.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader><TableRow><TableHead>Contains</TableHead><TableHead>Meaning</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    <TableRow><TableCell>Meetings</TableCell><TableCell>All transcript, summaries, actions, outputs.</TableCell></TableRow>
+                    <TableRow><TableCell>AI settings</TableCell><TableCell>Local/OpenAI choice and encrypted workspace key.</TableCell></TableRow>
+                    <TableRow><TableCell>Memory</TableCell><TableCell>Search stays scoped to selected meeting/team.</TableCell></TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </section>
+        </TabsContent>
+
+        <TabsContent value="ai">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI settings</CardTitle>
+              <CardDescription>Start local. Add OpenAI BYOK only when you want higher quality summaries.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={submitAiProvider}>
+                <FieldGroup>
+                  <Field>
+                    <FieldLabel>AI mode</FieldLabel>
+                    <ToggleGroup value={[aiProvider]} onValueChange={(value) => value[0] && setAiProvider(value[0] as AiProviderSettings['provider'])} variant="outline" className="flex-wrap" disabled={busy || !session?.active_workspace}>
+                      <ToggleGroupItem value="local_extractive">Local</ToggleGroupItem>
+                      <ToggleGroupItem value="ollama">Ollama</ToggleGroupItem>
+                      <ToggleGroupItem value="openai">OpenAI BYOK</ToggleGroupItem>
+                    </ToggleGroup>
+                    <FieldDescription>Local = no API key. OpenAI BYOK = encrypted workspace key, no plaintext returned.</FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="ai-model-shell">OpenAI model</FieldLabel>
+                    <Input id="ai-model-shell" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
+                    <FieldDescription>{aiSettings?.model_choices?.length ? `Suggested: ${aiSettings.model_choices.join(', ')}` : 'Custom model ID allowed.'}</FieldDescription>
+                  </Field>
+                  {aiProvider === 'openai' && (
+                    <Field>
+                      <FieldLabel htmlFor="openai-key-shell">OpenAI API key</FieldLabel>
+                      <Input id="openai-key-shell" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
+                      <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
+                    </Field>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={busy || !session?.active_workspace}>Save AI settings</Button>
+                    <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test key</Button>
+                    <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove key</Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground" role="status">
+                    {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
+                  </p>
+                </FieldGroup>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="account">
+          <section className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Account</CardTitle>
+                <CardDescription>Signed-in beta user.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex items-center gap-3">
+                <Avatar className="size-12"><AvatarFallback>{session?.user?.username?.[0]?.toUpperCase() ?? 'U'}</AvatarFallback></Avatar>
+                <div className="flex flex-col gap-1">
+                  <p className="font-medium">{session?.user?.username}</p>
+                  <p className="text-sm text-muted-foreground">{session?.user?.email || 'No email on profile'}</p>
                 </div>
-                <p className="text-sm text-muted-foreground" role="status">
-                  {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
-                </p>
-              </FieldGroup>
-            </form>
-          </CardContent>
-        </Card>
-      </section>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Session</CardTitle>
+                <CardDescription>Private beta access.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <p className="text-sm text-muted-foreground">Logout if this is a shared machine.</p>
+                <Button variant="outline" onClick={submitLogout} disabled={busy}>Logout</Button>
+              </CardContent>
+            </Card>
+          </section>
+        </TabsContent>
+
+        <TabsContent value="system">
+          <Card>
+            <CardHeader>
+              <CardTitle>System health</CardTitle>
+              <CardDescription>Technical status moved here so daily workflow stays clean.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader><TableRow><TableHead>Signal</TableHead><TableHead>Status</TableHead><TableHead>What it means</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  <TableRow><TableCell>API</TableCell><TableCell><Badge variant="outline">{health?.status ?? 'checking'}</Badge></TableCell><TableCell>Backend reachable.</TableCell></TableRow>
+                  <TableRow><TableCell>Realtime</TableCell><TableCell><Badge variant="outline">Best effort</Badge></TableCell><TableCell>Meeting page resyncs from REST snapshot.</TableCell></TableRow>
+                  <TableRow><TableCell>AI provider</TableCell><TableCell><Badge variant="outline">{providerLabel}</Badge></TableCell><TableCell>Workspace selected AI mode.</TableCell></TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     );
 
     return (
