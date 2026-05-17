@@ -149,9 +149,21 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
   }
 
   const meetingProgress = Math.min(100, Math.round(((state.segments.length ? 1 : 0) + (state.summary ? 1 : 0) + (state.artifacts.length ? 1 : 0)) / 3 * 100));
+  const nextStep = state.segments.length === 0
+    ? 'Add transcript text first. Use sample transcript if you are testing.'
+    : state.commands.length === 0
+      ? 'Run “summarize this meeting” from Commands.'
+      : state.artifacts.length === 0
+        ? 'Generate an output from Outputs.'
+        : 'Meeting workflow has capture, commands, and outputs.';
 
   return (
     <section className="flex flex-col gap-4">
+      <Alert>
+        <AlertTitle>Next best step</AlertTitle>
+        <AlertDescription>{nextStep}</AlertDescription>
+      </Alert>
+
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

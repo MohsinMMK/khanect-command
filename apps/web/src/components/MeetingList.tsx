@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { AddCircleIcon } from '@hugeicons/core-free-icons';
 import type { Meeting } from '../api';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,14 +33,20 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
       <Card>
         <CardHeader>
           <CardTitle>Create meeting</CardTitle>
-          <CardDescription>Start fresh meeting workspace.</CardDescription>
+          <CardDescription>One meeting = one call, transcript, summary, actions, and outputs.</CardDescription>
         </CardHeader>
         <CardContent>
+          {meetings.length === 0 && (
+            <Alert className="mb-4">
+              <AlertTitle>Start here</AlertTitle>
+              <AlertDescription>Create a meeting, then use sample transcript if you want a fast demo.</AlertDescription>
+            </Alert>
+          )}
           <form onSubmit={submit}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="meeting-title">Title</FieldLabel>
-                <Input id="meeting-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Weekly review" disabled={busy} />
+                <Input id="meeting-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Beta planning meeting" disabled={busy} />
               </Field>
               <Button type="submit" disabled={busy || !title.trim()}><HugeiconsIcon icon={AddCircleIcon} data-icon="inline-start" /> Create</Button>
             </FieldGroup>
@@ -57,7 +64,7 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>No meetings yet</EmptyTitle>
-                <EmptyDescription>Create a meeting to start.</EmptyDescription>
+                <EmptyDescription>Create a meeting above. Then paste notes or use sample transcript.</EmptyDescription>
               </EmptyHeader>
             </Empty>
           )}
