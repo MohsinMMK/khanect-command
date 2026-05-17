@@ -224,7 +224,7 @@ describe('MeetingDashboard', () => {
     await screen.findByText('Beta Readiness');
     await user.click(screen.getByRole('tab', { name: 'War Room' }));
     await user.type(screen.getByPlaceholderText('Ask agent team what to evaluate'), 'Should we launch public beta?');
-    await user.click(screen.getByRole('button', { name: 'Start War Room' }));
+    await user.click(screen.getByRole('button', { name: 'Run workflow' }));
 
     await waitFor(() => expect(mockedStartAgenticWorkflow).toHaveBeenCalledWith('meeting-1', 'war_room', 'Should we launch public beta?'));
   });

@@ -146,11 +146,36 @@ describe('AgentWarRoomPanel', () => {
     );
 
     await user.type(screen.getByPlaceholderText('Ask agent team what to evaluate'), 'Should we launch public beta?');
-    await user.click(screen.getByRole('button', { name: 'Start War Room' }));
+    await user.click(screen.getByRole('button', { name: 'Run workflow' }));
     await user.type(screen.getByPlaceholderText('Approval reason'), 'Evidence looks sufficient.');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onStartWorkflow).toHaveBeenCalledWith('war_room', 'Should we launch public beta?'));
     expect(onResolveApproval).toHaveBeenCalledWith('approval-1', 'approved', 'Evidence looks sufficient.');
+  });
+
+  it('starts selected workflow types from the command console', async () => {
+    const user = userEvent.setup();
+    const onStartWorkflow = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AgentWarRoomPanel
+        workflows={[workflow({ workflow_type: 'future_simulation' })]}
+        toolCalls={toolCalls}
+        agentActivity={agentActivity}
+        approvalRequests={[]}
+        memoryProposals={memoryProposals}
+        simulationOutputs={simulationOutputs}
+        onStartWorkflow={onStartWorkflow}
+        onResolveApproval={vi.fn()}
+        busy={false}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Future Simulator' }));
+    await user.type(screen.getByPlaceholderText('Ask agent team what to evaluate'), 'Model launch risk');
+    await user.click(screen.getByRole('button', { name: 'Run workflow' }));
+
+    await waitFor(() => expect(onStartWorkflow).toHaveBeenCalledWith('future_simulation', 'Model launch risk'));
+    expect(screen.getByText('Approve-to-act queue clear')).toBeInTheDocument();
   });
 });
