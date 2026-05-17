@@ -43,6 +43,7 @@ import { Badge } from '@/components/ui/badge';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -73,6 +74,15 @@ const lanes: { icon: HugeiconGlyph; label: string; value: string }[] = [
   { icon: Radio01Icon, label: 'Realtime', value: 'WebSocket + reconnect resync' },
 ];
 
+const appTabs = ['start', 'meetings', 'settings', 'help'] as const;
+type AppTab = (typeof appTabs)[number];
+
+function readInitialAppTab(): AppTab {
+  if (typeof window === 'undefined') return 'start';
+  const value = window.location.hash.replace(/^#\/?/, '').split('/')[0];
+  return appTabs.includes(value as AppTab) ? (value as AppTab) : 'start';
+}
+
 function slugify(value: string) {
   return value
     .toLowerCase()
@@ -96,7 +106,8 @@ function App() {
   const [aiModel, setAiModel] = useState('');
   const [openAiKey, setOpenAiKey] = useState('');
   const [providerStatus, setProviderStatus] = useState('');
-  const [activeTab, setActiveTab] = useState('start');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => readInitialAppTab());
+  const [commandOpen, setCommandOpen] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -151,6 +162,31 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authenticated, activeWorkspaceId]);
 
+  useEffect(() => {
+    if (!authenticated) return;
+    const syncFromHash = () => setActiveTab(readInitialAppTab());
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, [authenticated]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const target = `#/${activeTab}`;
+    if (window.location.hash !== target) window.history.pushState(null, '', target);
+  }, [activeTab, authenticated]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [authenticated]);
+
   async function submitLogin(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -189,7 +225,7 @@ function App() {
       setSession(nextSession);
       setWorkspaceName('');
       setWorkspaceSlug('');
-      setActiveTab('meetings');
+      goTo('meetings');
       toast('Workspace created. Next: create a meeting.');
     } catch (err) {
       setError(String(err));
@@ -280,7 +316,7 @@ function App() {
       const meeting = await createMeeting(title);
       setMeetings((items) => [meeting, ...items.filter((item) => item.id !== meeting.id)]);
       setSelectedMeetingId(meeting.id);
-      setActiveTab('meetings');
+      goTo('meetings');
       toast('Meeting created. Next: paste transcript text.');
     } catch (err) {
       setError(String(err));
@@ -293,9 +329,14 @@ function App() {
     setMeetings((items) => items.map((meeting) => (meeting.id === updated.id ? updated : meeting)));
   }
 
+  function goTo(tab: AppTab) {
+    setActiveTab(tab);
+    setCommandOpen(false);
+  }
+
   if (authenticated) {
     const pageTitle = activeTab === 'meetings' ? 'Meetings' : activeTab === 'settings' ? 'Settings' : activeTab === 'help' ? 'Help' : 'Dashboard';
-    const navItems = [
+    const navItems: { id: AppTab; label: string; icon: HugeiconGlyph; description: string }[] = [
       { id: 'start', label: 'Dashboard', icon: Activity03Icon, description: 'Start and overview' },
       { id: 'meetings', label: 'Meetings', icon: File02Icon, description: 'Transcript and outputs' },
       { id: 'settings', label: 'Settings', icon: Shield02Icon, description: 'Workspace and AI' },
@@ -467,6 +508,13 @@ function App() {
       </Tabs>
     );
 
+    const commandActions = [
+      { id: 'start' as AppTab, label: 'Go to Dashboard', description: 'Overview and recent meetings', shortcut: 'D' },
+      { id: 'meetings' as AppTab, label: 'Go to Meetings', description: 'Create meetings and run workbench', shortcut: 'M' },
+      { id: 'settings' as AppTab, label: 'Go to Settings', description: 'Team, AI, account, system', shortcut: 'S' },
+      { id: 'help' as AppTab, label: 'Go to Help', description: 'Product map and terminology', shortcut: 'H' },
+    ];
+
     return (
       <SidebarProvider>
         <Sidebar variant="inset" collapsible="icon">
@@ -490,7 +538,7 @@ function App() {
                 <SidebarMenu>
                   {navItems.map((item) => (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton type="button" tooltip={item.description} isActive={activeTab === item.id} onClick={() => setActiveTab(item.id)}>
+                      <SidebarMenuButton type="button" tooltip={item.description} isActive={activeTab === item.id} onClick={() => goTo(item.id)}>
                         <AppIcon icon={item.icon} data-icon="inline-start" />
                         <span>{item.label}</span>
                       </SidebarMenuButton>
@@ -551,7 +599,8 @@ function App() {
             </Breadcrumb>
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="outline" className="font-mono">API: {health?.status ?? (error ? 'check failed' : 'checking')}</Badge>
-              <Button size="sm" onClick={() => setActiveTab('meetings')} disabled={!workspaceReady}>New meeting</Button>
+              <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}>Search</Button>
+              <Button size="sm" onClick={() => goTo('meetings')} disabled={!workspaceReady}>New meeting</Button>
               <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>Logout</Button>
             </div>
           </header>
@@ -610,7 +659,7 @@ function App() {
                             <TableRow key={meeting.id}>
                               <TableCell>{meeting.title}</TableCell>
                               <TableCell><Badge variant="outline">{meeting.status}</Badge></TableCell>
-                              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedMeetingId(meeting.id); setActiveTab('meetings'); }}>Open</Button></TableCell>
+                              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedMeetingId(meeting.id); goTo('meetings'); }}>Open</Button></TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -655,6 +704,36 @@ function App() {
               </Card>
             )}
           </main>
+
+          <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} title="Khanect command menu" description="Jump to pages and common actions.">
+            <Command>
+              <CommandInput placeholder="Search pages or actions..." />
+              <CommandList>
+                <CommandEmpty>No action found.</CommandEmpty>
+                <CommandGroup heading="Navigation">
+                  {commandActions.map((action) => (
+                    <CommandItem key={action.id} value={`${action.label} ${action.description}`} onSelect={() => goTo(action.id)}>
+                      <span>{action.label}</span>
+                      <span className="text-muted-foreground">{action.description}</span>
+                      <CommandShortcut>{action.shortcut}</CommandShortcut>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+                <CommandGroup heading="Meeting actions">
+                  <CommandItem value="new meeting create" disabled={!workspaceReady} onSelect={() => goTo('meetings')}>
+                    <span>New meeting</span>
+                    <span className="text-muted-foreground">Open Meetings and create a call.</span>
+                    <CommandShortcut>N</CommandShortcut>
+                  </CommandItem>
+                  <CommandItem value="ai settings openai local provider" onSelect={() => goTo('settings')}>
+                    <span>AI settings</span>
+                    <span className="text-muted-foreground">Configure Local or OpenAI BYOK.</span>
+                    <CommandShortcut>A</CommandShortcut>
+                  </CommandItem>
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </CommandDialog>
         </SidebarInset>
       </SidebarProvider>
     );
