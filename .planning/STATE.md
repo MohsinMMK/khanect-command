@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: milestone
-status: executing
-stopped_at: Completed 22-03-PLAN.md
-last_updated: "2026-05-18T12:44:26.637Z"
+status: verifying
+stopped_at: Completed 22-04-PLAN.md
+last_updated: "2026-05-18T12:50:17.237Z"
 last_activity: 2026-05-18
 progress:
   total_phases: 12
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 5
-  completed_plans: 3
-  percent: 60
+  completed_plans: 4
+  percent: 80
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: `.planning/PROJECT.md` (updated 2026-05-18)
 Milestone: Khanect Canvas v1.3
 Phase: 22 of 2 (canvas shell)
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-05-18
 
 Progress: [██████░░░░] 60%
@@ -107,6 +107,7 @@ Planned phases:
 | --- | --- | --- | --- | --- |
 | 22-canvas-shell | 02 | 17min | 4 | 5 |
 | Phase 22-canvas-shell P03 | 4min | 5 tasks | 6 files |
+| Phase Phase 22-canvas-shell P04 | 4min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -144,6 +145,9 @@ Planned phases:
 - [Phase 22-canvas-shell]: Toolbar remains a prototype selector in Phase 22; direct Excalidraw tool binding is deferred to Phase 24.
 - [Phase 22-canvas-shell]: Right inspector is collapsible and names future Scene, Source, Export, and Status controls without wiring persistence.
 - [Phase 22-canvas-shell]: Mobile/tablet notice renders honestly as desktop-first review mode copy without blocking canvas load.
+- [Phase 22-canvas-shell]: Use @excalidraw/excalidraw as Phase 22 canvas engine behind Khanect adapter boundary.
+- [Phase 22-canvas-shell]: Keep required Excalidraw MIT license notices and package attribution intact.
+- [Phase 22-canvas-shell]: Export App and guard root mounting so navigation regression tests can render the authenticated shell in jsdom.
 
 ### Pending Todos
 
@@ -164,6 +168,6 @@ Planned phases:
 
 ## Session Continuity
 
-Last session: 2026-05-18T12:44:26.617Z
-Stopped at: Completed 22-03-PLAN.md
+Last session: 2026-05-18T12:50:17.230Z
+Stopped at: Completed 22-04-PLAN.md
 Resume file: None

@@ -10,7 +10,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 
 ## Phases
 
-- [ ] **Phase 22: Canvas Shell** - Add meeting-integrated Khanect Canvas surface and branded app chrome.
+- [x] **Phase 22: Canvas Shell** - Add meeting-integrated Khanect Canvas surface and branded app chrome. (completed 2026-05-18)
 - [ ] **Phase 23: Scene Persistence** - Save/load scene JSON and attach scenes to meeting artifacts.
 - [ ] **Phase 24: Core Drawing Tools** - Enable reliable manual shapes, text, arrows, free draw, eraser, and basic export smoke.
 - [ ] **Phase 25: Mermaid in Canvas** - Store Mermaid source and render supported diagrams into editable canvas objects.
