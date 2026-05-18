@@ -1,6 +1,6 @@
 # TP-003: Canvas Shell Browser QA — Status
 
-**Current Step:** Step 1: Run browser canvas edit check from meeting
+**Current Step:** Step 2: Run visual identity check
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 1
@@ -22,23 +22,23 @@
 ---
 
 ### Step 1: Run browser canvas edit check from meeting
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 > ⚠️ Hydrate: Expand with selected runtime URL, meeting setup, browser actions, and evidence artifacts once environment is selected.
 
-- [ ] Local QA runtime available at `http://127.0.0.1:5173` with API proxy to `http://127.0.0.1:8000`
-- [ ] Test user/session and meeting seeded in local DB only
-- [ ] Authenticate in browser against safe runtime
-- [ ] Open a meeting, click `Open Khanect Canvas`, confirm meeting title/status visible in canvas shell
-- [ ] Draw, select, pan, and zoom in real browser canvas
-- [ ] Check console/runtime errors and record result
-- [ ] If product defect appears, fix minimal frontend issue and rerun check
-- [ ] Evidence artifacts captured under `.planning/phases/22-canvas-shell/artifacts/`
+- [x] Local QA runtime available at `http://127.0.0.1:5173` with API proxy to `http://127.0.0.1:8000`
+- [x] Test user/session and meeting seeded in local DB only
+- [x] Authenticate in browser against safe runtime
+- [x] Open a meeting, click `Open Khanect Canvas`, confirm meeting title/status visible in canvas shell
+- [x] Draw, select, pan, and zoom in real browser canvas
+- [x] Check console/runtime errors and record result
+- [x] If product defect appears, fix minimal frontend issue and rerun check
+- [x] Evidence artifacts captured under `.planning/phases/22-canvas-shell/artifacts/`
 
 ---
 
 ### Step 2: Run visual identity check
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 > ⚠️ Hydrate: Expand with visual review notes and screenshot evidence once browser shell is open.
 
