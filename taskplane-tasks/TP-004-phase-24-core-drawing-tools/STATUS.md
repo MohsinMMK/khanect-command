@@ -1,11 +1,11 @@
 # TP-004: Phase 24 Core Drawing Tools — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 0: Preflight
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 > **Hydration:** Checkboxes represent meaningful outcomes. Worker may expand steps when runtime discoveries warrant it.
@@ -13,11 +13,11 @@
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Required docs and task files exist
-- [ ] Existing canvas components/tests located
-- [ ] Current Phase 22/23 verification state understood
+- [x] Required docs and task files exist
+- [x] Existing canvas components/tests located
+- [x] Current Phase 22/23 verification state understood
 
 ---
 
@@ -84,3 +84,6 @@
 ## Discoveries
 
 - Previous attempts `20260519T010046` and `20260519T010142` completed incorrectly by creating `.DONE` immediately without implementation. Do not integrate those orch branches.
+
+| 2026-05-18 19:34 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-18 19:34 | Step 0 started | Preflight |
