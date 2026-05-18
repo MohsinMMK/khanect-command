@@ -95,7 +95,7 @@ function slugify(value: string) {
     .slice(0, 80);
 }
 
-function App() {
+export function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -1229,9 +1229,13 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <TooltipProvider>
-    <App />
-    <Toaster />
-  </TooltipProvider>
-);
+const rootElement = document.getElementById('root');
+
+if (rootElement) {
+  createRoot(rootElement).render(
+    <TooltipProvider>
+      <App />
+      <Toaster />
+    </TooltipProvider>
+  );
+}
