@@ -9,7 +9,7 @@ import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
-import type { CanvasEngineStatus, CanvasMeetingContext, CanvasSaveState } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -32,14 +32,40 @@ function saveLabel(state: CanvasSaveState) {
   return "Local only";
 }
 
+function exportLabel(status: CanvasExportStatus) {
+  if (status.state === "exporting") return `Exporting ${status.format.toUpperCase()}`;
+  if (status.state === "success") return status.message;
+  if (status.state === "unavailable") return status.message;
+  if (status.state === "error") return status.message;
+  return "PNG/SVG export smoke ready";
+}
+
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
+  const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
+  const [command, setCommand] = useState<{ id: number; type: CanvasEngineCommand } | null>(null);
+  const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
+  const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const persistence = useCanvasScenePersistence(meeting?.id);
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
   const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
+  const exportTone = useMemo(() => (exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary"), [exportStatus.state]);
   const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
   const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
+
+  const requestCommand = (type: CanvasEngineCommand) => {
+    setCommand({ id: Date.now(), type });
+  };
+
+  const requestClear = () => {
+    const confirmed = window.confirm("Clear this Khanect Canvas? This removes all objects from the scene and saves the empty canvas.");
+    if (confirmed) requestCommand("clear");
+  };
+
+  const requestExport = (format: CanvasExportFormat) => {
+    setExportRequest({ id: Date.now(), format });
+  };
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-50" aria-label="Khanect Canvas workspace">
@@ -67,6 +93,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <Badge variant={statusTone} className="font-mono text-[11px]">
               {statusLabel(engineStatus)}
             </Badge>
+            <Badge variant={exportTone} className="hidden max-w-72 truncate font-mono text-[11px] md:inline-flex">
+              {exportLabel(exportStatus)}
+            </Badge>
             <Button variant="ghost" size="sm" onClick={onOpenMeetings} className="hidden text-zinc-300 hover:bg-zinc-900 hover:text-zinc-50 sm:inline-flex">
               Open Meetings
             </Button>
@@ -75,17 +104,25 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
         <CanvasMobileNotice />
 
-        <section className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[72px_minmax(0,1fr)_auto]" aria-label="Canvas editor shell">
-          <CanvasToolbar />
+        <section className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[88px_minmax(0,1fr)_auto]" aria-label="Canvas editor shell">
+          <CanvasToolbar
+            activeTool={activeTool}
+            onToolChange={setActiveTool}
+            onDeleteSelected={() => requestCommand("delete-selected")}
+            onClearCanvas={requestClear}
+            onExport={requestExport}
+          />
 
           <section className="relative order-1 min-h-[calc(100vh-9rem)] overflow-hidden bg-zinc-100 lg:order-2 lg:min-h-0" aria-label="Blank Khanect Canvas surface">
             <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-sm rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm">
-              <div className="mb-2 flex items-center gap-2">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="font-mono text-[10px]">Blank canvas</Badge>
                 <Badge variant="secondary" className="font-mono text-[10px]">{saveLabel(persistence.saveState)}</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">Tool: {activeTool}</Badge>
               </div>
-              <h2 className="font-heading text-base font-semibold">Start drawing with select, shape, text, arrow, or hand.</h2>
-              <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; evidence links, Mermaid, AI objects, and exports land in later canvas phases.</p>
+              <h2 className="font-heading text-base font-semibold">Start drawing with shape, connector, text, freehand, or eraser tools.</h2>
+              <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
+              <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
             </div>
             {canRenderEngine ? (
               <CanvasEngineHost
@@ -93,6 +130,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 mode="edit"
                 height="100%"
                 initialScene={persistence.scene?.scene_json ?? null}
+                activeTool={activeTool}
+                command={command}
+                exportRequest={exportRequest}
+                onExportStatusChange={setExportStatus}
                 onSceneChange={persistence.scheduleSave}
                 onStatusChange={setEngineStatus}
                 className="h-full min-h-[560px]"

@@ -73,20 +73,27 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("main", { name: "Khanect Canvas workspace" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Khanect Canvas" })).toBeInTheDocument();
     expect(screen.getByText("Blank canvas")).toBeInTheDocument();
-    expect(screen.getByText(/Start drawing with select, shape, text, arrow, or hand/)).toBeInTheDocument();
+    expect(screen.getByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).toBeInTheDocument();
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
   });
 
-  it("renders prototype toolbar controls for required Phase 22 tools", () => {
+  it("renders bound toolbar controls for required Phase 24 drawing tools", () => {
     render(<KhanectCanvasWorkspace />);
 
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Shell tools");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Select");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Shape");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Text");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Arrow");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Hand");
+    const drawingToolbar = screen.getByRole("toolbar", { name: "Khanect Canvas drawing tools" });
+    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Core tools");
+    expect(drawingToolbar).toHaveTextContent("Select");
+    expect(drawingToolbar).toHaveTextContent("Rect");
+    expect(drawingToolbar).toHaveTextContent("Diamond");
+    expect(drawingToolbar).toHaveTextContent("Ellipse");
+    expect(drawingToolbar).toHaveTextContent("Line");
+    expect(drawingToolbar).toHaveTextContent("Arrow");
+    expect(drawingToolbar).toHaveTextContent("Text");
+    expect(drawingToolbar).toHaveTextContent("Draw");
+    expect(drawingToolbar).toHaveTextContent("Eraser");
+    expect(drawingToolbar).toHaveTextContent("Hand");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
   });
 
   it("renders collapsible inspector persistence state", () => {

@@ -1,17 +1,17 @@
 /**
- * Khanect Canvas — Phase 22 Excalidraw engine host.
+ * Khanect Canvas — Excalidraw engine host.
  *
  * Wraps @excalidraw/excalidraw behind Khanect-owned props.
  * Keeps engine-specific imports isolated to this file.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Excalidraw } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
+import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
 import "@excalidraw/excalidraw/index.css";
 
-import type { CanvasEngineHostProps, CanvasEngineStatus } from "./canvasTypes";
+import type { CanvasEngineHostProps, CanvasEngineStatus, CanvasToolId } from "./canvasTypes";
 
 class CanvasEngineErrorBoundary extends React.Component<
   { onError: () => void; children: React.ReactNode },
@@ -33,10 +33,43 @@ class CanvasEngineErrorBoundary extends React.Component<
   }
 }
 
+const toolMap: Record<CanvasToolId, ToolType> = {
+  select: "selection",
+  rectangle: "rectangle",
+  diamond: "diamond",
+  ellipse: "ellipse",
+  line: "line",
+  arrow: "arrow",
+  text: "text",
+  draw: "freedraw",
+  eraser: "eraser",
+  hand: "hand",
+};
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function triggerSvgDownload(svg: SVGSVGElement, filename: string) {
+  const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
+  triggerDownload(blob, filename);
+}
+
 export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   onStatusChange,
   onSceneChange,
+  onExportStatusChange,
   initialScene,
+  activeTool = "select",
+  command,
+  exportRequest,
   mode = "edit",
   height = "100%",
   className,
@@ -71,6 +104,90 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
     },
     [onSceneChange],
   );
+
+  useEffect(() => {
+    if (!excalidrawAPI || mode === "view") return;
+    excalidrawAPI.setActiveTool({ type: toolMap[activeTool] });
+  }, [activeTool, excalidrawAPI, mode]);
+
+  useEffect(() => {
+    if (!excalidrawAPI || !command || mode === "view") return;
+
+    if (command.type === "clear") {
+      excalidrawAPI.resetScene();
+      return;
+    }
+
+    const selectedIds = excalidrawAPI.getAppState().selectedElementIds;
+    const selectedIdSet = new Set(Object.keys(selectedIds));
+
+    if (selectedIdSet.size === 0) {
+      excalidrawAPI.setToast({ message: "Select objects first, then delete." });
+      return;
+    }
+
+    const elements = excalidrawAPI
+      .getSceneElementsIncludingDeleted()
+      .map((element) => selectedIdSet.has(element.id) ? { ...element, isDeleted: true } : element);
+
+    excalidrawAPI.updateScene({
+      elements,
+      appState: { selectedElementIds: {} },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  }, [command, excalidrawAPI, mode]);
+
+  useEffect(() => {
+    if (!excalidrawAPI || !exportRequest) return;
+
+    const exportScene = async () => {
+      const format = exportRequest.format;
+      const elements = excalidrawAPI.getSceneElements();
+
+      if (elements.length === 0) {
+        onExportStatusChange?.({
+          state: "unavailable",
+          format,
+          message: "Draw something before exporting Khanect Canvas.",
+        });
+        return;
+      }
+
+      onExportStatusChange?.({ state: "exporting", format });
+
+      try {
+        const appState = {
+          ...excalidrawAPI.getAppState(),
+          exportBackground: true,
+          viewBackgroundColor: "#ffffff",
+        };
+        const files = excalidrawAPI.getFiles();
+        const filename = `khanect-canvas-${new Date().toISOString().slice(0, 10)}.${format}`;
+
+        if (format === "png") {
+          const blob = await exportToBlob({ elements, appState, files, mimeType: "image/png" });
+          triggerDownload(blob, filename);
+        } else {
+          const svg = await exportToSvg({ elements, appState, files });
+          triggerSvgDownload(svg, filename);
+        }
+
+        onExportStatusChange?.({
+          state: "success",
+          format,
+          message: `${format.toUpperCase()} export started. Check downloads if browser allows it.`,
+        });
+      } catch (error) {
+        onExportStatusChange?.({
+          state: "error",
+          format,
+          message: error instanceof Error ? error.message : "Canvas export failed.",
+        });
+      }
+    };
+
+    void exportScene();
+  }, [excalidrawAPI, exportRequest, onExportStatusChange]);
 
   const viewModeEnabled = mode === "view";
 
@@ -111,7 +228,6 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           zenModeEnabled={false}
           gridModeEnabled={true}
           UIOptions={{
-            // Phase 22: minimal toolbar, no footer, hide canvas-actions
             canvasActions: {
               export: false,
               loadScene: false,

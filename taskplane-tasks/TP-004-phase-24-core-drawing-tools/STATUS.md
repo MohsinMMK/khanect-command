@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** M
 
@@ -34,10 +34,10 @@
 ### Step 2: Implement core drawing controls
 **Status:** 🟨 In Progress
 
-- [ ] Controls wired for select, rectangle, diamond, ellipse, line, arrow, text, freehand/draw, and eraser where supported
-- [ ] Select/move/resize/delete/undo/redo controls or guidance added
-- [ ] Clear-canvas flow requires explicit confirmation
-- [ ] Phase 23 save-state and scene persistence behavior preserved
+- [x] Controls wired for select, rectangle, diamond, ellipse, line, arrow, text, freehand/draw, and eraser where supported
+- [x] Select/move/resize/delete/undo/redo controls or guidance added
+- [x] Clear-canvas flow requires explicit confirmation
+- [x] Phase 23 save-state and scene persistence behavior preserved
 
 ---
 
@@ -90,3 +90,4 @@
 | 2026-05-18 19:34 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-18 19:34 | Step 0 started | Preflight |
 | 2026-05-18 19:37 | Review R001 | code Step 1: APPROVE |
+| 2026-05-18 19:38 | Review R002 | plan Step 2: APPROVE |
