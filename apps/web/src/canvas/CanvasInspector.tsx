@@ -12,28 +12,40 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-const inspectorSections = [
-  {
-    label: "Scene",
-    value: "Unsaved local draft",
-    detail: "Persistence and scene versioning arrive in Phase 23.",
-  },
-  {
-    label: "Source",
-    value: "Meeting link pending",
-    detail: "Transcript evidence and artifact source links arrive in later phases.",
-  },
-  {
-    label: "Export",
-    value: "Not queued",
-    detail: "PNG, SVG, PPTX, and docs export are deferred to export phases.",
-  },
-  {
-    label: "Status",
-    value: "Prototype shell",
-    detail: "Canvas is editable locally; durable sync is not enabled yet.",
-  },
-];
+import type { CanvasMeetingContext } from "./canvasTypes";
+
+type InspectorSection = {
+  label: string;
+  value: string;
+  detail: string;
+};
+
+function getInspectorSections(meeting?: CanvasMeetingContext): InspectorSection[] {
+  return [
+    {
+      label: "Scene",
+      value: "Unsaved local draft",
+      detail: "Persistence and scene versioning arrive in Phase 23.",
+    },
+    {
+      label: "Source",
+      value: meeting ? meeting.title : "No meeting selected",
+      detail: meeting
+        ? `Opened from meeting ${meeting.id}. Transcript evidence links arrive in later phases.`
+        : "Open Canvas from a meeting to attach meeting context.",
+    },
+    {
+      label: "Export",
+      value: "Not queued",
+      detail: "PNG, SVG, PPTX, and docs export are deferred to export phases.",
+    },
+    {
+      label: "Status",
+      value: meeting?.status ? `Meeting ${meeting.status}` : "Prototype shell",
+      detail: "Canvas is editable locally; durable sync is not enabled yet.",
+    },
+  ];
+}
 
 const futureLinks = [
   { label: "Meeting artifacts", icon: WorkflowSquare03Icon },
@@ -41,8 +53,13 @@ const futureLinks = [
   { label: "Export jobs", icon: Activity03Icon },
 ];
 
-export function CanvasInspector() {
+interface CanvasInspectorProps {
+  meeting?: CanvasMeetingContext;
+}
+
+export function CanvasInspector({ meeting }: CanvasInspectorProps) {
   const [open, setOpen] = useState(true);
+  const inspectorSections = getInspectorSections(meeting);
 
   return (
     <aside

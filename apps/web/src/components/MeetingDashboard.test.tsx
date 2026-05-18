@@ -183,6 +183,17 @@ describe('MeetingDashboard', () => {
     expect(mockedConnectMeetingSocket).toHaveBeenCalledWith(expect.objectContaining({ meetingId: 'meeting-1' }));
   });
 
+  it('opens Khanect Canvas from current meeting', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onOpenCanvas = vi.fn();
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} onOpenCanvas={onOpenCanvas} />);
+
+    await screen.findByText('Beta Readiness');
+    await user.click(screen.getByRole('button', { name: 'Open Khanect Canvas' }));
+
+    expect(onOpenCanvas).toHaveBeenCalledWith(expect.objectContaining({ id: 'meeting-1', title: 'Beta Readiness' }));
+  });
+
   it('submits transcript text through API and reloads snapshot', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);

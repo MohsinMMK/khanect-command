@@ -34,10 +34,19 @@ describe("KhanectCanvasWorkspace", () => {
 
     expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Source and status");
     expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("Unsaved local draft");
-    expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("Meeting link pending");
+    expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("No meeting selected");
     expect(screen.getByLabelText("Export inspector section")).toHaveTextContent("PNG, SVG, PPTX, and docs export");
     expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Prototype shell");
     expect(screen.getByRole("button", { name: "Collapse" })).toBeInTheDocument();
+  });
+
+  it("renders meeting-aware source context", () => {
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    expect(screen.getByText("Meeting canvas")).toBeInTheDocument();
+    expect(screen.getByText("Opened from Beta Readiness")).toBeInTheDocument();
+    expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("Beta Readiness");
+    expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Meeting active");
   });
 
   it("renders honest desktop-first warning for smaller screens", () => {

@@ -16,6 +16,14 @@ export type CanvasShellMode =
   | "edit"     // full toolbar + editing enabled
   | "view";    // read-only pan/zoom, editing disabled
 
+/** Meeting context shown by Khanect-owned canvas chrome. */
+export interface CanvasMeetingContext {
+  id: string;
+  title: string;
+  status?: string;
+  startedAt?: string;
+}
+
 /** Props for the engine host wrapper component. */
 export interface CanvasEngineHostProps {
   /** Called when engine mount/load status changes. */

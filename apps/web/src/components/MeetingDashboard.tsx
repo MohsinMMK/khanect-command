@@ -35,10 +35,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
  type Props = {
   meetingId: string;
   onMeetingUpdated: (meeting: Meeting) => void;
+  onOpenCanvas?: (meeting: Meeting) => void;
   busy?: boolean;
 };
 
-export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy = false }: Props) {
+export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, busy: parentBusy = false }: Props) {
   const [state, dispatch] = useReducer(meetingReducer, initialMeetingState);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -230,6 +231,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, busy: parentBusy
             <div className="flex flex-wrap items-center gap-2">
               <Badge data-status={state.meeting.status}>{state.meeting.status}</Badge>
               <Badge variant="outline" data-status={state.connectionStatus}>{state.connectionStatus}</Badge>
+              <Button onClick={() => onOpenCanvas?.(state.meeting!)} disabled={isBusy}>Open Khanect Canvas</Button>
               <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</Button>
             </div>
           </div>

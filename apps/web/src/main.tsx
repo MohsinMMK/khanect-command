@@ -34,7 +34,7 @@ import {
   type Health,
   type Meeting,
 } from './api';
-import { KhanectCanvasWorkspace } from './canvas';
+import { KhanectCanvasWorkspace, type CanvasMeetingContext } from './canvas';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -128,6 +128,14 @@ export function App() {
   const setupScore = [workspaceReady, providerReady, meetingReady].filter(Boolean).length;
   const setupProgress = Math.round((setupScore / 3) * 100);
   const providerLabel = aiProvider === 'openai' ? 'OpenAI BYOK' : aiProvider === 'ollama' ? 'Ollama' : 'Local extractive';
+  const selectedCanvasMeeting: CanvasMeetingContext | undefined = selectedMeeting
+    ? {
+        id: selectedMeeting.id,
+        title: selectedMeeting.title,
+        status: selectedMeeting.status,
+        startedAt: selectedMeeting.started_at,
+      }
+    : undefined;
 
   async function loadMeetings() {
     if (!session?.authenticated || !session.active_workspace) {
@@ -340,9 +348,14 @@ export function App() {
     setCommandOpen(false);
   }
 
+  function openMeetingCanvas(meeting: Meeting) {
+    setSelectedMeetingId(meeting.id);
+    goTo('canvas');
+  }
+
   if (authenticated) {
     if (activeTab === 'canvas') {
-      return <KhanectCanvasWorkspace onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />;
+      return <KhanectCanvasWorkspace meeting={selectedCanvasMeeting} onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />;
     }
 
     const pageTitle = activeTab === 'meetings' ? 'Meetings' : activeTab === 'settings' ? 'Settings' : activeTab === 'help' ? 'Help' : 'Dashboard';
@@ -711,7 +724,7 @@ export function App() {
               <section className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
                 <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
                 {selectedMeetingId ? (
-                  <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
+                  <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} busy={busy} />
                 ) : (
                   <Card><CardContent><Empty><EmptyHeader><EmptyTitle>Create or select meeting</EmptyTitle><EmptyDescription>After that, paste transcript text and generate outputs.</EmptyDescription></EmptyHeader></Empty></CardContent></Card>
                 )}
@@ -1061,7 +1074,7 @@ export function App() {
                 <section className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
                   <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
                   {selectedMeetingId ? (
-                    <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} busy={busy} />
+                    <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} busy={busy} />
                   ) : (
                     <Card>
                       <CardContent>

@@ -8,9 +8,10 @@ import { CanvasEngineHost } from "./CanvasEngineHost";
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
-import type { CanvasEngineStatus } from "./canvasTypes";
+import type { CanvasEngineStatus, CanvasMeetingContext } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
+  meeting?: CanvasMeetingContext;
   onBack?: () => void;
   onOpenMeetings?: () => void;
 }
@@ -21,9 +22,11 @@ function statusLabel(status: CanvasEngineStatus) {
   return "Loading engine";
 }
 
-export function KhanectCanvasWorkspace({ onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
+export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
+  const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
+  const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-50" aria-label="Khanect Canvas workspace">
@@ -39,8 +42,9 @@ export function KhanectCanvasWorkspace({ onBack, onOpenMeetings }: KhanectCanvas
               KC
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-500">Standalone workspace</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-500">{sourceLabel}</p>
               <h1 className="truncate font-heading text-lg font-semibold tracking-tight">Khanect Canvas</h1>
+              <p className="truncate text-xs text-zinc-400">{sourceDescription}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -65,12 +69,12 @@ export function KhanectCanvasWorkspace({ onBack, onOpenMeetings }: KhanectCanvas
                 <Badge variant="secondary" className="font-mono text-[10px]">Local</Badge>
               </div>
               <h2 className="font-heading text-base font-semibold">Start drawing with select, shape, text, arrow, or hand.</h2>
-              <p className="mt-1 text-sm text-zinc-600">Scene persistence, meeting evidence, Mermaid, AI objects, and exports land in later canvas phases.</p>
+              <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Scene persistence, evidence links, Mermaid, AI objects, and exports land in later canvas phases.</p>
             </div>
             <CanvasEngineHost mode="edit" height="100%" onStatusChange={setEngineStatus} className="h-full min-h-[560px]" />
           </section>
 
-          <CanvasInspector />
+          <CanvasInspector meeting={meeting} />
         </section>
       </div>
     </main>

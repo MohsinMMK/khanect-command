@@ -24,10 +24,10 @@ vi.mock("./api", () => ({
 }));
 
 vi.mock("./canvas", () => ({
-  KhanectCanvasWorkspace: ({ onBack, onOpenMeetings }: { onBack?: () => void; onOpenMeetings?: () => void }) => (
+  KhanectCanvasWorkspace: ({ meeting, onBack, onOpenMeetings }: { meeting?: { title: string }; onBack?: () => void; onOpenMeetings?: () => void }) => (
     <main aria-label="Khanect Canvas workspace">
       <h1>Khanect Canvas</h1>
-      <p>Mock Khanect Canvas shell, no meeting required.</p>
+      <p>{meeting ? `Mock Khanect Canvas shell for ${meeting.title}.` : "Mock Khanect Canvas shell, no meeting required."}</p>
       <button type="button" onClick={onBack}>Back to Command</button>
       <button type="button" onClick={onOpenMeetings}>Open Meetings</button>
     </main>

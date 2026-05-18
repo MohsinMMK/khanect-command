@@ -13,6 +13,26 @@ import "@excalidraw/excalidraw/index.css";
 
 import type { CanvasEngineHostProps, CanvasEngineStatus } from "./canvasTypes";
 
+class CanvasEngineErrorBoundary extends React.Component<
+  { onError: () => void; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
 export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   onStatusChange,
   mode = "edit",
@@ -73,24 +93,26 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         </div>
       )}
 
-      <Excalidraw
-        excalidrawAPI={handleMount}
-        viewModeEnabled={viewModeEnabled}
-        zenModeEnabled={false}
-        gridModeEnabled={true}
-        UIOptions={{
-          // Phase 22: minimal toolbar, no footer, hide canvas-actions
-          canvasActions: {
-            export: false,
-            loadScene: false,
-            saveToActiveFile: false,
-            toggleTheme: false,
-            changeViewBackgroundColor: false,
-            saveAsImage: false,
-            clearCanvas: false,
-          },
-        }}
-      />
+      <CanvasEngineErrorBoundary onError={handleError}>
+        <Excalidraw
+          excalidrawAPI={handleMount}
+          viewModeEnabled={viewModeEnabled}
+          zenModeEnabled={false}
+          gridModeEnabled={true}
+          UIOptions={{
+            // Phase 22: minimal toolbar, no footer, hide canvas-actions
+            canvasActions: {
+              export: false,
+              loadScene: false,
+              saveToActiveFile: false,
+              toggleTheme: false,
+              changeViewBackgroundColor: false,
+              saveAsImage: false,
+              clearCanvas: false,
+            },
+          }}
+        />
+      </CanvasEngineErrorBoundary>
     </div>
   );
 };

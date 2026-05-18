@@ -4,4 +4,5 @@ export type {
   CanvasEngineStatus,
   CanvasShellMode,
   CanvasEngineHostProps,
+  CanvasMeetingContext,
 } from "./canvasTypes";
