@@ -1,8 +1,8 @@
 ---
 phase: 22-canvas-shell
-verified: 2026-05-18T13:02:42Z
-status: human_needed
-score: "5/5 automated must-haves verified; 2 human browser checks pending"
+verified: 2026-05-19T00:44:00Z
+status: passed
+score: "5/5 automated must-haves verified; 2/2 browser QA checks passed"
 re_verification:
   previous_status: gaps_found
   previous_score: 2/5
@@ -15,17 +15,19 @@ re_verification:
 human_verification:
   - test: "Open app in browser, authenticate, open a meeting, click Open Khanect Canvas, then draw/select/pan/zoom."
     expected: "Canvas opens from the meeting, displays that meeting title/status, and accepts edit/viewport interactions without console/runtime errors."
-    why_human: "jsdom tests mock or cannot exercise real Excalidraw browser canvas interactions."
+    result: "PASSED in Chromium headless against local runtime http://127.0.0.1:5173 with local API proxy."
+    evidence: ".planning/phases/22-canvas-shell/artifacts/step1-canvas-open.png; .planning/phases/22-canvas-shell/artifacts/step1-canvas-interactions.png"
   - test: "Review visible Khanect Canvas shell in browser."
     expected: "Khanect chrome dominates user-facing UI and generic embedded-tool identity is not presented as product identity."
-    why_human: "Visual identity and embedded editor perception need browser/visual review."
+    result: "PASSED in Chromium headless; visible shell shows Khanect Canvas, meeting context, shell tools, inspector/status, and no Excalidraw-branded product identity in visible text."
+    evidence: ".planning/phases/22-canvas-shell/artifacts/step2-visual-identity.png"
 ---
 
 # Phase 22: Canvas Shell Verification Report
 
 **Phase Goal:** User can open a Khanect-branded editable canvas from a meeting.  
-**Verified:** 2026-05-18T13:02:42Z  
-**Status:** human_needed  
+**Verified:** 2026-05-19T00:44:00Z  
+**Status:** passed  
 **Re-verification:** Yes — after gap closure
 
 ## Goal Achievement
@@ -36,11 +38,11 @@ human_verification:
 |---|---|---|---|
 | 1 | Meeting dashboard exposes a clear Khanect Canvas entry point. | ✓ VERIFIED | `MeetingDashboard.tsx:38` adds `onOpenCanvas`; `MeetingDashboard.tsx:234` renders `Open Khanect Canvas`; `main.tsx:727` and `main.tsx:1077` pass `openMeetingCanvas`. Test: `MeetingDashboard.test.tsx:186-194`. |
 | 2 | Canvas opened from meeting receives/renders meeting-aware context. | ✓ VERIFIED | `main.tsx:131-138` maps selected meeting to `CanvasMeetingContext`; `main.tsx:351-358` opens `canvas` and passes `meeting={selectedCanvasMeeting}`; `KhanectCanvasWorkspace.tsx:28-29,72,77` renders meeting label/title and sends context to inspector; `CanvasInspector.tsx:23-35,44` renders meeting source/status. Test: `KhanectCanvasWorkspace.test.tsx:43-49`. |
-| 3 | Canvas pan/zoom/edit base works in browser. | ✓ VERIFIED automated support; human browser check pending | `CanvasEngineHost.tsx:96-115` renders `<Excalidraw />` in edit-capable host; `KhanectCanvasWorkspace.tsx:74` mounts `CanvasEngineHost mode="edit"`; build passes. Real canvas interactions still need browser QA. |
-| 4 | User-facing chrome is Khanect-branded and does not present generic embedded-tool identity. | ✓ VERIFIED automated support; human visual check pending | `KhanectCanvasWorkspace.tsx:32,46-52` uses `Khanect Canvas`, `KC`, and status badge in Khanect shell; docs keep engine behind adapter/license boundary. Visual brand perception still needs browser QA. |
+| 3 | Canvas pan/zoom/edit base works in browser. | ✓ VERIFIED browser QA passed | `CanvasEngineHost.tsx:96-115` renders `<Excalidraw />` in edit-capable host; browser QA opened from meeting, drew a shape, selected, panned, zoomed, and recorded no runtime/console errors beyond React DevTools info. Evidence: `artifacts/step1-canvas-open.png`, `artifacts/step1-canvas-interactions.png`. |
+| 4 | User-facing chrome is Khanect-branded and does not present generic embedded-tool identity. | ✓ VERIFIED browser QA passed | Browser visual check showed `Khanect Canvas`, meeting context, shell tools, inspector/status, and no visible generic Excalidraw product identity dominating the UI. Evidence: `artifacts/step2-visual-identity.png`. |
 | 5 | Loading, empty, and error states are honest. | ✓ VERIFIED | Loading/error overlay in `CanvasEngineHost.tsx:68-85`; error boundary/callback path in `CanvasEngineHost.tsx:16-27,62-64,96-115`; blank/local state in `KhanectCanvasWorkspace.tsx:67-72`; no selected meeting state in `CanvasInspector.tsx:32-35`. |
 
-**Score:** 5/5 automated truths verified; 2 browser/visual checks pending.
+**Score:** 5/5 automated truths verified; 2/2 browser QA checks passed.
 
 ### Required Artifacts
 
@@ -83,15 +85,18 @@ human_verification:
 
 | Behavior | Command | Result | Status |
 |---|---|---|---|
-| Focused gap-fix tests + build | `cd apps/web && npm run test -- main.test.tsx MeetingDashboard.test.tsx KhanectCanvasWorkspace.test.tsx && npm run build` | 3 files, 15 tests passed; build passed; Vite chunk-size warning only | ✓ PASS |
-| Full web test suite | `cd apps/web && npm run test` | 9 files, 38 tests passed | ✓ PASS |
+| Browser canvas edit check from meeting | Chromium headless via Playwright against `http://127.0.0.1:5173`, local API `http://127.0.0.1:8000` | Authenticated as local `qa-canvas`, opened `Canvas Browser QA Meeting`, clicked `Open Khanect Canvas`, drew/selected/panned/zoomed; no runtime/console errors beyond React DevTools info | ✓ PASS |
+| Browser visual identity check | Chromium headless screenshot/review of `#/canvas` shell | Khanect Canvas shell, meeting context, shell tools, inspector/status visible; no generic embedded-tool product identity dominates visible UI | ✓ PASS |
+| Focused gap-fix tests | `cd apps/web && npm run test -- main.test.tsx MeetingDashboard.test.tsx KhanectCanvasWorkspace.test.tsx` | 3 files, 18 tests passed | ✓ PASS |
+| Full web test suite | `cd apps/web && npm run test` | 9 files, 43 tests passed | ✓ PASS |
+| Web build | `cd apps/web && npm run build` | Build passed; Vite chunk-size warning only | ✓ PASS |
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |---|---|---|---|---|
-| CANV-01 | Phase 22 / REQUIREMENTS.md | User can open Khanect Canvas surface from a meeting without leaving meeting workflow. | ✓ SATISFIED automated; browser QA pending | Meeting dashboard button and parent route/context wiring verified; focused tests pass. |
-| CANV-02 | Phase 22 / REQUIREMENTS.md | Khanect-branded canvas chrome with meeting-aware panels instead of generic embedded-tool branding. | ✓ SATISFIED automated; visual QA pending | Khanect shell, meeting-aware header/panel, adapter docs verified; visual browser check pending. |
+| CANV-01 | Phase 22 / REQUIREMENTS.md | User can open Khanect Canvas surface from a meeting without leaving meeting workflow. | ✓ SATISFIED browser QA passed | Meeting dashboard button and parent route/context wiring verified; focused tests pass; browser QA opened canvas from local meeting and exercised canvas interactions. |
+| CANV-02 | Phase 22 / REQUIREMENTS.md | Khanect-branded canvas chrome with meeting-aware panels instead of generic embedded-tool branding. | ✓ SATISFIED browser QA passed | Khanect shell, meeting-aware header/panel, adapter docs verified; visual browser check passed with no generic embedded-tool identity dominating visible UI. |
 
 ### Anti-Patterns Found
 
@@ -101,23 +106,26 @@ human_verification:
 | `apps/web/src/canvas/CanvasInspector.tsx` | 70,92 | `placeholder` label/badge | ℹ Info | Honest Phase 22 scope marker; meeting source/status now real when context exists. |
 | `apps/web/src/canvas/*.tsx` | multiple | Raw `zinc-*` styling instead of semantic tokens | ⚠ Warning | Existing canvas shell style choice; not goal-blocking, but should be revisited during UI hardening/design-system pass. |
 
-### Human Verification Required
+### Human Verification Results
 
-1. **Browser canvas edit check from meeting**
-   - **Test:** Authenticate, open a meeting, click `Open Khanect Canvas`, draw/select/pan/zoom.
-   - **Expected:** Canvas opens from the meeting, displays meeting title/status, and interactions work without console/runtime errors.
-   - **Why human:** jsdom tests cannot validate real Excalidraw canvas interactions.
+1. **Browser canvas edit check from meeting — PASSED**
+   - **Runtime:** Local web `http://127.0.0.1:5173`, local API `http://127.0.0.1:8000`, local PostgreSQL data only.
+   - **Browser/tool:** Chromium headless via Playwright.
+   - **Test:** Authenticated as local `qa-canvas`, opened `Canvas Browser QA Meeting`, clicked `Open Khanect Canvas`, drew/select/panned/zoomed on the real canvas surface.
+   - **Result:** Canvas opened from the meeting, displayed `Canvas Browser QA Meeting`, reported `Canvas ready`, saved without visible failure, and produced no runtime/console errors beyond React DevTools info.
+   - **Evidence:** `artifacts/step1-canvas-open.png`, `artifacts/step1-canvas-interactions.png`.
 
-2. **Visual identity check**
-   - **Test:** Review full shell in browser.
-   - **Expected:** Khanect chrome dominates; embedded engine does not present as generic product identity.
-   - **Why human:** Visual/brand perception requires browser review.
+2. **Visual identity check — PASSED**
+   - **Runtime:** Same local browser session.
+   - **Test:** Reviewed full shell in browser.
+   - **Result:** Khanect Canvas chrome dominates visible UI: `Khanect Canvas`, `MEETING CANVAS`, meeting context, shell tools, inspector/status, and Khanect-styled panels. Generic embedded-tool identity does not dominate; visible text check found no `Excalidraw` product branding in the shell.
+   - **Evidence:** `artifacts/step2-visual-identity.png`.
 
 ### Gaps Summary
 
-Previous automated gaps are closed. Meeting dashboard now has a clear Canvas affordance, meeting context flows into header/inspector, and engine error state has a reachable boundary/callback. No automated blockers found. Phase remains `human_needed` until browser edit/visual QA confirms real canvas behavior and brand perception.
+Previous automated gaps are closed. Browser edit QA and visual identity QA both passed. No product gaps or unresolved environment blockers remain. During setup, the existing local API container image was stale and lacked the `0011_canvasscene` migration; rebuilding the local API image applied the already-committed migration and resolved the local-only environment issue.
 
 ---
 
-_Verified: 2026-05-18T13:02:42Z_  
-_Verifier: Claude (gsd-verifier)_
+_Verified: 2026-05-19T00:44:00Z_  
+_Verifier: Claude (taskplane TP-003)_

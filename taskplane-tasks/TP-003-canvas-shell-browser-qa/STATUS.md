@@ -1,8 +1,8 @@
 # TP-003: Canvas Shell Browser QA — Status
 
 **Current Step:** Step 4: Documentation & Delivery
-**Status:** 🟡 In Progress
-**Last Updated:** 2026-05-18
+**Status:** ✅ Complete
+**Last Updated:** 2026-05-19
 **Review Level:** 1
 **Review Counter:** 3
 **Iteration:** 1
@@ -61,13 +61,13 @@
 ---
 
 ### Step 4: Documentation & Delivery
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
-- [ ] `.planning/phases/22-canvas-shell/22-VERIFICATION.md` updated with browser QA evidence or exact blockers
-- [ ] Product vs environment blockers clearly distinguished
-- [ ] "Must Update" docs modified
-- [ ] "Check If Affected" docs reviewed
-- [ ] Discoveries logged
+- [x] `.planning/phases/22-canvas-shell/22-VERIFICATION.md` updated with browser QA evidence or exact blockers
+- [x] Product vs environment blockers clearly distinguished
+- [x] "Must Update" docs modified
+- [x] "Check If Affected" docs reviewed
+- [x] Discoveries logged
 
 ---
 
@@ -82,6 +82,8 @@
 
 | Discovery | Disposition | Location |
 |-----------|-------------|----------|
+| Local API container image was stale and initially lacked `0011_canvasscene`, causing local browser save API 404; rebuilding local image resolved environment-only issue with already-committed migration. | Documented in Phase 22 verification report; no product code change required. | `.planning/phases/22-canvas-shell/22-VERIFICATION.md` |
+| Listed context docs `22-01-PLAN.md` and `22-CONTEXT.md` are absent in this worktree. | Non-blocking for QA; required verification report existed and was updated. | `.planning/phases/22-canvas-shell/` |
 
 ---
 
@@ -103,7 +105,7 @@
 
 ## Notes
 
-*Reserved for execution notes*
+PRD reviewed for effect: no product behavior/requirement changed, so no PRD edit needed.
 | 2026-05-18 18:58 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-18 19:11 | Review R002 | plan Step 2: APPROVE |
 | 2026-05-18 19:12 | Review R003 | plan Step 3: APPROVE |
