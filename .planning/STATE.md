@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: milestone
 status: executing
-stopped_at: Completed 22-02-PLAN.md
-last_updated: "2026-05-18T12:37:37.471Z"
+stopped_at: Completed 22-03-PLAN.md
+last_updated: "2026-05-18T12:44:26.637Z"
 last_activity: 2026-05-18
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 5
-  completed_plans: 2
-  percent: 40
+  completed_plans: 3
+  percent: 60
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: `.planning/PROJECT.md` (updated 2026-05-18)
 
 Milestone: Khanect Canvas v1.3
 Phase: 22 of 2 (canvas shell)
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-05-18
 
-Progress: [████░░░░░░] 40%
+Progress: [██████░░░░] 60%
 
 ## GSD Configuration
 
@@ -106,6 +106,7 @@ Planned phases:
 | Phase | Plan | Duration | Tasks | Files |
 | --- | --- | --- | --- | --- |
 | 22-canvas-shell | 02 | 17min | 4 | 5 |
+| Phase 22-canvas-shell P03 | 4min | 5 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -140,13 +141,16 @@ Planned phases:
 - [Phase 22-canvas-shell]: Canvas uses existing hash tab model as #/canvas instead of adding router dependency.
 - [Phase 22-canvas-shell]: Back button returns to last non-canvas app tab so existing app state remains in React state.
 - [Phase 22-canvas-shell]: Canvas route renders full-screen outside SidebarInset to preserve workspace focus.
+- [Phase 22-canvas-shell]: Toolbar remains a prototype selector in Phase 22; direct Excalidraw tool binding is deferred to Phase 24.
+- [Phase 22-canvas-shell]: Right inspector is collapsible and names future Scene, Source, Export, and Status controls without wiring persistence.
+- [Phase 22-canvas-shell]: Mobile/tablet notice renders honestly as desktop-first review mode copy without blocking canvas load.
 
 ### Pending Todos
 
 - Keep living docs aligned with the live production beta state.
 - Burn down or explicitly accept readiness caveats: honest-degraded Ollama/SearXNG/faster-whisper state, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and durable backup evidence storage.
 - Run repeatable public QA before real beta user sessions.
-- Execute Phase 22 Canvas Shell plans 22-03 through 22-04.
+- Execute Phase 22 Canvas Shell plan 22-04.
 
 ### Blockers/Concerns
 
@@ -160,6 +164,6 @@ Planned phases:
 
 ## Session Continuity
 
-Last session: 2026-05-18T12:37:27.889Z
-Stopped at: Completed 22-02-PLAN.md
+Last session: 2026-05-18T12:44:26.617Z
+Stopped at: Completed 22-03-PLAN.md
 Resume file: None
