@@ -32,10 +32,11 @@
 ---
 
 ### Step 2: Run browser smoke for refresh persistence
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-> ⚠️ Hydrate: Expand with actual app URL, meeting/artifact setup, and evidence artifacts once runtime environment is selected.
+> Hydrated 2026-05-18: Runtime target is local safe stack: Docker Postgres on `localhost:5432`, Django dev API on `http://localhost:8000`, Vite web app on `http://localhost:5173`; smoke meeting/artifact created in local DB only.
 
+- [ ] Start local API/web runtime against Docker Postgres and confirm health
 - [ ] Open running app in browser with real API/DB backing it
 - [ ] Create or choose meeting canvas, draw object, wait for `Scene saved`, refresh, confirm object remains
 - [ ] Capture concise evidence in verification report: URL/environment, result, blocker or pass
