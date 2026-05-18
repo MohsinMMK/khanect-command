@@ -1,11 +1,11 @@
 # TP-003: Canvas Shell Browser QA — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 1: Run browser canvas edit check from meeting
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 1
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** S
 
 > **Hydration:** Checkboxes represent meaningful outcomes, not individual code changes. Workers expand steps when runtime discoveries warrant it — aim for 2-5 outcome-level items per step, not exhaustive implementation scripts.
@@ -13,16 +13,16 @@
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required files and paths exist
-- [ ] Current git status recorded before changes
-- [ ] Runtime plan selected: local stack, existing dev server, or documented blocker
+- [x] Required files and paths exist
+- [x] Current git status recorded before changes
+- [x] Runtime plan selected: local stack, existing dev server, or documented blocker
 
 ---
 
 ### Step 1: Run browser canvas edit check from meeting
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 > ⚠️ Hydrate: Expand with selected runtime URL, meeting setup, browser actions, and evidence artifacts once environment is selected.
 
@@ -87,6 +87,8 @@
 | Timestamp | Action | Outcome |
 |-----------|--------|---------|
 | 2026-05-18 | Task staged | PROMPT.md and STATUS.md created from Phase 22 verification report |
+| 2026-05-18 18:57 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-18 18:57 | Step 0 started | Preflight |
 
 ---
 
