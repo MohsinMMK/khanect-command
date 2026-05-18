@@ -1,6 +1,6 @@
 # TP-004: Phase 24 Core Drawing Tools — Status
 
-**Current Step:** Step 2: Implement core drawing controls
+**Current Step:** Step 3: Export smoke and user guidance
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
@@ -42,7 +42,7 @@
 ---
 
 ### Step 3: Export smoke and user guidance
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] PNG/SVG export smoke actions implemented if safely supported
 - [ ] Honest unavailable/error state shown for export limitations
