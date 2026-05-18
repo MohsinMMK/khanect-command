@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: milestone
 status: executing
-stopped_at: Completed 22-01-PLAN.md
-last_updated: "2026-05-18T12:16:20.772Z"
+stopped_at: Completed 22-02-PLAN.md
+last_updated: "2026-05-18T12:37:37.471Z"
 last_activity: 2026-05-18
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 5
-  completed_plans: 1
-  percent: 20
+  completed_plans: 2
+  percent: 40
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: `.planning/PROJECT.md` (updated 2026-05-18)
 
 Milestone: Khanect Canvas v1.3
 Phase: 22 of 2 (canvas shell)
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-05-18
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [████░░░░░░] 40%
 
 ## GSD Configuration
 
@@ -98,8 +98,14 @@ Planned phases:
 - v1.1 plans completed: 28
 - v1.2 plans completed: 20
 - v1.3 phases planned: 12
-- Average duration: N/A
-- Total execution time: N/A
+- Average duration: ~17 min (v1.3 measured plans)
+- Total execution time: ~17 min measured in v1.3
+
+**Recent plan metrics:**
+
+| Phase | Plan | Duration | Tasks | Files |
+| --- | --- | --- | --- | --- |
+| 22-canvas-shell | 02 | 17min | 4 | 5 |
 
 ## Accumulated Context
 
@@ -131,13 +137,16 @@ Planned phases:
 - Mixed diagram model decision: Mermaid source and AI-generated structured scene objects must both work in the same editable canvas.
 - Images, icons, transcript evidence, comments, sticky clustering, voting, smart layout, connector intelligence, frames-as-slides, exports, and diagram-as-code sync are all part of v1.3/v1 canvas scope.
 - [Phase 22-canvas-shell]: Excalidraw ImperativeAPI type imported from @excalidraw/excalidraw/types (not /types/types)
+- [Phase 22-canvas-shell]: Canvas uses existing hash tab model as #/canvas instead of adding router dependency.
+- [Phase 22-canvas-shell]: Back button returns to last non-canvas app tab so existing app state remains in React state.
+- [Phase 22-canvas-shell]: Canvas route renders full-screen outside SidebarInset to preserve workspace focus.
 
 ### Pending Todos
 
 - Keep living docs aligned with the live production beta state.
 - Burn down or explicitly accept readiness caveats: honest-degraded Ollama/SearXNG/faster-whisper state, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and durable backup evidence storage.
 - Run repeatable public QA before real beta user sessions.
-- Execute Phase 22 Canvas Shell plans 22-01 through 22-04.
+- Execute Phase 22 Canvas Shell plans 22-03 through 22-04.
 
 ### Blockers/Concerns
 
@@ -151,6 +160,6 @@ Planned phases:
 
 ## Session Continuity
 
-Last session: 2026-05-18T12:16:20.766Z
-Stopped at: Completed 22-01-PLAN.md
+Last session: 2026-05-18T12:37:27.889Z
+Stopped at: Completed 22-02-PLAN.md
 Resume file: None
