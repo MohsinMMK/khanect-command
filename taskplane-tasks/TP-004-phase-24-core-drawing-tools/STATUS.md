@@ -24,10 +24,10 @@
 ### Step 1: Inspect and design tool wiring
 **Status:** 🟨 In Progress
 
-- [ ] Current Khanect Canvas toolbar/chrome and Excalidraw adapter/API boundaries identified
-- [ ] Supported API calls for tools, clear scene, undo/redo, and export determined
-- [ ] Implementation approach recorded in this STATUS.md
-- [ ] Targeted existing canvas tests run before changes
+- [x] Current Khanect Canvas toolbar/chrome and Excalidraw adapter/API boundaries identified
+- [x] Supported API calls for tools, clear scene, undo/redo, and export determined
+- [x] Implementation approach recorded in this STATUS.md
+- [x] Targeted existing canvas tests run before changes
 
 ---
 
@@ -84,6 +84,8 @@
 ## Discoveries
 
 - Previous attempts `20260519T010046` and `20260519T010142` completed incorrectly by creating `.DONE` immediately without implementation. Do not integrate those orch branches.
+- Step 1 approach: keep Excalidraw-specific API behind `CanvasEngineHost`; expose Khanect-owned `CanvasTool`, `CanvasEngineCommand`, and callback props through `canvasTypes.ts`. `CanvasToolbar` remains Khanect chrome and sends tool/action/export requests upward.
+- Excalidraw v0.18.1 supports `ExcalidrawImperativeAPI.setActiveTool({ type })` for `selection`, `rectangle`, `diamond`, `ellipse`, `arrow`, `line`, `freedraw`, `text`, `eraser`, and `hand`; `resetScene()` clears scene; `updateScene()` can replace scene data; `getSceneElements()`, `getAppState()`, and `getFiles()` feed `exportToBlob`/`exportToSvg` from `@excalidraw/excalidraw`. Undo/redo have native keyboard behavior; no safe public imperative undo/redo method is exposed, so Khanect chrome should provide shortcut guidance rather than fake buttons.
 
 | 2026-05-18 19:34 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-18 19:34 | Step 0 started | Preflight |
