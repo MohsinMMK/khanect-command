@@ -1,10 +1,10 @@
 # TP-002: Scene Persistence Runtime Smoke — Status
 
-**Current Step:** Step 4: Testing & Verification
+**Current Step:** Step 5: Documentation & Delivery
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 1
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** S
 
@@ -58,14 +58,14 @@
 ---
 
 ### Step 4: Testing & Verification
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Frontend targeted tests passing
-- [ ] Full frontend tests passing
-- [ ] Frontend build passes
-- [ ] Backend check passes
-- [ ] Backend canvas tests pass when DB environment is available, or exact env blocker recorded
-- [ ] All product regressions fixed
+- [x] Frontend targeted tests passing
+- [x] Full frontend tests passing
+- [x] Frontend build passes
+- [x] Backend check passes
+- [x] Backend canvas tests pass when DB environment is available, or exact env blocker recorded
+- [x] All product regressions fixed
 
 ---
 
@@ -111,6 +111,11 @@
 | 2026-05-18 | Step 3 artifact selected | Playwright opened Meetings UI and confirmed artifact `TP-002 artifact attach smoke` was visible for same meeting. |
 | 2026-05-18 | Step 3 attach/open actions | Playwright clicked `Attach current canvas scene`, waited until artifact action changed to `Open attached canvas scene`, then clicked it; artifact reported `canvas_scene=bdadcc17-0a6f-45af-8a87-6da6dbe0757c`. |
 | 2026-05-18 | Step 3 same-meeting confirmation | After clicking open, browser showed `Khanect Canvas workspace`, `Opened from TP-002 refresh persistence smoke`, and `Scene saved`; screenshots `artifact-before-attach.png`, `artifact-after-attach.png`, `artifact-open-attached-scene.png`. |
+| 2026-05-18 | Step 4 frontend targeted tests | `cd apps/web && npm run test -- KhanectCanvasWorkspace.test.tsx ArtifactPanel.test.tsx MeetingDashboard.test.tsx` => 3 files, 23 tests passed. |
+| 2026-05-18 | Step 4 full frontend tests | `cd apps/web && npm run test` => 9 files, 43 tests passed. |
+| 2026-05-18 | Step 4 frontend build | `cd apps/web && npm run build` passed; existing Vite chunk-size warning reported. |
+| 2026-05-18 | Step 4 backend check | `cd apps/api && DJANGO_SECRET_KEY=local-dev-not-for-production POSTGRES_HOST=localhost REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/0 CELERY_RESULT_BACKEND=redis://localhost:6379/1 .venv/Scripts/python.exe manage.py check` => `System check identified no issues (0 silenced).` |
+| 2026-05-18 | Step 4 backend canvas tests | `cd apps/api && DJANGO_SECRET_KEY=local-dev-not-for-production POSTGRES_HOST=localhost POSTGRES_DB=meeting_ai POSTGRES_USER=meeting_ai POSTGRES_PASSWORD=meeting_ai_dev POSTGRES_PORT=5432 REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/0 CELERY_RESULT_BACKEND=redis://localhost:6379/1 .venv/Scripts/python.exe manage.py test core.tests.test_canvas_scenes` => 5 tests passed. |
 
 ---
 
@@ -126,3 +131,4 @@
 | 2026-05-18 18:13 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-18 18:24 | Review R002 | plan Step 2: APPROVE |
 | 2026-05-18 18:36 | Review R003 | plan Step 3: APPROVE |
+| 2026-05-18 18:39 | Review R004 | plan Step 4: APPROVE |
