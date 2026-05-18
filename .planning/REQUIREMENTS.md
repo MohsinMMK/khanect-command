@@ -10,14 +10,14 @@
 - [x] **CANV-01**: User can open a Khanect Canvas surface from a meeting without leaving the meeting workflow.
 - [x] **CANV-02**: User sees Khanect-branded canvas chrome with meeting-aware panels instead of generic embedded-tool branding.
 - [ ] **CANV-03**: User can create and edit basic diagram objects: shapes, text, arrows, lines, freehand marks, and eraser actions.
-- [ ] **CANV-04**: User can save, reload, and refresh a canvas scene without losing objects.
-- [ ] **CANV-05**: User sees honest save state: saving, saved, failed, and conflict/error.
+- [x] **CANV-04**: User can save, reload, and refresh a canvas scene without losing objects.
+- [x] **CANV-05**: User sees honest save state: saving, saved, failed, and conflict/error.
 
 ### Artifact Integration
 
-- [ ] **ARTC-01**: User can attach a canvas scene to a meeting artifact.
+- [x] **ARTC-01**: User can attach a canvas scene to a meeting artifact.
 - [ ] **ARTC-02**: User can open a generated artifact directly in Khanect Canvas.
-- [ ] **ARTC-03**: System stores source type, source text, scene JSON, version, status, and error metadata for canvas artifacts.
+- [x] **ARTC-03**: System stores source type, source text, scene JSON, version, status, and error metadata for canvas artifacts.
 - [ ] **ARTC-04**: Failed canvas/artifact jobs surface failure in activity and canvas UI.
 
 ### Mixed Diagram Sources
