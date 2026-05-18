@@ -1,6 +1,6 @@
 # TP-004: Phase 24 Core Drawing Tools — Status
 
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Inspect and design tool wiring
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
@@ -13,7 +13,7 @@
 ---
 
 ### Step 0: Preflight
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Required docs and task files exist
 - [x] Existing canvas components/tests located
@@ -22,7 +22,7 @@
 ---
 
 ### Step 1: Inspect and design tool wiring
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Current Khanect Canvas toolbar/chrome and Excalidraw adapter/API boundaries identified
 - [ ] Supported API calls for tools, clear scene, undo/redo, and export determined
