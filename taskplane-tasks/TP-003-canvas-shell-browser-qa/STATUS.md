@@ -26,11 +26,14 @@
 
 > ⚠️ Hydrate: Expand with selected runtime URL, meeting setup, browser actions, and evidence artifacts once environment is selected.
 
+- [ ] Local QA runtime available at `http://127.0.0.1:5173` with API proxy to `http://127.0.0.1:8000`
+- [ ] Test user/session and meeting seeded in local DB only
 - [ ] Authenticate in browser against safe runtime
 - [ ] Open a meeting, click `Open Khanect Canvas`, confirm meeting title/status visible in canvas shell
 - [ ] Draw, select, pan, and zoom in real browser canvas
 - [ ] Check console/runtime errors and record result
 - [ ] If product defect appears, fix minimal frontend issue and rerun check
+- [ ] Evidence artifacts captured under `.planning/phases/22-canvas-shell/artifacts/`
 
 ---
 
