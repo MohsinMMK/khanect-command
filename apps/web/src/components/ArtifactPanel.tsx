@@ -30,6 +30,7 @@ type Props = {
   artifacts: GeneratedArtifact[];
   onRequest: (kind: GeneratedArtifact['kind'], title: string) => Promise<void>;
   onOpenCanvasScene?: (sceneId: string) => void;
+  onAttachCanvasScene?: (artifactId: string) => Promise<void>;
   busy?: boolean;
 };
 
@@ -83,7 +84,7 @@ function downloadArtifact(artifact: GeneratedArtifact): void {
   URL.revokeObjectURL(url);
 }
 
-function ArtifactPreview({ artifact, onOpenCanvasScene }: { artifact: GeneratedArtifact; onOpenCanvasScene?: (sceneId: string) => void }) {
+function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene }: { artifact: GeneratedArtifact; onOpenCanvasScene?: (sceneId: string) => void; onAttachCanvasScene?: (artifactId: string) => Promise<void> }) {
   const [copyStatus, setCopyStatus] = useState('');
   const text = useMemo(() => previewText(artifact), [artifact]);
   const canUseContent = artifact.status === 'ready' && Boolean(text);
@@ -112,6 +113,10 @@ function ArtifactPreview({ artifact, onOpenCanvasScene }: { artifact: GeneratedA
       {artifact.canvas_scene ? (
         <Button variant="outline" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")} disabled={!onOpenCanvasScene}>
           Open attached canvas scene
+        </Button>
+      ) : onAttachCanvasScene ? (
+        <Button variant="outline" type="button" onClick={() => void onAttachCanvasScene(artifact.id)}>
+          Attach current canvas scene
         </Button>
       ) : (
         <p className="text-muted-foreground">Canvas scene not attached yet. Open the meeting canvas to save a scene before artifact linking.</p>
@@ -146,7 +151,7 @@ function ArtifactPreview({ artifact, onOpenCanvasScene }: { artifact: GeneratedA
   );
 }
 
-export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene, busy = false }: Props) {
+export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene, onAttachCanvasScene, busy = false }: Props) {
   const [kind, setKind] = useState<GeneratedArtifact['kind']>('chart');
   const [title, setTitle] = useState('');
 
@@ -201,7 +206,7 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene
             <div>
               <strong>{artifact.title}</strong>
               <p>{kindLabels[artifact.kind]}</p>
-              <ArtifactPreview artifact={artifact} onOpenCanvasScene={onOpenCanvasScene} />
+              <ArtifactPreview artifact={artifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={onAttachCanvasScene} />
               {artifact.error_message && <p className="text-destructive">{artifact.error_message}</p>}
             </div>
             <Badge data-status={artifact.status}>{artifact.status}</Badge>

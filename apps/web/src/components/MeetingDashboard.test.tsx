@@ -8,6 +8,7 @@ vi.mock('../api', async () => {
   return {
     createTranscriptSegment: vi.fn(),
     endMeeting: vi.fn(),
+    getMeetingCanvasScene: vi.fn(),
     getMeetingSnapshot: vi.fn(),
     listCommands: vi.fn(),
     listJobs: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('../api', async () => {
     requestArtifact: vi.fn(),
     requestMeetingCommand: vi.fn(),
     startAgenticWorkflow: vi.fn(),
+    updateCanvasScene: vi.fn(),
     uploadAudioChunk: vi.fn(),
   };
 });
@@ -23,7 +25,7 @@ vi.mock('../meetingSocket', () => ({
   connectMeetingSocket: vi.fn(() => vi.fn()),
 }));
 
-import { createTranscriptSegment, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand, startAgenticWorkflow, uploadAudioChunk } from '../api';
+import { createTranscriptSegment, getMeetingCanvasScene, getMeetingSnapshot, listCommands, listJobs, requestArtifact, requestMeetingCommand, startAgenticWorkflow, updateCanvasScene, uploadAudioChunk } from '../api';
 import { connectMeetingSocket } from '../meetingSocket';
 
 const now = '2026-05-16T00:00:00.000Z';
@@ -122,11 +124,13 @@ function snapshot(overrides: Partial<MeetingSnapshot> = {}): MeetingSnapshot {
   };
 }
 
+const mockedGetMeetingCanvasScene = vi.mocked(getMeetingCanvasScene);
 const mockedSnapshot = vi.mocked(getMeetingSnapshot);
 const mockedCreateTranscriptSegment = vi.mocked(createTranscriptSegment);
 const mockedRequestCommand = vi.mocked(requestMeetingCommand);
 const mockedRequestArtifact = vi.mocked(requestArtifact);
 const mockedStartAgenticWorkflow = vi.mocked(startAgenticWorkflow);
+const mockedUpdateCanvasScene = vi.mocked(updateCanvasScene);
 const mockedUploadAudioChunk = vi.mocked(uploadAudioChunk);
 const mockedListJobs = vi.mocked(listJobs);
 const mockedListCommands = vi.mocked(listCommands);
@@ -139,6 +143,34 @@ beforeEach(() => {
   mockedCreateTranscriptSegment.mockResolvedValue(segment());
   mockedRequestCommand.mockResolvedValue(command());
   mockedRequestArtifact.mockResolvedValue(artifact());
+  mockedGetMeetingCanvasScene.mockResolvedValue({
+    id: 'scene-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    artifact: null,
+    source_type: 'manual',
+    source_text: '',
+    scene_json: {},
+    version: 3,
+    status: 'ready',
+    last_error: '',
+    created_at: now,
+    updated_at: now,
+  });
+  mockedUpdateCanvasScene.mockResolvedValue({
+    id: 'scene-1',
+    workspace: 'workspace-1',
+    meeting: 'meeting-1',
+    artifact: 'artifact-1',
+    source_type: 'artifact',
+    source_text: '',
+    scene_json: {},
+    version: 4,
+    status: 'ready',
+    last_error: '',
+    created_at: now,
+    updated_at: now,
+  });
   mockedStartAgenticWorkflow.mockResolvedValue({
     id: 'workflow-1',
     workspace: 'workspace-1',
@@ -226,6 +258,22 @@ describe('MeetingDashboard', () => {
     await user.click(screen.getByRole('button', { name: 'Request' }));
 
     await waitFor(() => expect(mockedRequestArtifact).toHaveBeenCalledWith('meeting-1', 'chart', 'Launch chart'));
+  });
+
+  it('attaches current canvas scene to an artifact', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mockedSnapshot.mockResolvedValue(snapshot({ artifacts: [artifact({ status: 'ready' })] }));
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+
+    await screen.findByText('Beta Readiness');
+    await user.click(screen.getByRole('button', { name: 'Attach current canvas scene' }));
+
+    await waitFor(() => expect(mockedGetMeetingCanvasScene).toHaveBeenCalledWith('meeting-1'));
+    expect(mockedUpdateCanvasScene).toHaveBeenCalledWith('scene-1', {
+      version: 3,
+      artifact: 'artifact-1',
+      source_type: 'artifact',
+    });
   });
 
   it('starts the Agent War Room workflow through API', async () => {

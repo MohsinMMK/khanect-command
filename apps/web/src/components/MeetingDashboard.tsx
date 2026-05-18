@@ -2,12 +2,14 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import {
   createTranscriptSegment,
   endMeeting,
+  getMeetingCanvasScene,
   getMeetingSnapshot,
   listCommands,
   listJobs,
   resolveApproval,
   requestArtifact,
   requestMeetingCommand,
+  updateCanvasScene,
   startAgenticWorkflow,
   uploadAudioChunk,
   type GeneratedArtifact,
@@ -36,10 +38,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
   meetingId: string;
   onMeetingUpdated: (meeting: Meeting) => void;
   onOpenCanvas?: (meeting: Meeting) => void;
+  onOpenCanvasScene?: (sceneId: string) => void;
   busy?: boolean;
 };
 
-export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, busy: parentBusy = false }: Props) {
+export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, onOpenCanvasScene, busy: parentBusy = false }: Props) {
   const [state, dispatch] = useReducer(meetingReducer, initialMeetingState);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -146,6 +149,24 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, bu
       const artifact = await requestArtifact(meetingId, kind, title);
       dispatch({ type: 'artifactRequested', artifact });
       await refreshAsyncState();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function attachCanvasSceneToArtifact(artifactId: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const scene = await getMeetingCanvasScene(meetingId);
+      await updateCanvasScene(scene.id, {
+        version: scene.version,
+        artifact: artifactId,
+        source_type: 'artifact',
+      });
+      await loadSnapshot();
     } catch (err) {
       setError(String(err));
     } finally {
@@ -317,7 +338,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, bu
           </Card>
           <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />
           <Separator />
-          <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} busy={isBusy} />
+          <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={attachCanvasSceneToArtifact} busy={isBusy} />
         </div>
       </div>
     </section>

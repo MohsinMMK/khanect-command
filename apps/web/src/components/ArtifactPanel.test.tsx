@@ -89,6 +89,16 @@ describe('ArtifactPanel', () => {
     expect(onOpenCanvasScene).toHaveBeenCalledWith('scene-1');
   });
 
+  it('attaches current canvas scene when artifact has no scene metadata', async () => {
+    const user = userEvent.setup();
+    const onAttachCanvasScene = vi.fn().mockResolvedValue(undefined);
+    render(<ArtifactPanel meeting={meeting()} artifacts={[artifact()]} onRequest={vi.fn()} onAttachCanvasScene={onAttachCanvasScene} />);
+
+    await user.click(screen.getByRole('button', { name: 'Attach current canvas scene' }));
+
+    expect(onAttachCanvasScene).toHaveBeenCalledWith('artifact-1');
+  });
+
   it('shows PPTX outline and download action when binary is available', () => {
     render(
       <ArtifactPanel

@@ -353,6 +353,10 @@ export function App() {
     goTo('canvas');
   }
 
+  function openCanvasScene(_sceneId: string) {
+    goTo('canvas');
+  }
+
   if (authenticated) {
     if (activeTab === 'canvas') {
       return <KhanectCanvasWorkspace meeting={selectedCanvasMeeting} onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />;
@@ -724,7 +728,7 @@ export function App() {
               <section className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
                 <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
                 {selectedMeetingId ? (
-                  <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} busy={busy} />
+                  <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} onOpenCanvasScene={openCanvasScene} busy={busy} />
                 ) : (
                   <Card><CardContent><Empty><EmptyHeader><EmptyTitle>Create or select meeting</EmptyTitle><EmptyDescription>After that, paste transcript text and generate outputs.</EmptyDescription></EmptyHeader></Empty></CardContent></Card>
                 )}
@@ -1074,7 +1078,7 @@ export function App() {
                 <section className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
                   <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
                   {selectedMeetingId ? (
-                    <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} busy={busy} />
+                    <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} onOpenCanvasScene={openCanvasScene} busy={busy} />
                   ) : (
                     <Card>
                       <CardContent>
