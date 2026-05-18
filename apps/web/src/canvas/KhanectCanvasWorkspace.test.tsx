@@ -18,16 +18,33 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
   });
 
-  it("renders toolbar and inspector placeholders for later canvas phases", () => {
+  it("renders prototype toolbar controls for required Phase 22 tools", () => {
     render(<KhanectCanvasWorkspace />);
 
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Select");
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Shape");
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Text");
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Arrow");
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Hand");
+    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Shell tools");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Select");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Shape");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Text");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Arrow");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Hand");
+  });
+
+  it("renders collapsible inspector placeholders for later canvas phases", () => {
+    render(<KhanectCanvasWorkspace />);
+
     expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Source and status");
-    expect(screen.getByText("Meeting link pending")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("Unsaved local draft");
+    expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("Meeting link pending");
+    expect(screen.getByLabelText("Export inspector section")).toHaveTextContent("PNG, SVG, PPTX, and docs export");
+    expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Prototype shell");
+    expect(screen.getByRole("button", { name: "Collapse" })).toBeInTheDocument();
+  });
+
+  it("renders honest desktop-first warning for smaller screens", () => {
+    render(<KhanectCanvasWorkspace />);
+
+    expect(screen.getByLabelText("Desktop-first canvas notice")).toHaveTextContent("Desktop canvas first");
+    expect(screen.getByLabelText("Desktop-first canvas notice")).toHaveTextContent(/Mobile and tablet screens open for review/);
   });
 
   it("calls shell navigation handlers", async () => {
