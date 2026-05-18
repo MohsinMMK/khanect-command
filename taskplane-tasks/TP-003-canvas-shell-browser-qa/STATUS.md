@@ -42,7 +42,7 @@
 
 > ⚠️ Hydrate: Expand with visual review notes and screenshot evidence once browser shell is open.
 
-- [ ] Review full canvas shell in browser
+- [ ] Review full canvas shell in browser at `http://127.0.0.1:5173/#/canvas`
 - [ ] Confirm Khanect chrome dominates user-facing UI
 - [ ] Confirm generic embedded-tool product identity does not dominate
 - [ ] Capture concise evidence, screenshots if useful
