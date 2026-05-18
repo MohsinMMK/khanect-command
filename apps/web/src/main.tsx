@@ -34,6 +34,7 @@ import {
   type Health,
   type Meeting,
 } from './api';
+import { KhanectCanvasWorkspace } from './canvas';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -75,8 +76,9 @@ const lanes: { icon: HugeiconGlyph; label: string; value: string }[] = [
   { icon: Radio01Icon, label: 'Realtime', value: 'WebSocket + reconnect resync' },
 ];
 
-const appTabs = ['start', 'meetings', 'settings', 'help'] as const;
+const appTabs = ['start', 'meetings', 'canvas', 'settings', 'help'] as const;
 type AppTab = (typeof appTabs)[number];
+type StandardAppTab = Exclude<AppTab, 'canvas'>;
 
 function readInitialAppTab(): AppTab {
   if (typeof window === 'undefined') return 'start';
@@ -108,6 +110,7 @@ function App() {
   const [openAiKey, setOpenAiKey] = useState('');
   const [providerStatus, setProviderStatus] = useState('');
   const [activeTab, setActiveTab] = useState<AppTab>(() => readInitialAppTab());
+  const [lastStandardTab, setLastStandardTab] = useState<StandardAppTab>('start');
   const [commandOpen, setCommandOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [error, setError] = useState('');
@@ -332,15 +335,22 @@ function App() {
   }
 
   function goTo(tab: AppTab) {
+    if (tab !== 'canvas') setLastStandardTab(tab);
     setActiveTab(tab);
     setCommandOpen(false);
   }
 
   if (authenticated) {
+    if (activeTab === 'canvas') {
+      return <KhanectCanvasWorkspace onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />;
+    }
+
     const pageTitle = activeTab === 'meetings' ? 'Meetings' : activeTab === 'settings' ? 'Settings' : activeTab === 'help' ? 'Help' : 'Dashboard';
+    const pageDescription = activeTab === 'meetings' ? 'Create meeting, paste transcript, generate summary, and search memory.' : activeTab === 'settings' ? 'Manage team space and AI settings.' : activeTab === 'help' ? 'Understand where each product area lives.' : 'Overview of what to do next.';
     const navItems: { id: AppTab; label: string; icon: HugeiconGlyph; description: string }[] = [
       { id: 'start', label: 'Dashboard', icon: Activity03Icon, description: 'Start and overview' },
       { id: 'meetings', label: 'Meetings', icon: File02Icon, description: 'Transcript and outputs' },
+      { id: 'canvas', label: 'Canvas', icon: WorkflowSquare03Icon, description: 'Standalone artifact workspace' },
       { id: 'settings', label: 'Settings', icon: Shield02Icon, description: 'Workspace and AI' },
       { id: 'help', label: 'Help', icon: InformationCircleIcon, description: 'Product map' },
     ];
@@ -513,6 +523,7 @@ function App() {
     const commandActions = [
       { id: 'start' as AppTab, label: 'Go to Dashboard', description: 'Overview and recent meetings', shortcut: 'D' },
       { id: 'meetings' as AppTab, label: 'Go to Meetings', description: 'Create meetings and run workbench', shortcut: 'M' },
+      { id: 'canvas' as AppTab, label: 'Go to Canvas', description: 'Open standalone canvas workspace', shortcut: 'C' },
       { id: 'settings' as AppTab, label: 'Go to Settings', description: 'Team, AI, account, system', shortcut: 'S' },
       { id: 'help' as AppTab, label: 'Go to Help', description: 'Product map and terminology', shortcut: 'H' },
     ];
@@ -619,7 +630,7 @@ function App() {
               <Badge variant="secondary" className="w-fit">{setupScore}/3 ready</Badge>
               <h1 className="font-heading text-3xl font-medium tracking-tight">{pageTitle}</h1>
               <p className="text-muted-foreground">
-                {activeTab === 'meetings' ? 'Create meeting, paste transcript, generate summary, and search memory.' : activeTab === 'settings' ? 'Manage team space and AI settings.' : activeTab === 'help' ? 'Understand where each product area lives.' : 'Overview of what to do next.'}
+                {pageDescription}
               </p>
             </section>
 
