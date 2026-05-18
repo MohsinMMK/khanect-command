@@ -1,6 +1,6 @@
 # TP-004: Phase 24 Core Drawing Tools — Status
 
-**Current Step:** Step 3: Export smoke and user guidance
+**Current Step:** Step 4: Testing and browser QA
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
@@ -52,7 +52,7 @@
 ---
 
 ### Step 4: Testing and browser QA
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] FULL web test suite passing: `npm run test` from `apps/web`
 - [ ] Web build passing: `npm run build` from `apps/web`
