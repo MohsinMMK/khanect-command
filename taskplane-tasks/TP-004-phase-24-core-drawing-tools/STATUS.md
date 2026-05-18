@@ -1,6 +1,6 @@
 # TP-004: Phase 24 Core Drawing Tools — Status
 
-**Current Step:** Step 1: Inspect and design tool wiring
+**Current Step:** Step 2: Implement core drawing controls
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
@@ -32,7 +32,7 @@
 ---
 
 ### Step 2: Implement core drawing controls
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Controls wired for select, rectangle, diamond, ellipse, line, arrow, text, freehand/draw, and eraser where supported
 - [ ] Select/move/resize/delete/undo/redo controls or guidance added
