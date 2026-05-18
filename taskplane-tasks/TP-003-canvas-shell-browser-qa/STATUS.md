@@ -1,6 +1,6 @@
 # TP-003: Canvas Shell Browser QA — Status
 
-**Current Step:** Step 2: Run visual identity check
+**Current Step:** Step 3: Testing & Verification
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 1
@@ -38,20 +38,20 @@
 ---
 
 ### Step 2: Run visual identity check
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 > ⚠️ Hydrate: Expand with visual review notes and screenshot evidence once browser shell is open.
 
-- [ ] Review full canvas shell in browser at `http://127.0.0.1:5173/#/canvas`
-- [ ] Confirm Khanect chrome dominates user-facing UI
-- [ ] Confirm generic embedded-tool product identity does not dominate
-- [ ] Capture concise evidence, screenshots if useful
-- [ ] If visual identity defect appears, fix minimal frontend issue and rerun visual check
+- [x] Review full canvas shell in browser at `http://127.0.0.1:5173/#/canvas`
+- [x] Confirm Khanect chrome dominates user-facing UI
+- [x] Confirm generic embedded-tool product identity does not dominate
+- [x] Capture concise evidence, screenshots if useful
+- [x] If visual identity defect appears, fix minimal frontend issue and rerun visual check
 
 ---
 
 ### Step 3: Testing & Verification
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Focused tests passing
 - [ ] Full web test suite passing
