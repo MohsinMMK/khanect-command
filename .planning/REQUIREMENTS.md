@@ -1,73 +1,114 @@
-# Requirements: v1.2 Production Beta Readiness
+# Requirements: v1.3 Khanect Canvas
 
-**Defined:** 2026-05-16  
+**Defined:** 2026-05-18  
 **Core Value:** Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## v1.2 Requirements
+## v1.3 Requirements
 
-### Stabilization and Test Confidence
+### Canvas Foundation
 
-- [x] **STAB-01**: Frontend dependencies are pinned to concrete versions and build reproducibility is verified.
-- [x] **STAB-02**: Frontend reducer/component/browser tests cover auth, workspace, meeting dashboard, command UX, and reconnect behavior.
-- [x] **STAB-03**: Backend regression tests cover all critical v1.1 flows after dependency/config changes.
-- [x] **STAB-04**: Release gate produces clear pass/fail output for local and VPS smoke checks.
+- [x] **CANV-01**: User can open a Khanect Canvas surface from a meeting without leaving the meeting workflow.
+- [x] **CANV-02**: User sees Khanect-branded canvas chrome with meeting-aware panels instead of generic embedded-tool branding.
+- [ ] **CANV-03**: User can create and edit basic diagram objects: shapes, text, arrows, lines, freehand marks, and eraser actions.
+- [ ] **CANV-04**: User can save, reload, and refresh a canvas scene without losing objects.
+- [ ] **CANV-05**: User sees honest save state: saving, saved, failed, and conflict/error.
 
-### Production Operations
+### Artifact Integration
 
-- [x] **OPS12-01**: Backup/restore runbook is verified end-to-end against a disposable restore target and recorded as evidence.
-- [x] **OPS12-02**: Media/audio retention and backup policy exists before real user uploads.
-- [x] **OPS12-03**: Durable multi-process outbox dispatcher is implemented or explicitly deferred with documented risk.
-- [x] **OPS12-04**: Status/readiness checks include enough signals for operator go/no-go before beta.
+- [ ] **ARTC-01**: User can attach a canvas scene to a meeting artifact.
+- [ ] **ARTC-02**: User can open a generated artifact directly in Khanect Canvas.
+- [ ] **ARTC-03**: System stores source type, source text, scene JSON, version, status, and error metadata for canvas artifacts.
+- [ ] **ARTC-04**: Failed canvas/artifact jobs surface failure in activity and canvas UI.
 
-### Live Provider Runtime
+### Mixed Diagram Sources
 
-- [x] **PRODPROV-01**: Ollama service is deployed or explicitly stubbed for beta with honest degraded UI.
-- [x] **PRODPROV-02**: SearXNG service is deployed or explicitly stubbed for beta with honest degraded UI.
-- [x] **PRODPROV-03**: STT/LLM/search concurrency and memory limits are validated on the VPS resource budget.
-- [x] **PRODPROV-04**: Provider failure/recovery behavior is tested with real or production-like services.
+- [ ] **MIXD-01**: Mermaid source can be stored beside the canvas scene.
+- [ ] **MIXD-02**: User can render supported Mermaid diagrams into editable canvas objects.
+- [ ] **MIXD-03**: AI can generate structured canvas objects directly, not only Mermaid text.
+- [ ] **MIXD-04**: Mermaid-generated objects and AI-generated objects can coexist in the same editable canvas.
+- [ ] **MIXD-05**: Invalid Mermaid or invalid AI scene JSON fails safely without corrupting the saved scene.
 
-### Product Beta Features
+### Media and Libraries
 
-- [x] **BETA-01**: Meeting memory/search UX lets users find transcript segments, decisions, actions, summaries, and artifacts.
-- [x] **BETA-02**: Artifact generation UX supports clear preview/download/copy paths for Mermaid, chart JSON, and PPTX outline.
-- [x] **BETA-03**: Command UX offers useful examples and status feedback without promising unavailable provider latency.
-- [x] **BETA-04**: Operator/user documentation explains CPU-only limits, degraded states, and safe usage.
+- [ ] **MEDI-01**: User can upload, paste, or drag/drop images into the canvas.
+- [ ] **MEDI-02**: Image files are validated for type, size, and dimensions before storage.
+- [ ] **MEDI-03**: Canvas images persist across refresh and appear in exports.
+- [ ] **LIBR-01**: User can add icons and shapes from Khanect technical libraries.
+- [ ] **LIBR-02**: AI can request library icons by semantic name with safe fallback when missing.
 
-### Public Exposure Path
+### STT and AI Command Flow
 
-- [x] **PUB12-01**: Public exposure approval packet is reviewed and updated with current deployment evidence.
-- [x] **PUB12-02**: Proxy/TLS/DNS/firewall execution checklist is staged; bounded `command.khanect.com` execution occurred only after explicit approval.
-- [x] **PUB12-03**: Rate-limit/auth abuse controls are implemented before any public beta exposure.
-- [x] **PUB12-04**: Rollback plan is rehearsed or dry-run validated before public exposure; public exposure decision record was updated after approved execution.
+- [ ] **STTC-01**: User can say or type commands such as “draw architecture from this discussion.”
+- [ ] **STTC-02**: Command router detects canvas/diagram intent from transcript or typed command.
+- [ ] **STTC-03**: System creates a canvas artifact job from meeting transcript/context.
+- [ ] **STTC-04**: Frontend receives queued, processing, ready, and failed events for canvas artifact jobs.
+- [ ] **STTC-05**: User can open the completed AI-generated canvas and edit it.
 
-## v1.3+ Deferred
+### Evidence and Regeneration
 
-- **V13-01**: Billing and teams.
-- **V13-02**: Native mobile app.
-- **V13-03**: GPU/sub-second realtime voice agent.
-- **V13-04**: Enterprise SSO.
-- **V13-05**: Paid provider default path.
+- [ ] **EVID-01**: AI-created canvas objects can link to transcript segments, agenda chunks, decisions, action items, or research results.
+- [ ] **EVID-02**: User can select a canvas object and see its evidence/source references.
+- [ ] **EVID-03**: User can regenerate a selected object or region using linked meeting context.
+- [ ] **EVID-04**: UI warns when generated objects lack evidence.
+
+### Diagram Power Tools
+
+- [ ] **DIAG-01**: User can run smart auto-layout on AI-generated diagrams.
+- [ ] **DIAG-02**: User can tidy a diagram without deleting content.
+- [ ] **DIAG-03**: Connectors attach to shapes and remain attached when shapes move.
+- [ ] **DIAG-04**: User can choose templates such as architecture, flowchart, swimlane, roadmap, decision tree, and action board.
+- [ ] **DIAG-05**: User can use shape/icon libraries for architecture and workflow diagrams.
+
+### Review Widgets
+
+- [ ] **REVW-01**: User can add comments and annotations to canvas objects.
+- [ ] **REVW-02**: User can add sticky notes.
+- [ ] **REVW-03**: AI can cluster sticky notes into themes such as decisions, risks, actions, and open questions.
+- [ ] **REVW-04**: User can vote or prioritize objects/stickies.
+- [ ] **REVW-05**: User can add section widgets: Agenda, Decisions, Risks, Action Items, Open Questions, and Parking Lot.
+
+### Exports and Docs
+
+- [ ] **EXPT-01**: User can create frames on canvas.
+- [ ] **EXPT-02**: User can export frames as presentation slides.
+- [ ] **EXPT-03**: User can export canvas to PNG and SVG.
+- [ ] **EXPT-04**: User can export a technical Markdown document with diagram, decisions, action items, and sources.
+- [ ] **EXPT-05**: User can keep Mermaid/source text synced where possible and see unsupported-sync warnings where not possible.
+
+## v1.4+ Deferred
+
+- Real-time multiplayer cursor collaboration.
+- External whiteboard imports from Miro, FigJam, draw.io, or Eraser.
+- Public sharing links for canvases.
+- Mobile-native canvas editing.
+- Enterprise permissions beyond existing workspace membership model.
 
 ## Out of Scope
 
 | Feature | Reason |
 |---|---|
-| Public DNS/proxy/firewall/TLS mutations without explicit approval | User safety boundary |
-| Large always-on local LLMs | VPS has no GPU and limited CPU/RAM |
-| Sub-second voice-agent UX | MVP target remains 5–10 second chunks |
-| Billing/enterprise SSO | Not needed before production beta validation |
+| Exact Excalidraw clone or deceptive rebrand | Khanect Canvas may use legal open-source packages, but must keep required license notices and distinct product design. |
+| GPU-scale image generation | Current VPS is CPU-only; canvas can hold images, but heavy generation is deferred. |
+| Unbounded AI canvas generation | CPU-only beta requires bounded jobs, timeouts, provider health, and visible degraded states. |
+| Public VPS/DNS/proxy/firewall changes | Already public; further infra mutations require explicit approval. |
 
 ## Traceability
 
 | Requirement Area | Planned Phase | Status |
 |---|---|---|
-| STAB | Phase 17 | Complete |
-| OPS12 | Phase 18 | Complete |
-| PRODPROV | Phase 19 | Complete |
-| BETA | Phase 20 | Complete |
-| PUB12 | Phase 21 | Complete; public beta executed after explicit approval |
+| CANV | Phase 22-24 | Pending |
+| ARTC | Phase 23-24 | Pending |
+| MIXD | Phase 25-26 | Pending |
+| MEDI | Phase 27 | Pending |
+| LIBR | Phase 28 | Pending |
+| STTC | Phase 29 | Pending |
+| EVID | Phase 30 | Pending |
+| DIAG | Phase 31 | Pending |
+| REVW | Phase 32 | Pending |
+| EXPT | Phase 33 | Pending |
 
-**Coverage:** v1.2 requirement groups: 5. Planned groups: 5. Unmapped: 0.
+**Coverage:** v1.3 requirement groups: 10. Planned groups: 10. Unmapped: 0 ✓
 
 ---
-*Requirements defined: 2026-05-16 for v1.2 Production Beta Readiness.*
+*Requirements defined: 2026-05-18*  
+*Last updated: 2026-05-18 after Khanect Canvas milestone definition*
