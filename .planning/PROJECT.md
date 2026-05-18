@@ -8,14 +8,14 @@ A production-minded real-time AI meeting assistant and workflow automation SaaS.
 
 Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## Current Milestone: Production Beta — Live
+## Current Milestone: Khanect Canvas v1.3
 
-**Goal:** Keep the live `command.khanect.com` beta honest, recoverable, and ready for limited beta users before adding more v1.3 feature scope.
+**Goal:** Build a meeting-aware AI canvas where STT/text commands generate editable diagrams, Mermaid and AI scene objects coexist, images/icons live in the same canvas, and canvases export into docs/slides.
 
 **Current focus:**
-- Keep living docs, planning state, and ops runbooks aligned with the live deployment.
-- Run repeatable public QA before real beta user sessions.
-- Track degraded readiness signals instead of hiding them.
+- Phase 22 Canvas Shell: add Khanect-branded editable canvas inside the meeting workflow.
+- Build phases one by one until all v1.3 canvas features are complete.
+- Keep production beta reliability rules: data first, events second, AI third, UI always honest.
 - Keep future DNS/proxy/firewall/TLS/Caddy/Compose/provider mutations approval-gated.
 
 ## Requirements
@@ -44,6 +44,8 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 - [x] v1.2 Production Beta Readiness: complete.
 - [x] Public beta exposure for `command.khanect.com`: approved and executed after explicit approval.
+- [ ] v1.3 Khanect Canvas: complete 12 detailed phases from Canvas Shell through Exports and Docs.
+- [ ] Phase 22 Canvas Shell: add meeting-integrated Khanect-branded editable canvas.
 - [ ] Production beta readiness caveats: classify/resolve historical dead letters, unpublished outbox rows, and durable backup evidence status.
 - [ ] Live Ollama/SearXNG deployment remains deferred unless separately approved; honest degraded beta mode is the current default.
 
@@ -110,6 +112,9 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 | Parallel plan execution | User selected parallel, but CPU-heavy tasks remain serialized | ✓ Good |
 | v1.2 combined scope | User selected all directions: production readiness, public exposure path, product features, stabilization | ✓ Complete |
 | Bounded public beta exposure | User approved `command.khanect.com` after approval packet; Caddy serves frontend and proxies API/WebSocket while app ports stay localhost-only | ✓ Live |
+| Khanect Canvas direction | Build meeting-native canvas inspired by Excalidraw/draw.io/Miro/FigJam/Eraser capabilities while respecting open-source license/attribution requirements and using distinct Khanect UX | - Pending |
+| Mixed source canvas model | Mermaid source and AI-generated structured scene objects must both render/edit in the same canvas scene | - Pending |
+| Canvas feature plan | Implement v1.3 as 12 detailed phases one by one: shell, persistence, core tools, Mermaid, AI scene, images, libraries, STT command, evidence, layout/connectors, review widgets, exports/docs | - Pending |
 
 ---
 ## Evolution
@@ -130,4 +135,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-18 after production beta deployment reconciliation.*
+*Last updated: 2026-05-18 after Khanect Canvas v1.3 milestone definition.*
