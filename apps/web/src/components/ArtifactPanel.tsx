@@ -29,6 +29,7 @@ type Props = {
   meeting: Meeting;
   artifacts: GeneratedArtifact[];
   onRequest: (kind: GeneratedArtifact['kind'], title: string) => Promise<void>;
+  onOpenCanvasScene?: (sceneId: string) => void;
   busy?: boolean;
 };
 
@@ -82,7 +83,7 @@ function downloadArtifact(artifact: GeneratedArtifact): void {
   URL.revokeObjectURL(url);
 }
 
-function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
+function ArtifactPreview({ artifact, onOpenCanvasScene }: { artifact: GeneratedArtifact; onOpenCanvasScene?: (sceneId: string) => void }) {
   const [copyStatus, setCopyStatus] = useState('');
   const text = useMemo(() => previewText(artifact), [artifact]);
   const canUseContent = artifact.status === 'ready' && Boolean(text);
@@ -107,6 +108,13 @@ function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
         </Button>
       ) : (
         <p className="text-muted-foreground">{artifact.kind === 'pptx' ? 'PPTX download will appear when the file is ready.' : 'No binary download is available for this artifact yet.'}</p>
+      )}
+      {artifact.canvas_scene ? (
+        <Button variant="outline" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")} disabled={!onOpenCanvasScene}>
+          Open attached canvas scene
+        </Button>
+      ) : (
+        <p className="text-muted-foreground">Canvas scene not attached yet. Open the meeting canvas to save a scene before artifact linking.</p>
       )}
       {canUseContent ? (
         <>
@@ -138,7 +146,7 @@ function ArtifactPreview({ artifact }: { artifact: GeneratedArtifact }) {
   );
 }
 
-export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: Props) {
+export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene, busy = false }: Props) {
   const [kind, setKind] = useState<GeneratedArtifact['kind']>('chart');
   const [title, setTitle] = useState('');
 
@@ -193,7 +201,7 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, busy = false }: P
             <div>
               <strong>{artifact.title}</strong>
               <p>{kindLabels[artifact.kind]}</p>
-              <ArtifactPreview artifact={artifact} />
+              <ArtifactPreview artifact={artifact} onOpenCanvasScene={onOpenCanvasScene} />
               {artifact.error_message && <p className="text-destructive">{artifact.error_message}</p>}
             </div>
             <Badge data-status={artifact.status}>{artifact.status}</Badge>

@@ -12,7 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-import type { CanvasMeetingContext } from "./canvasTypes";
+import type { CanvasMeetingContext, CanvasSaveState } from "./canvasTypes";
 
 type InspectorSection = {
   label: string;
@@ -20,12 +20,12 @@ type InspectorSection = {
   detail: string;
 };
 
-function getInspectorSections(meeting?: CanvasMeetingContext): InspectorSection[] {
+function getInspectorSections(meeting: CanvasMeetingContext | undefined, saveState: CanvasSaveState, version?: number, error?: string): InspectorSection[] {
   return [
     {
       label: "Scene",
-      value: "Unsaved local draft",
-      detail: "Persistence and scene versioning arrive in Phase 23.",
+      value: version ? `Saved scene v${version}` : "No saved scene loaded",
+      detail: error || `Scene persistence is ${saveState}. Refresh preserves saved content after sync completes.`,
     },
     {
       label: "Source",
@@ -41,8 +41,8 @@ function getInspectorSections(meeting?: CanvasMeetingContext): InspectorSection[
     },
     {
       label: "Status",
-      value: meeting?.status ? `Meeting ${meeting.status}` : "Prototype shell",
-      detail: "Canvas is editable locally; durable sync is not enabled yet.",
+      value: meeting?.status ? `Meeting ${meeting.status}` : "Standalone canvas",
+      detail: meeting ? "Canvas edits debounce-save to the meeting scene." : "Open Canvas from a meeting to enable durable saves.",
     },
   ];
 }
@@ -55,11 +55,14 @@ const futureLinks = [
 
 interface CanvasInspectorProps {
   meeting?: CanvasMeetingContext;
+  saveState?: CanvasSaveState;
+  version?: number;
+  error?: string;
 }
 
-export function CanvasInspector({ meeting }: CanvasInspectorProps) {
+export function CanvasInspector({ meeting, saveState = "idle", version, error }: CanvasInspectorProps) {
   const [open, setOpen] = useState(true);
-  const inspectorSections = getInspectorSections(meeting);
+  const inspectorSections = getInspectorSections(meeting, saveState, version, error);
 
   return (
     <aside
@@ -89,7 +92,7 @@ export function CanvasInspector({ meeting }: CanvasInspectorProps) {
         <CollapsibleContent className="min-h-0 flex-1 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
           <div className="flex h-full flex-col gap-4">
             <Badge variant="outline" className="w-fit border-zinc-700 font-mono text-[10px] text-zinc-300">
-              Phase 22 placeholder
+              Phase 23 persistence
             </Badge>
 
             <div className="flex flex-col gap-3">

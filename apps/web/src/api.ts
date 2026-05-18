@@ -102,8 +102,36 @@ export type GeneratedArtifact = {
   file_path: string;
   has_file?: boolean;
   download_url?: string;
+  canvas_scene?: string | null;
   error_message: string;
   created_at: string;
+};
+
+export type CanvasSceneSourceType = 'manual' | 'artifact' | 'mermaid' | 'ai_scene';
+export type CanvasSceneStatus = 'ready' | 'saving' | 'failed' | 'conflict';
+export type CanvasSceneJson = Record<string, unknown>;
+
+export type CanvasScene = {
+  id: string;
+  workspace: string;
+  meeting: string;
+  artifact: string | null;
+  source_type: CanvasSceneSourceType;
+  source_text: string;
+  scene_json: CanvasSceneJson;
+  version: number;
+  status: CanvasSceneStatus;
+  last_error: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CanvasSceneUpdatePayload = {
+  version: number;
+  scene_json?: CanvasSceneJson;
+  source_type?: CanvasSceneSourceType;
+  source_text?: string;
+  artifact?: string | null;
 };
 
 export type AudioChunk = {
@@ -366,6 +394,18 @@ function idempotencyKey(prefix: string): string {
   return `${prefix}-${Date.now()}-${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 }
 
+export class ApiError extends Error {
+  status: number;
+  body: unknown;
+
+  constructor(message: string, status: number, body: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.body = body;
+  }
+}
+
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = options.method?.toUpperCase() ?? 'GET';
   const headers = new Headers(options.headers);
@@ -390,7 +430,7 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   }
   if (!response.ok) {
     const message = data?.detail ?? data?.non_field_errors?.[0] ?? Object.values(data ?? {})?.[0] ?? `Request failed: ${response.status}`;
-    throw new Error(Array.isArray(message) ? message[0] : String(message));
+    throw new ApiError(Array.isArray(message) ? message[0] : String(message), response.status, data);
   }
   return data as T;
 }
@@ -481,6 +521,18 @@ export async function endMeeting(meetingId: string): Promise<Meeting> {
 
 export async function getMeetingSnapshot(meetingId: string): Promise<MeetingSnapshot> {
   return apiFetch<MeetingSnapshot>(`/api/meetings/${meetingId}/snapshot/`);
+}
+
+export async function getMeetingCanvasScene(meetingId: string): Promise<CanvasScene> {
+  return apiFetch<CanvasScene>(`/api/meetings/${meetingId}/canvas-scene/`);
+}
+
+export async function updateCanvasScene(sceneId: string, payload: CanvasSceneUpdatePayload): Promise<CanvasScene> {
+  return apiFetch<CanvasScene>(`/api/canvas-scenes/${sceneId}/`, {
+    method: 'PATCH',
+    headers: { 'Idempotency-Key': idempotencyKey('canvas-scene') },
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function createTranscriptSegment(payload: {

@@ -8,7 +8,8 @@ import { CanvasEngineHost } from "./CanvasEngineHost";
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
-import type { CanvasEngineStatus, CanvasMeetingContext } from "./canvasTypes";
+import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
+import type { CanvasEngineStatus, CanvasMeetingContext, CanvasSaveState } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -22,11 +23,23 @@ function statusLabel(status: CanvasEngineStatus) {
   return "Loading engine";
 }
 
+function saveLabel(state: CanvasSaveState) {
+  if (state === "loading") return "Loading saved scene";
+  if (state === "saving") return "Saving scene";
+  if (state === "saved") return "Scene saved";
+  if (state === "failed") return "Save failed";
+  if (state === "conflict") return "Save conflict";
+  return "Local only";
+}
+
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
+  const persistence = useCanvasScenePersistence(meeting?.id);
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
+  const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
   const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
   const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
+  const canRenderEngine = !meeting || persistence.saveState !== "loading";
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-50" aria-label="Khanect Canvas workspace">
@@ -48,6 +61,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Badge variant={saveTone} className="font-mono text-[11px]">
+              {saveLabel(persistence.saveState)}
+            </Badge>
             <Badge variant={statusTone} className="font-mono text-[11px]">
               {statusLabel(engineStatus)}
             </Badge>
@@ -66,15 +82,35 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-sm rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm">
               <div className="mb-2 flex items-center gap-2">
                 <Badge variant="outline" className="font-mono text-[10px]">Blank canvas</Badge>
-                <Badge variant="secondary" className="font-mono text-[10px]">Local</Badge>
+                <Badge variant="secondary" className="font-mono text-[10px]">{saveLabel(persistence.saveState)}</Badge>
               </div>
               <h2 className="font-heading text-base font-semibold">Start drawing with select, shape, text, arrow, or hand.</h2>
-              <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Scene persistence, evidence links, Mermaid, AI objects, and exports land in later canvas phases.</p>
+              <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; evidence links, Mermaid, AI objects, and exports land in later canvas phases.</p>
             </div>
-            <CanvasEngineHost mode="edit" height="100%" onStatusChange={setEngineStatus} className="h-full min-h-[560px]" />
+            {canRenderEngine ? (
+              <CanvasEngineHost
+                key={persistence.scene?.id ?? "standalone"}
+                mode="edit"
+                height="100%"
+                initialScene={persistence.scene?.scene_json ?? null}
+                onSceneChange={persistence.scheduleSave}
+                onStatusChange={setEngineStatus}
+                className="h-full min-h-[560px]"
+              />
+            ) : (
+              <div className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600" role="status">Loading saved canvas scene…</div>
+            )}
           </section>
 
-          <CanvasInspector meeting={meeting} />
+          {persistence.error ? (
+            <div className="sr-only" role="status">{saveLabel(persistence.saveState)}: {persistence.error}</div>
+          ) : null}
+
+          {persistence.conflictScene ? (
+            <div className="sr-only" role="status">Server has canvas scene version {persistence.conflictScene.version}; local edits were not overwritten.</div>
+          ) : null}
+
+          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} />
         </section>
       </div>
     </main>

@@ -32,6 +32,7 @@ function artifact(overrides: Partial<GeneratedArtifact> = {}): GeneratedArtifact
     file_path: '',
     has_file: false,
     download_url: '',
+    canvas_scene: null,
     error_message: '',
     created_at: now,
     ...overrides,
@@ -74,7 +75,18 @@ describe('ArtifactPanel', () => {
 
     expect(screen.getByText(/No binary download is available/)).toBeInTheDocument();
     expect(screen.getByText(/Preview unavailable: generated content is not ready or was not returned/)).toBeInTheDocument();
+    expect(screen.getByText(/Canvas scene not attached yet/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy preview' })).not.toBeInTheDocument();
+  });
+
+  it('opens attached canvas scene when artifact metadata exists', async () => {
+    const user = userEvent.setup();
+    const onOpenCanvasScene = vi.fn();
+    render(<ArtifactPanel meeting={meeting()} artifacts={[artifact({ canvas_scene: 'scene-1' })]} onRequest={vi.fn()} onOpenCanvasScene={onOpenCanvasScene} />);
+
+    await user.click(screen.getByRole('button', { name: 'Open attached canvas scene' }));
+
+    expect(onOpenCanvasScene).toHaveBeenCalledWith('scene-1');
   });
 
   it('shows PPTX outline and download action when binary is available', () => {

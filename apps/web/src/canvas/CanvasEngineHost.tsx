@@ -35,6 +35,8 @@ class CanvasEngineErrorBoundary extends React.Component<
 
 export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   onStatusChange,
+  onSceneChange,
+  initialScene,
   mode = "edit",
   height = "100%",
   className,
@@ -62,6 +64,13 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   const handleError = useCallback(() => {
     setStatus("error");
   }, []);
+
+  const handleSceneChange = useCallback(
+    (elements: unknown, appState: unknown, files: unknown) => {
+      onSceneChange?.({ elements, appState, files });
+    },
+    [onSceneChange],
+  );
 
   const viewModeEnabled = mode === "view";
 
@@ -96,6 +105,8 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       <CanvasEngineErrorBoundary onError={handleError}>
         <Excalidraw
           excalidrawAPI={handleMount}
+          initialData={initialScene ? (initialScene as never) : undefined}
+          onChange={handleSceneChange}
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
           gridModeEnabled={true}
