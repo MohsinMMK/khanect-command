@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
-**Review Counter:** 6
+**Review Counter:** 7
 **Iteration:** 2
 **Size:** M
 
@@ -60,6 +60,8 @@
 - [x] Backend canvas tests run if backend canvas code changed
 - [x] Browser QA completed for manual tools, edit actions, eraser, undo/redo, clear confirmation, refresh persistence, and export smoke/honest state
 - [x] Screenshots saved under `.planning/phases/24-core-drawing-tools/artifacts/`
+- [ ] R007: Browser QA script fails if canvas engine unavailable, scene does not gain real elements, or export only reports empty-canvas fallback
+- [ ] R007: Browser QA rerun captures valid loaded-canvas screenshots and updates stale blocker note
 
 ---
 
@@ -98,3 +100,4 @@
 | 2026-05-18 19:48 | Review R006 | plan Step 4: APPROVE |
 
 | 2026-05-18 19:53 | Worker iter 1 | done in 1136s, tools: 180 |
+| 2026-05-18 20:00 | Review R007 | code Step 4: REVISE |
