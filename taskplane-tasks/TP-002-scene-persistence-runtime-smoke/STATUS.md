@@ -45,10 +45,11 @@
 ---
 
 ### Step 3: Run browser smoke for artifact attach/open
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-> ⚠️ Hydrate: Expand with actual artifact setup and evidence artifacts once runtime environment is selected.
+> Hydrated 2026-05-18: Reuse local runtime from Step 2 (`http://127.0.0.1:5173` web, `http://127.0.0.1:8000` API, Docker Postgres `localhost:5432`); create/choose local generated artifact for meeting `TP-002 refresh persistence smoke`; evidence screenshots remain in task folder.
 
+- [ ] Ensure same meeting has a local generated artifact available in UI
 - [ ] In running app, create or choose artifact for same meeting
 - [ ] Click `Attach current canvas scene`, wait for snapshot refresh, then click `Open attached canvas scene`
 - [ ] Confirm canvas opens for same meeting and attached-scene action appears honestly
