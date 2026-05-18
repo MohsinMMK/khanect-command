@@ -1,18 +1,86 @@
-# TP-004 Status: Phase 24 Core Drawing Tools
+# TP-004: Phase 24 Core Drawing Tools — Status
 
-Status: pending
+**Current Step:** Not Started
+**Status:** 🔵 Ready for Execution
+**Last Updated:** 2026-05-18
+**Review Level:** 2
+**Review Counter:** 0
+**Iteration:** 0
+**Size:** M
 
-## Checklist
+> **Hydration:** Checkboxes represent meaningful outcomes. Worker may expand steps when runtime discoveries warrant it.
 
-- [ ] Read requirements/roadmap/state and Phase 24 docs.
-- [ ] Inspect existing Khanect Canvas implementation and tests.
-- [ ] Wire core drawing tools.
-- [ ] Add clear confirmation and shortcut/help guidance.
-- [ ] Add export smoke or honest unavailable state.
-- [ ] Preserve Phase 23 persistence/save-state behavior.
-- [ ] Add/update tests.
-- [ ] Run web tests/build and backend checks.
-- [ ] Run browser QA and save screenshots.
-- [ ] Create Phase 24 verification doc.
-- [ ] Update planning docs only if verified complete.
-- [ ] Create `.DONE`.
+---
+
+### Step 0: Preflight
+**Status:** ⬜ Not Started
+
+- [ ] Required docs and task files exist
+- [ ] Existing canvas components/tests located
+- [ ] Current Phase 22/23 verification state understood
+
+---
+
+### Step 1: Inspect and design tool wiring
+**Status:** ⬜ Not Started
+
+- [ ] Current Khanect Canvas toolbar/chrome and Excalidraw adapter/API boundaries identified
+- [ ] Supported API calls for tools, clear scene, undo/redo, and export determined
+- [ ] Implementation approach recorded in this STATUS.md
+- [ ] Targeted existing canvas tests run before changes
+
+---
+
+### Step 2: Implement core drawing controls
+**Status:** ⬜ Not Started
+
+- [ ] Controls wired for select, rectangle, diamond, ellipse, line, arrow, text, freehand/draw, and eraser where supported
+- [ ] Select/move/resize/delete/undo/redo controls or guidance added
+- [ ] Clear-canvas flow requires explicit confirmation
+- [ ] Phase 23 save-state and scene persistence behavior preserved
+
+---
+
+### Step 3: Export smoke and user guidance
+**Status:** ⬜ Not Started
+
+- [ ] PNG/SVG export smoke actions implemented if safely supported
+- [ ] Honest unavailable/error state shown for export limitations
+- [ ] Khanect-branded keyboard shortcut/help guidance added
+- [ ] Tests added/updated for controls, clear confirmation, help UI, export smoke/unavailable state, and persistence regression
+
+---
+
+### Step 4: Testing and browser QA
+**Status:** ⬜ Not Started
+
+- [ ] FULL web test suite passing: `npm run test` from `apps/web`
+- [ ] Web build passing: `npm run build` from `apps/web`
+- [ ] Backend check passing: `python manage.py check` from `apps/api`
+- [ ] Backend canvas tests run if backend canvas code changed
+- [ ] Browser QA completed for manual tools, edit actions, eraser, undo/redo, clear confirmation, refresh persistence, and export smoke/honest state
+- [ ] Screenshots saved under `.planning/phases/24-core-drawing-tools/artifacts/`
+
+---
+
+### Step 5: Documentation and delivery
+**Status:** ⬜ Not Started
+
+- [ ] `.planning/phases/24-core-drawing-tools/24-VERIFICATION.md` created with command results and browser QA evidence
+- [ ] `.planning/REQUIREMENTS.md` updated only if CANV-03 fully verified
+- [ ] `.planning/ROADMAP.md` updated only if Phase 24 fully verified
+- [ ] `.planning/STATE.md` updated with accurate current/next phase
+- [ ] All steps complete before `.DONE` creation
+
+---
+
+## Reviews
+
+| # | Type | Step | Verdict | File |
+|---|------|------|---------|------|
+
+---
+
+## Discoveries
+
+- Previous attempts `20260519T010046` and `20260519T010142` completed incorrectly by creating `.DONE` immediately without implementation. Do not integrate those orch branches.
