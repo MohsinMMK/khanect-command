@@ -121,6 +121,12 @@ None — no external service configuration required.
 - `CanvasEngineHost` component ready for Plan 22-02 global canvas nav integration.
 - No blockers for proceeding to Plan 22-02 (global canvas route/workspace).
 
+## Self-Check: PASSED
+
+- Found expected files: `apps/web/package.json`, `apps/web/package-lock.json`, `apps/web/src/canvas/canvasTypes.ts`, `apps/web/src/canvas/CanvasEngineHost.tsx`, `apps/web/src/canvas/index.ts`, and this summary.
+- Found expected task commits: `f013762`, `40d997d`, `c28bfd3`, `6e4fc2d`.
+- Re-ran focused verification on 2026-05-18: dependency check, adapter/wrapper grep checks, and `cd apps/web && npm run build` all passed.
+
 ---
 *Phase: 22-canvas-shell*
 *Completed: 2026-05-18*
