@@ -120,6 +120,8 @@
 | 2026-05-18 | Step 4 frontend build | `cd apps/web && npm run build` passed; existing Vite chunk-size warning reported. |
 | 2026-05-18 | Step 4 backend check | `cd apps/api && DJANGO_SECRET_KEY=local-dev-not-for-production POSTGRES_HOST=localhost REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/0 CELERY_RESULT_BACKEND=redis://localhost:6379/1 .venv/Scripts/python.exe manage.py check` => `System check identified no issues (0 silenced).` |
 | 2026-05-18 | Step 4 backend canvas tests | `cd apps/api && DJANGO_SECRET_KEY=local-dev-not-for-production POSTGRES_HOST=localhost POSTGRES_DB=meeting_ai POSTGRES_USER=meeting_ai POSTGRES_PASSWORD=meeting_ai_dev POSTGRES_PORT=5432 REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/0 CELERY_RESULT_BACKEND=redis://localhost:6379/1 .venv/Scripts/python.exe manage.py test core.tests.test_canvas_scenes` => 5 tests passed. |
+| 2026-05-18 18:43 | Worker iter 1 | done in 2037s, tools: 193 |
+| 2026-05-18 18:43 | Task complete | .DONE created |
 
 ---
 
