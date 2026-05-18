@@ -547,8 +547,9 @@ class CanvasSceneViewSet(WorkspaceScopedViewSet):
         workspace = self.require_active_workspace()
         with transaction.atomic():
             scene = get_object_or_404(
-                self.get_queryset().select_for_update(),
+                CanvasScene.objects.select_related("workspace", "meeting", "artifact").select_for_update(of=("self",)),
                 pk=pk,
+                workspace=workspace,
             )
             if scene.workspace_id != workspace.id or scene.meeting.workspace_id != workspace.id:
                 raise PermissionDenied("Canvas scene is not in the active workspace.")

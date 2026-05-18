@@ -1,10 +1,10 @@
 # TP-002: Scene Persistence Runtime Smoke — Status
 
-**Current Step:** Step 1: Reproduce env-backed backend checks
+**Current Step:** Step 2: Run browser smoke for refresh persistence
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 1
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** S
 
@@ -22,12 +22,12 @@
 ---
 
 ### Step 1: Reproduce env-backed backend checks
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Run Django check with project venv and record result
-- [ ] Run canvas-scene backend tests against environment where database host resolves, or document exact DB blocker
-- [ ] If backend tests fail due to product defect, fix minimal backend issue and rerun targeted tests
-- [ ] Do not mask env-only failures as product success
+- [x] Run Django check with project venv and record result
+- [x] Run canvas-scene backend tests against environment where database host resolves, or document exact DB blocker
+- [x] If backend tests fail due to product defect, fix minimal backend issue and rerun targeted tests
+- [x] Do not mask env-only failures as product success
 
 ---
 
@@ -100,6 +100,8 @@
 | 2026-05-18 18:09 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-18 18:09 | Step 0 started | Preflight |
 | 2026-05-18 | Preflight git status | Before task edits, worktree had modified `taskplane-tasks/TP-002-scene-persistence-runtime-smoke/STATUS.md` only. |
+| 2026-05-18 | Step 1 Django check | `cd apps/api && set DJANGO_SECRET_KEY=local-dev-not-for-production&& set POSTGRES_HOST=localhost&& set REDIS_URL=redis://localhost:6379/0&& set CELERY_BROKER_URL=redis://localhost:6379/0&& set CELERY_RESULT_BACKEND=redis://localhost:6379/1&& .venv/Scripts/python.exe manage.py check` => `System check identified no issues (0 silenced).` |
+| 2026-05-18 | Step 1 backend canvas tests | Local Postgres from `infra/docker/compose.local.yml` healthy on `localhost:5432`; `cd apps/api && DJANGO_SECRET_KEY=local-dev-not-for-production POSTGRES_HOST=localhost POSTGRES_DB=meeting_ai POSTGRES_USER=meeting_ai POSTGRES_PASSWORD=meeting_ai_dev POSTGRES_PORT=5432 REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/0 CELERY_RESULT_BACKEND=redis://localhost:6379/1 .venv/Scripts/python.exe manage.py test core.tests.test_canvas_scenes` initially ran 5 tests, 4 errors: `django.db.utils.NotSupportedError: FOR UPDATE is not allowed with DISTINCT clause`; fixed CanvasScene patch locking query to avoid workspace `distinct()` and lock only `self`; rerun passed 5/5. |
 
 ---
 
@@ -112,3 +114,4 @@
 ## Notes
 
 *Reserved for execution notes*
+| 2026-05-18 18:13 | Review R001 | plan Step 1: APPROVE |
