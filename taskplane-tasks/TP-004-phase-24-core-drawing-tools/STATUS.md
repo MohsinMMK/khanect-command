@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 2
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** M
 
@@ -44,10 +44,10 @@
 ### Step 3: Export smoke and user guidance
 **Status:** 🟨 In Progress
 
-- [ ] PNG/SVG export smoke actions implemented if safely supported
-- [ ] Honest unavailable/error state shown for export limitations
-- [ ] Khanect-branded keyboard shortcut/help guidance added
-- [ ] Tests added/updated for controls, clear confirmation, help UI, export smoke/unavailable state, and persistence regression
+- [x] PNG/SVG export smoke actions implemented if safely supported
+- [x] Honest unavailable/error state shown for export limitations
+- [x] Khanect-branded keyboard shortcut/help guidance added
+- [x] Tests added/updated for controls, clear confirmation, help UI, export smoke/unavailable state, and persistence regression
 
 ---
 
@@ -92,3 +92,4 @@
 | 2026-05-18 19:37 | Review R001 | code Step 1: APPROVE |
 | 2026-05-18 19:38 | Review R002 | plan Step 2: APPROVE |
 | 2026-05-18 19:44 | Review R003 | code Step 2: APPROVE |
+| 2026-05-18 19:45 | Review R004 | plan Step 3: APPROVE |
