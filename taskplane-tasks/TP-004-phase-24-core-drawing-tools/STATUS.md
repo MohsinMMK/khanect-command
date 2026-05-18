@@ -5,7 +5,7 @@
 **Last Updated:** 2026-05-18
 **Review Level:** 2
 **Review Counter:** 7
-**Iteration:** 2
+**Iteration:** 3
 **Size:** M
 
 > **Hydration:** Checkboxes represent meaningful outcomes. Worker may expand steps when runtime discoveries warrant it.
@@ -60,8 +60,8 @@
 - [x] Backend canvas tests run if backend canvas code changed
 - [x] Browser QA completed for manual tools, edit actions, eraser, undo/redo, clear confirmation, refresh persistence, and export smoke/honest state
 - [x] Screenshots saved under `.planning/phases/24-core-drawing-tools/artifacts/`
-- [ ] R007: Browser QA script fails if canvas engine unavailable, scene does not gain real elements, or export only reports empty-canvas fallback
-- [ ] R007: Browser QA rerun captures valid loaded-canvas screenshots and updates stale blocker note
+- [x] R007: Browser QA script fails if canvas engine unavailable, scene does not gain real elements, or export only reports empty-canvas fallback
+- [x] R007: Browser QA rerun captures valid loaded-canvas screenshots and updates stale blocker note
 
 ---
 
@@ -85,7 +85,7 @@
 
 ## Discoveries
 
-- 2026-05-19 Step 4 browser QA blocked at runtime: created `browser-qa.cjs` smoke script, but `APP_URL=http://127.0.0.1:5173` was not running; Playwright failed with `page.goto: net::ERR_CONNECTION_REFUSED`. Automated web tests/build and backend check passed. Browser QA remains unchecked.
+- 2026-05-19 Step 4 browser QA rerun passed after hardening `browser-qa.cjs` and normalizing Excalidraw `appState.collaborators` on persisted scene reload. Evidence: drawnElementCount 8, afterReloadElements 8, afterDismissClearElements 8, afterAcceptClearElements 0, PNG/SVG downloads started, no console/page errors.
 - Previous attempts `20260519T010046` and `20260519T010142` completed incorrectly by creating `.DONE` immediately without implementation. Do not integrate those orch branches.
 - Step 1 approach: keep Excalidraw-specific API behind `CanvasEngineHost`; expose Khanect-owned `CanvasTool`, `CanvasEngineCommand`, and callback props through `canvasTypes.ts`. `CanvasToolbar` remains Khanect chrome and sends tool/action/export requests upward.
 - Excalidraw v0.18.1 supports `ExcalidrawImperativeAPI.setActiveTool({ type })` for `selection`, `rectangle`, `diamond`, `ellipse`, `arrow`, `line`, `freedraw`, `text`, `eraser`, and `hand`; `resetScene()` clears scene; `updateScene()` can replace scene data; `getSceneElements()`, `getAppState()`, and `getFiles()` feed `exportToBlob`/`exportToSvg` from `@excalidraw/excalidraw`. Undo/redo have native keyboard behavior; no safe public imperative undo/redo method is exposed, so Khanect chrome should provide shortcut guidance rather than fake buttons.
@@ -101,3 +101,7 @@
 
 | 2026-05-18 19:53 | Worker iter 1 | done in 1136s, tools: 180 |
 | 2026-05-18 20:00 | Review R007 | code Step 4: REVISE |
+
+| 2026-05-18 20:02 | Agent reply | Steering received. Vite restarted with local API proxy; continuing browser QA and screenshots. No .DONE creation. |
+| 2026-05-18 20:02 | ⚠️ Steering | Browser QA blocked only because Vite not running. Start required local dev server(s) inside lane or use existing test preview pattern, then run browser QA. Capture screenshots under `.planning/phases/ |
+| 2026-05-18 20:02 | Worker iter 2 | done in 546s, tools: 84 |

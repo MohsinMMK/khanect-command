@@ -4,7 +4,7 @@
  * Wraps @excalidraw/excalidraw behind Khanect-owned props.
  * Keeps engine-specific imports isolated to this file.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 
@@ -12,6 +12,7 @@ import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/t
 import "@excalidraw/excalidraw/index.css";
 
 import type { CanvasEngineHostProps, CanvasEngineStatus, CanvasToolId } from "./canvasTypes";
+import type { CanvasSceneJson } from "../api";
 
 class CanvasEngineErrorBoundary extends React.Component<
   { onError: () => void; children: React.ReactNode },
@@ -23,7 +24,8 @@ class CanvasEngineErrorBoundary extends React.Component<
     return { hasError: true };
   }
 
-  componentDidCatch() {
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error("Khanect Canvas engine failed to load", error, info.componentStack);
     this.props.onError();
   }
 
@@ -62,6 +64,32 @@ function triggerSvgDownload(svg: SVGSVGElement, filename: string) {
   triggerDownload(blob, filename);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function appStateForPersistence(appState: unknown) {
+  if (!isRecord(appState)) return {};
+  const { collaborators: _collaborators, ...serializableAppState } = appState;
+  return serializableAppState;
+}
+
+function normalizeInitialScene(scene: CanvasSceneJson) {
+  const elements = Array.isArray(scene.elements) ? scene.elements : [];
+  const files = isRecord(scene.files) ? scene.files : {};
+  const appState = isRecord(scene.appState) ? scene.appState : {};
+
+  return {
+    ...scene,
+    elements,
+    files,
+    appState: {
+      ...appState,
+      collaborators: new Map(),
+    },
+  };
+}
+
 export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   onStatusChange,
   onSceneChange,
@@ -77,6 +105,10 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
   const [status, setStatus] = useState<CanvasEngineStatus>("loading");
+  const initialData = useMemo(
+    () => initialScene ? normalizeInitialScene(initialScene) : undefined,
+    [initialScene],
+  );
 
   // Bubble status changes up to Khanect shell.
   useEffect(() => {
@@ -100,7 +132,11 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
 
   const handleSceneChange = useCallback(
     (elements: unknown, appState: unknown, files: unknown) => {
-      onSceneChange?.({ elements, appState, files });
+      onSceneChange?.({
+        elements,
+        appState: appStateForPersistence(appState),
+        files: isRecord(files) ? files : {},
+      });
     },
     [onSceneChange],
   );
@@ -222,7 +258,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       <CanvasEngineErrorBoundary onError={handleError}>
         <Excalidraw
           excalidrawAPI={handleMount}
-          initialData={initialScene ? (initialScene as never) : undefined}
+          initialData={initialData as never}
           onChange={handleSceneChange}
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
