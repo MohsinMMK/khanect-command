@@ -136,6 +136,41 @@ class GeneratedArtifact(TimestampedModel):
     error_message = models.TextField(blank=True)
 
 
+class CanvasScene(TimestampedModel):
+    class SourceType(models.TextChoices):
+        MANUAL = "manual", "Manual"
+        ARTIFACT = "artifact", "Artifact"
+        MERMAID = "mermaid", "Mermaid"
+        AI_SCENE = "ai_scene", "AI scene"
+
+    class Status(models.TextChoices):
+        READY = "ready", "Ready"
+        SAVING = "saving", "Saving"
+        FAILED = "failed", "Failed"
+        CONFLICT = "conflict", "Conflict"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="canvas_scenes")
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="canvas_scenes")
+    artifact = models.ForeignKey(GeneratedArtifact, on_delete=models.SET_NULL, null=True, blank=True, related_name="canvas_scenes")
+    source_type = models.CharField(max_length=30, choices=SourceType.choices, default=SourceType.MANUAL)
+    source_text = models.TextField(blank=True, default="")
+    scene_json = models.JSONField(default=dict, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.READY)
+    last_error = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["-updated_at", "-created_at"]
+        indexes = [
+            models.Index(fields=["workspace", "meeting", "updated_at"], name="core_scene_workspace_meet_idx"),
+            models.Index(fields=["workspace", "artifact"], name="core_scene_artifact_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Canvas scene for {self.meeting_id} v{self.version}"
+
+
 class MeetingDecision(TimestampedModel):
     class Status(models.TextChoices):
         PROPOSED = "proposed", "Proposed"
