@@ -80,16 +80,17 @@ re_verification:
 | Backend target tests via global Python | `cd apps/api && python manage.py test core.tests.test_canvas_scenes` | `ModuleNotFoundError: No module named 'django'` | ✗ BLOCKED ENV |
 | Django system check | `cd apps/api && .venv/Scripts/python.exe manage.py check` | `System check identified no issues (0 silenced).` | ✓ PASS |
 | Migration consistency check | `cd apps/api && .venv/Scripts/python.exe manage.py makemigrations --check --dry-run core` | `No changes detected in app 'core'`; warning: host `db` not resolvable for migration-history check. | ✓ PASS with env warning |
-| Backend target tests via venv | `cd apps/api && .venv/Scripts/python.exe manage.py test core.tests.test_canvas_scenes` | `django.db.utils.OperationalError: failed to resolve host 'db': [Errno 11001] getaddrinfo failed` | ✗ BLOCKED ENV |
+| Backend target tests via local Docker Postgres | `cd apps/api && DJANGO_SECRET_KEY=local-dev-not-for-production POSTGRES_HOST=localhost POSTGRES_DB=meeting_ai POSTGRES_USER=meeting_ai POSTGRES_PASSWORD=meeting_ai_dev POSTGRES_PORT=5432 REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/0 CELERY_RESULT_BACKEND=redis://localhost:6379/1 .venv/Scripts/python.exe manage.py test core.tests.test_canvas_scenes` | Initially exposed product defect `django.db.utils.NotSupportedError: FOR UPDATE is not allowed with DISTINCT clause`; fixed CanvasScene PATCH locking query; rerun 5 tests passed. | ✓ PASS |
 | Frontend targeted tests | `cd apps/web && npm run test -- KhanectCanvasWorkspace.test.tsx ArtifactPanel.test.tsx MeetingDashboard.test.tsx` | 3 files, 23 tests passed. | ✓ PASS |
 | Full frontend tests | `cd apps/web && npm run test` | 9 files, 43 tests passed. | ✓ PASS |
 | Frontend build | `cd apps/web && npm run build` | Build passed; Vite chunk-size warning remains. | ✓ PASS with warning |
+| Browser refresh-persistence smoke | Playwright Chromium against local runtime `http://127.0.0.1:5173` (Django API `127.0.0.1:8000`, Docker Postgres `localhost:5432`) | Logged in as local smoke user, opened meeting `TP-002 refresh persistence smoke`, drew one object, observed `Scene saved`, refreshed, confirmed same scene `bdadcc17-0a6f-45af-8a87-6da6dbe0757c` still had `elementCount=1`, `savedVersion=3`, `afterReloadVersion=3`. Screenshots: `taskplane-tasks/TP-002-scene-persistence-runtime-smoke/refresh-persistence-before-reload.png`, `refresh-persistence-after-reload.png`. | ✓ PASS |
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| CANV-04 | `23-01-PLAN.md` | User can save, reload, and refresh a canvas scene without losing objects. | ✓ SATISFIED | Model/migration + GET/PATCH API + hook load/save + engine initialScene. DB runtime blocked locally, but implementation and frontend tests support flow. |
+| CANV-04 | `23-01-PLAN.md` | User can save, reload, and refresh a canvas scene without losing objects. | ✓ SATISFIED | Model/migration + GET/PATCH API + hook load/save + engine initialScene; Playwright local-runtime smoke confirmed drawn object persisted after browser refresh. |
 | CANV-05 | `23-01-PLAN.md` | User sees honest save state: saving, saved, failed, conflict/error. | ✓ SATISFIED | Save labels, status badges, sr-only error/conflict copy, and tests. |
 | ARTC-01 | `23-01-PLAN.md` | User can attach a canvas scene to a meeting artifact. | ✓ SATISFIED | ArtifactPanel attach action, MeetingDashboard handler, backend artifact FK validation, snapshot reload, and main open handler all wired. |
 | ARTC-03 | `23-01-PLAN.md` | System stores source type, source text, scene JSON, version, status, and error metadata for canvas artifacts. | ✓ SATISFIED | `CanvasScene` fields and serializer fields verified; artifact link exposed through `GeneratedArtifactSerializer.canvas_scene`. |
@@ -105,10 +106,10 @@ re_verification:
 
 ### Human Verification Required
 
-1. **Live DB refresh persistence**
-   - Test: In Compose/VPS where Postgres `db` resolves, draw object, wait for `Scene saved`, refresh browser, confirm object remains.
-   - Expected: Saved object returns; no silent conflict or data loss.
-   - Why human/env: Local API DB unavailable; verifier did not start services.
+1. **Live DB refresh persistence — COMPLETE 2026-05-18**
+   - Environment: Local safe runtime; Docker Postgres on `localhost:5432`, Django API on `http://127.0.0.1:8000`, Vite web on `http://127.0.0.1:5173` with proxy target `http://127.0.0.1:8000`.
+   - Result: PASS. Playwright drew one object, waited for `Scene saved`, refreshed browser, and confirmed same scene retained `elementCount=1` (`savedVersion=3`, `afterReloadVersion=3`).
+   - Evidence: `taskplane-tasks/TP-002-scene-persistence-runtime-smoke/refresh-persistence-smoke.cjs`, `refresh-persistence-before-reload.png`, `refresh-persistence-after-reload.png`.
 
 2. **Browser artifact attach/open smoke**
    - Test: In running app, create/choose artifact, click `Attach current canvas scene`, then click `Open attached canvas scene` after snapshot refresh.
@@ -119,7 +120,7 @@ re_verification:
 
 No blocking gaps remain. Prior ARTC-01 gap is closed: artifact panel now has attach/open actions, MeetingDashboard sends artifact link through `updateCanvasScene`, and app-level main wiring opens canvas from attached-scene action. CANV-04, CANV-05, and ARTC-03 remain verified.
 
-API database tests remain blocked by local environment only: global Python has no Django, and project venv cannot resolve Postgres host `db`. Django `check`, migration dry-run, frontend targeted tests, full frontend tests, and frontend build pass.
+API database tests are no longer blocked in the local safe runtime: Docker Postgres on `localhost:5432` let `core.tests.test_canvas_scenes` run and pass after fixing the CanvasScene PATCH locking query. Global Python without dependencies remains irrelevant to the project venv path. Django `check`, migration dry-run, frontend targeted tests, full frontend tests, frontend build, and refresh-persistence browser smoke pass.
 
 ### Git State Note
 
