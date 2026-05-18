@@ -70,13 +70,13 @@
 ---
 
 ### Step 5: Documentation & Delivery
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] `.planning/phases/23-scene-persistence/23-VERIFICATION.md` updated with runtime smoke evidence or exact blockers
-- [ ] Product vs environment blockers clearly distinguished
-- [ ] "Must Update" docs modified
-- [ ] "Check If Affected" docs reviewed
-- [ ] Discoveries logged
+- [x] `.planning/phases/23-scene-persistence/23-VERIFICATION.md` updated with runtime smoke evidence or exact blockers
+- [x] Product vs environment blockers clearly distinguished
+- [x] "Must Update" docs modified
+- [x] "Check If Affected" docs reviewed
+- [x] Discoveries logged
 
 ---
 
@@ -91,6 +91,10 @@
 
 | Discovery | Disposition | Location |
 |-----------|-------------|----------|
+| `docs/product/PRD.md` reviewed for Check If Affected; no product behavior/requirement changed by smoke fix. | No doc change needed | Step 5 |
+| `docs/architecture/reliability-hardening-plan.md` reviewed for Check If Affected; optimistic locking bug fix preserves existing persistence/retry/event honesty assumptions. | No doc change needed | Step 5 |
+| CanvasScene PATCH used workspace-scoped queryset with `distinct()` plus `select_for_update()`, which PostgreSQL rejects. | Fixed by locking direct CanvasScene queryset filtered to active workspace with `select_for_update(of=("self",))`. | `apps/api/core/views.py` |
+| Host Vite local smoke needs API proxy target override because default `http://api:8000` only resolves in Compose network. | Added `VITE_API_PROXY_TARGET` support while keeping Compose default. | `apps/web/vite.config.ts` |
 
 ---
 
