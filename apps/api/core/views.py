@@ -6,7 +6,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
-from django.db import connection, models
+from django.db import connection, models, transaction
 from django.http import FileResponse, Http404
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -20,12 +20,13 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .agentic import AGENTIC_WORKFLOW_TYPES
-from .models import ActionItem, ApprovalRequest, AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace, WorkspaceMembership
+from .models import ActionItem, ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace, WorkspaceMembership
 from .serializers import (
     ActionItemSerializer,
     ApprovalRequestSerializer,
     AudioChunkSerializer,
     AuthSessionSerializer,
+    CanvasSceneSerializer,
     GeneratedArtifactSerializer,
     JobRunSerializer,
     LoginSerializer,
@@ -446,6 +447,25 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         workflow = request_agentic_workflow(workspace=meeting.workspace, meeting=meeting, workflow_type=workflow_type, prompt=prompt, options=options)
         return Response(WorkflowRunSerializer(workflow).data, status=status.HTTP_202_ACCEPTED)
 
+    @action(detail=True, methods=["get"], url_path="canvas-scene")
+    def canvas_scene(self, request, pk=None):
+        meeting = self.get_object()
+        workspace = get_active_workspace(request)
+        if workspace is None:
+            raise ValidationError({"workspace": "Create or switch to a workspace first."})
+        if meeting.workspace_id != workspace.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+        scene = CanvasScene.objects.filter(workspace=workspace, meeting=meeting).order_by("-updated_at").first()
+        if scene is None:
+            scene = CanvasScene.objects.create(
+                workspace=workspace,
+                meeting=meeting,
+                source_type=CanvasScene.SourceType.MANUAL,
+                scene_json={},
+                status=CanvasScene.Status.READY,
+            )
+        return Response(CanvasSceneSerializer(scene).data)
+
     @action(detail=True, methods=["get"], url_path=r"agentic-workflows/(?P<workflow_id>[^/.]+)")
     def agentic_workflow_detail(self, _request, pk=None, workflow_id=None):
         meeting = self.get_object()
@@ -509,6 +529,79 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         max_results = max(1, min(max_results, 10))
         job = request_research_search(workspace=meeting.workspace, meeting=meeting, query=query, max_results=max_results)
         return Response(JobRunSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
+
+class CanvasSceneViewSet(WorkspaceScopedViewSet):
+    queryset = CanvasScene.objects.select_related("workspace", "meeting", "artifact").order_by("-updated_at")
+    serializer_class = CanvasSceneSerializer
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        meeting_id = self.request.query_params.get("meeting")
+        if meeting_id:
+            qs = qs.filter(meeting_id=meeting_id)
+        return qs
+
+    def partial_update(self, request, pk=None):
+        workspace = self.require_active_workspace()
+        with transaction.atomic():
+            scene = get_object_or_404(
+                self.get_queryset().select_for_update(),
+                pk=pk,
+            )
+            if scene.workspace_id != workspace.id or scene.meeting.workspace_id != workspace.id:
+                raise PermissionDenied("Canvas scene is not in the active workspace.")
+            if "version" not in request.data:
+                raise ValidationError({"version": "Current scene version is required."})
+            try:
+                client_version = int(request.data.get("version"))
+            except (TypeError, ValueError):
+                raise ValidationError({"version": "Current scene version must be an integer."})
+            if client_version != scene.version:
+                latest = CanvasSceneSerializer(scene).data
+                latest["status"] = CanvasScene.Status.CONFLICT
+                return Response(
+                    {
+                        "detail": "Canvas scene has changed on the server.",
+                        "status": CanvasScene.Status.CONFLICT,
+                        "scene": latest,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            updates = {}
+            if "scene_json" in request.data:
+                scene_json = request.data.get("scene_json")
+                if not isinstance(scene_json, dict):
+                    raise ValidationError({"scene_json": "Scene JSON must be an object."})
+                updates["scene_json"] = scene_json
+            if "source_type" in request.data:
+                source_type = str(request.data.get("source_type") or "").strip()
+                valid_sources = {choice for choice, _label in CanvasScene.SourceType.choices}
+                if source_type not in valid_sources:
+                    raise ValidationError({"source_type": "Unsupported canvas source type."})
+                updates["source_type"] = source_type
+            if "source_text" in request.data:
+                updates["source_text"] = str(request.data.get("source_text") or "")
+            if "artifact" in request.data:
+                artifact_id = request.data.get("artifact")
+                if artifact_id in (None, ""):
+                    updates["artifact"] = None
+                else:
+                    artifact = get_object_or_404(
+                        GeneratedArtifact.objects.filter(workspace=workspace, meeting=scene.meeting),
+                        id=artifact_id,
+                    )
+                    updates["artifact"] = artifact
+                    updates.setdefault("source_type", CanvasScene.SourceType.ARTIFACT)
+            for field, value in updates.items():
+                setattr(scene, field, value)
+            scene.version += 1
+            scene.status = CanvasScene.Status.READY
+            scene.last_error = ""
+            scene.save(update_fields=[*updates.keys(), "version", "status", "last_error", "updated_at"])
+        return Response(CanvasSceneSerializer(scene).data)
 
 
 class TranscriptSegmentViewSet(WorkspaceScopedViewSet):

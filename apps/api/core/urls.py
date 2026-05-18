@@ -5,6 +5,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     ActionItemViewSet,
     AudioChunkViewSet,
+    CanvasSceneViewSet,
     GeneratedArtifactViewSet,
     JobRunViewSet,
     MeetingCommandViewSet,
@@ -30,6 +31,7 @@ router.register("transcript-segments", TranscriptSegmentViewSet, basename="trans
 router.register("context-uploads", UploadedContextViewSet, basename="contextupload")
 router.register("audio-chunks", AudioChunkViewSet, basename="audiochunk")
 router.register("artifacts", GeneratedArtifactViewSet, basename="artifact")
+router.register("canvas-scenes", CanvasSceneViewSet, basename="canvas-scene")
 router.register("decisions", MeetingDecisionViewSet, basename="decision")
 router.register("action-items", ActionItemViewSet, basename="actionitem")
 router.register("commands", MeetingCommandViewSet, basename="command")

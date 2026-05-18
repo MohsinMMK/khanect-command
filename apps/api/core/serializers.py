@@ -8,6 +8,7 @@ from .models import (
     ActionItem,
     ApprovalRequest,
     AudioChunk,
+    CanvasScene,
     GeneratedArtifact,
     JobRun,
     Meeting,
@@ -131,11 +132,12 @@ class AudioChunkSerializer(serializers.ModelSerializer):
 class GeneratedArtifactSerializer(serializers.ModelSerializer):
     download_url = serializers.SerializerMethodField()
     has_file = serializers.SerializerMethodField()
+    canvas_scene = serializers.SerializerMethodField()
 
     class Meta:
         model = GeneratedArtifact
-        fields = ["id", "workspace", "meeting", "kind", "title", "status", "content_json", "file_path", "has_file", "download_url", "error_message", "created_at"]
-        read_only_fields = ["id", "workspace", "status", "content_json", "file_path", "has_file", "download_url", "error_message", "created_at"]
+        fields = ["id", "workspace", "meeting", "kind", "title", "status", "content_json", "file_path", "has_file", "download_url", "canvas_scene", "error_message", "created_at"]
+        read_only_fields = ["id", "workspace", "status", "content_json", "file_path", "has_file", "download_url", "canvas_scene", "error_message", "created_at"]
 
     def get_has_file(self, obj) -> bool:
         return bool(obj.file_path)
@@ -145,10 +147,34 @@ class GeneratedArtifactSerializer(serializers.ModelSerializer):
             return ""
         return f"/api/artifacts/{obj.id}/download/"
 
+    def get_canvas_scene(self, obj) -> str | None:
+        scene = obj.canvas_scenes.order_by("-updated_at").first()
+        return str(scene.id) if scene else None
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["file_path"] = ""
         return data
+
+
+class CanvasSceneSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CanvasScene
+        fields = [
+            "id",
+            "workspace",
+            "meeting",
+            "artifact",
+            "source_type",
+            "source_text",
+            "scene_json",
+            "version",
+            "status",
+            "last_error",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "workspace", "meeting", "created_at", "updated_at"]
 
 
 class ResearchResultSerializer(serializers.ModelSerializer):
