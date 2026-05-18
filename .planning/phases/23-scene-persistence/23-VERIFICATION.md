@@ -85,6 +85,7 @@ re_verification:
 | Full frontend tests | `cd apps/web && npm run test` | 9 files, 43 tests passed. | ✓ PASS |
 | Frontend build | `cd apps/web && npm run build` | Build passed; Vite chunk-size warning remains. | ✓ PASS with warning |
 | Browser refresh-persistence smoke | Playwright Chromium against local runtime `http://127.0.0.1:5173` (Django API `127.0.0.1:8000`, Docker Postgres `localhost:5432`) | Logged in as local smoke user, opened meeting `TP-002 refresh persistence smoke`, drew one object, observed `Scene saved`, refreshed, confirmed same scene `bdadcc17-0a6f-45af-8a87-6da6dbe0757c` still had `elementCount=1`, `savedVersion=3`, `afterReloadVersion=3`. Screenshots: `taskplane-tasks/TP-002-scene-persistence-runtime-smoke/refresh-persistence-before-reload.png`, `refresh-persistence-after-reload.png`. | ✓ PASS |
+| Browser artifact attach/open smoke | Playwright Chromium against same local runtime; artifact `TP-002 artifact attach smoke` (`f3e2051d-d71c-43f1-a44f-358db48e2258`) for same meeting | Clicked `Attach current canvas scene`, waited for snapshot action to change to `Open attached canvas scene`, clicked it, and confirmed canvas opened with `Opened from TP-002 refresh persistence smoke`; artifact exposed `canvas_scene=bdadcc17-0a6f-45af-8a87-6da6dbe0757c`. Screenshots: `artifact-before-attach.png`, `artifact-after-attach.png`, `artifact-open-attached-scene.png`. | ✓ PASS |
 
 ### Requirements Coverage
 
@@ -111,16 +112,16 @@ re_verification:
    - Result: PASS. Playwright drew one object, waited for `Scene saved`, refreshed browser, and confirmed same scene retained `elementCount=1` (`savedVersion=3`, `afterReloadVersion=3`).
    - Evidence: `taskplane-tasks/TP-002-scene-persistence-runtime-smoke/refresh-persistence-smoke.cjs`, `refresh-persistence-before-reload.png`, `refresh-persistence-after-reload.png`.
 
-2. **Browser artifact attach/open smoke**
-   - Test: In running app, create/choose artifact, click `Attach current canvas scene`, then click `Open attached canvas scene` after snapshot refresh.
-   - Expected: Artifact shows attached scene action and canvas opens for same meeting.
-   - Why human/env: Automated component flow passed; full browser stack not running in verifier.
+2. **Browser artifact attach/open smoke — COMPLETE 2026-05-18**
+   - Environment: Same local safe runtime as refresh smoke.
+   - Result: PASS. Playwright selected artifact `TP-002 artifact attach smoke`, clicked `Attach current canvas scene`, observed `Open attached canvas scene`, clicked it, and confirmed canvas opened for meeting `TP-002 refresh persistence smoke` with saved scene `bdadcc17-0a6f-45af-8a87-6da6dbe0757c`.
+   - Evidence: `taskplane-tasks/TP-002-scene-persistence-runtime-smoke/artifact-attach-open-smoke.cjs`, `artifact-before-attach.png`, `artifact-after-attach.png`, `artifact-open-attached-scene.png`.
 
 ### Gaps Summary
 
 No blocking gaps remain. Prior ARTC-01 gap is closed: artifact panel now has attach/open actions, MeetingDashboard sends artifact link through `updateCanvasScene`, and app-level main wiring opens canvas from attached-scene action. CANV-04, CANV-05, and ARTC-03 remain verified.
 
-API database tests are no longer blocked in the local safe runtime: Docker Postgres on `localhost:5432` let `core.tests.test_canvas_scenes` run and pass after fixing the CanvasScene PATCH locking query. Global Python without dependencies remains irrelevant to the project venv path. Django `check`, migration dry-run, frontend targeted tests, full frontend tests, frontend build, and refresh-persistence browser smoke pass.
+API database tests are no longer blocked in the local safe runtime: Docker Postgres on `localhost:5432` let `core.tests.test_canvas_scenes` run and pass after fixing the CanvasScene PATCH locking query. Global Python without dependencies remains irrelevant to the project venv path. Django `check`, migration dry-run, frontend targeted tests, full frontend tests, frontend build, refresh-persistence browser smoke, and artifact attach/open browser smoke pass.
 
 ### Git State Note
 

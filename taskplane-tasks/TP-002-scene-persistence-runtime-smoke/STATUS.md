@@ -1,10 +1,10 @@
 # TP-002: Scene Persistence Runtime Smoke — Status
 
-**Current Step:** Step 3: Run browser smoke for artifact attach/open
+**Current Step:** Step 4: Testing & Verification
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-18
 **Review Level:** 1
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** S
 
@@ -45,15 +45,15 @@
 ---
 
 ### Step 3: Run browser smoke for artifact attach/open
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 > Hydrated 2026-05-18: Reuse local runtime from Step 2 (`http://127.0.0.1:5173` web, `http://127.0.0.1:8000` API, Docker Postgres `localhost:5432`); create/choose local generated artifact for meeting `TP-002 refresh persistence smoke`; evidence screenshots remain in task folder.
 
-- [ ] Ensure same meeting has a local generated artifact available in UI
-- [ ] In running app, create or choose artifact for same meeting
-- [ ] Click `Attach current canvas scene`, wait for snapshot refresh, then click `Open attached canvas scene`
-- [ ] Confirm canvas opens for same meeting and attached-scene action appears honestly
-- [ ] If attach/open fails due to product defect, fix minimal UI/API issue and rerun smoke
+- [x] Ensure same meeting has a local generated artifact available in UI
+- [x] In running app, create or choose artifact for same meeting
+- [x] Click `Attach current canvas scene`, wait for snapshot refresh, then click `Open attached canvas scene`
+- [x] Confirm canvas opens for same meeting and attached-scene action appears honestly
+- [x] If attach/open fails due to product defect, fix minimal UI/API issue and rerun smoke
 
 ---
 
@@ -107,6 +107,10 @@
 | 2026-05-18 | Step 2 local runtime | Local Docker Postgres healthy, Django API listening on `127.0.0.1:8000`, Vite web listening on `127.0.0.1:5173` with `VITE_API_PROXY_TARGET=http://127.0.0.1:8000`; logs in task folder `api-runserver.log` and `web-vite.log`. |
 | 2026-05-18 | Step 2 browser opened | Playwright Chromium opened `http://127.0.0.1:5173`, logged in as local smoke user `tp002_smoke`, and opened meeting canvas backed by local Django/Postgres. |
 | 2026-05-18 | Step 2 refresh smoke | Playwright drew one canvas object, observed `Scene saved`, reloaded page, reopened same scene `bdadcc17-0a6f-45af-8a87-6da6dbe0757c`, and confirmed `elementCount=1`, `savedVersion=3`, `afterReloadVersion=3`; no persistence product defect remained after Step 1 backend locking fix. |
+| 2026-05-18 | Step 3 artifact setup | Created/reused local generated artifact `f3e2051d-d71c-43f1-a44f-358db48e2258` titled `TP-002 artifact attach smoke` for meeting `TP-002 refresh persistence smoke`. |
+| 2026-05-18 | Step 3 artifact selected | Playwright opened Meetings UI and confirmed artifact `TP-002 artifact attach smoke` was visible for same meeting. |
+| 2026-05-18 | Step 3 attach/open actions | Playwright clicked `Attach current canvas scene`, waited until artifact action changed to `Open attached canvas scene`, then clicked it; artifact reported `canvas_scene=bdadcc17-0a6f-45af-8a87-6da6dbe0757c`. |
+| 2026-05-18 | Step 3 same-meeting confirmation | After clicking open, browser showed `Khanect Canvas workspace`, `Opened from TP-002 refresh persistence smoke`, and `Scene saved`; screenshots `artifact-before-attach.png`, `artifact-after-attach.png`, `artifact-open-attached-scene.png`. |
 
 ---
 
@@ -121,3 +125,4 @@
 *Reserved for execution notes*
 | 2026-05-18 18:13 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-18 18:24 | Review R002 | plan Step 2: APPROVE |
+| 2026-05-18 18:36 | Review R003 | plan Step 3: APPROVE |
