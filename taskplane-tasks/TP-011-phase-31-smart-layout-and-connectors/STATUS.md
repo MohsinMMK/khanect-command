@@ -1,10 +1,10 @@
 # TP-011: Phase 31 Smart Layout and Connectors — Status
 
-**Current Step:** Step 1: Design layout, tidy, connector, and template behavior
+**Current Step:** Step 2: Implement layout and tidy operations
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -21,7 +21,7 @@
 ---
 
 ### Step 1: Design layout, tidy, connector, and template behavior
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Left-to-right and top-down deterministic layout algorithm defined
 - [x] Tidy rules for spacing/alignment without deleting content defined
@@ -34,7 +34,7 @@
 ---
 
 ### Step 2: Implement layout and tidy operations
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] User can run auto-layout left-to-right on generated diagrams
 - [ ] User can run auto-layout top-down on generated diagrams
@@ -91,3 +91,4 @@
 
 | 2026-05-19 18:40 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 18:40 | Step 0 started | Preflight |
+| 2026-05-19 18:44 | Review R001 | code Step 1: APPROVE |
