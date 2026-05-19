@@ -1,6 +1,7 @@
 import type { CanvasSceneJson } from "../api";
+import { createLibraryElements, findCanvasLibraryItem } from "./libraryCatalog";
 
-export type AiSceneElementKind = "rectangle" | "ellipse" | "diamond" | "text" | "line" | "arrow";
+export type AiSceneElementKind = "rectangle" | "ellipse" | "diamond" | "text" | "line" | "arrow" | "library_icon";
 
 export type AiSceneInputElement = {
   id?: string;
@@ -11,6 +12,7 @@ export type AiSceneInputElement = {
   height?: number;
   text?: string;
   label?: string;
+  semanticName?: string;
   strokeColor?: string;
   backgroundColor?: string;
 };
@@ -38,7 +40,7 @@ const DEFAULT_TEXT_HEIGHT = 48;
 const DEFAULT_LINE_WIDTH = 180;
 const DEFAULT_LINE_HEIGHT = 0;
 const COLOR_PATTERN = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i;
-const allowedKinds = new Set<AiSceneElementKind>(["rectangle", "ellipse", "diamond", "text", "line", "arrow"]);
+const allowedKinds = new Set<AiSceneElementKind>(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "library_icon"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -86,7 +88,7 @@ function normalizeId(rawId: unknown, index: number): string {
 function validateElement(value: unknown, index: number): AiSceneInputElement {
   if (!isRecord(value)) throw new Error(`elements[${index}] must be an object.`);
   if (typeof value.type !== "string" || !allowedKinds.has(value.type as AiSceneElementKind)) {
-    throw new Error(`elements[${index}].type must be one of rectangle, ellipse, diamond, text, line, or arrow.`);
+    throw new Error(`elements[${index}].type must be one of rectangle, ellipse, diamond, text, line, arrow, or library_icon.`);
   }
 
   const type = value.type as AiSceneElementKind;
@@ -102,6 +104,7 @@ function validateElement(value: unknown, index: number): AiSceneInputElement {
     height: type === "line" || type === "arrow" ? boundedVector(value.height, `elements[${index}].height`, fallbackHeight) : boundedSize(value.height, `elements[${index}].height`, fallbackHeight),
     text: optionalText(value.text, `elements[${index}].text`),
     label: optionalText(value.label, `elements[${index}].label`),
+    semanticName: type === "library_icon" ? (optionalText(value.semanticName, `elements[${index}].semanticName`) ?? optionalText(value.name, `elements[${index}].name`) ?? optionalText(value.icon, `elements[${index}].icon`) ?? "unknown") : undefined,
     strokeColor: optionalColor(value.strokeColor, `elements[${index}].strokeColor`, "#1f2937"),
     backgroundColor: optionalColor(value.backgroundColor, `elements[${index}].backgroundColor`, type === "text" || type === "line" || type === "arrow" ? "transparent" : "#f8fafc"),
   };
@@ -171,8 +174,22 @@ function textElement(id: string, element: AiSceneInputElement, text: string, x =
   });
 }
 
-function convertElement(element: AiSceneInputElement, index: number): ElementRecord[] {
+function convertElement(element: AiSceneInputElement, index: number, warnings: string[]): ElementRecord[] {
   const id = `khanect-ai-${element.id || index + 1}`;
+  if (element.type === "library_icon") {
+    const item = findCanvasLibraryItem(element.semanticName ?? "");
+    if (!item) {
+      warnings.push(`Missing library icon “${element.semanticName ?? "unknown"}” fell back to labeled safe shape.`);
+      return [
+        baseElement(`${id}-fallback`, { ...element, backgroundColor: "#fef3c7" }, { type: "rectangle", width: element.width ?? DEFAULT_WIDTH, height: element.height ?? DEFAULT_HEIGHT, roundness: { type: 3 }, customData: { khanect: { source: "ai_scene", aiSceneId: element.id, missingLibraryIcon: element.semanticName ?? "unknown" } } }),
+        textElement(`${id}-fallback-label`, { ...element, width: 140, height: 32 }, element.label || `Missing: ${element.semanticName ?? "icon"}`, element.x + 20, element.y + 20),
+      ];
+    }
+    return createLibraryElements(item, element.x, element.y, id).map((libraryElement) => ({
+      ...libraryElement,
+      customData: { khanect: { source: "ai_scene", aiSceneId: element.id, libraryItemId: item.id, semanticName: item.semanticName, libraryKind: item.kind } },
+    }));
+  }
   if (element.type === "text") return [textElement(id, element, element.text || element.label || "Text")];
   if (element.type === "line" || element.type === "arrow") {
     const line = baseElement(id, element, {
@@ -198,12 +215,14 @@ function convertElement(element: AiSceneInputElement, index: number): ElementRec
   return label ? [shape, textElement(`${id}-label`, { ...element, width: Math.max(40, (element.width ?? DEFAULT_WIDTH) - 24), height: 32 }, label, element.x + 12, element.y + Math.max(8, ((element.height ?? DEFAULT_HEIGHT) - 32) / 2))] : [shape];
 }
 
-function buildScene(input: AiSceneInput): CanvasSceneJson {
-  return {
+function buildScene(input: AiSceneInput): { scene: CanvasSceneJson; warnings: string[] } {
+  const warnings: string[] = [];
+  const elements = input.elements.flatMap((element, index) => convertElement(element, index, warnings));
+  return { scene: {
     type: "excalidraw",
     version: 2,
     source: "https://khanect.local/canvas/ai-scene",
-    elements: input.elements.flatMap(convertElement),
+    elements,
     appState: { viewBackgroundColor: "#ffffff", gridModeEnabled: true },
     files: {},
     khanect: {
@@ -213,13 +232,14 @@ function buildScene(input: AiSceneInput): CanvasSceneJson {
         metadata: input.metadata,
       },
     },
-  };
+  }, warnings };
 }
 
 export function convertAiSceneToCanvasScene(input: unknown): AiSceneConversionResult {
   try {
     const validated = validateAiSceneInput(input);
-    return { ok: true, scene: buildScene(validated), elementCount: validated.elements.length, title: validated.title ?? "Untitled AI scene", warnings: [] };
+    const built = buildScene(validated);
+    return { ok: true, scene: built.scene, elementCount: validated.elements.length, title: validated.title ?? "Untitled AI scene", warnings: built.warnings };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "AI scene conversion failed.", warnings: [] };
   }
