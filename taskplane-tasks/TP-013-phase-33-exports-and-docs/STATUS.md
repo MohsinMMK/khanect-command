@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -21,7 +21,7 @@
 ---
 
 ### Step 1: Design frames, exports, Markdown, and sync warnings
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Frame metadata schema and named-frame UI controls defined
 - [x] Presentation/slides export strategy and honest PPTX limitation if needed defined
@@ -98,3 +98,5 @@
 | 2026-05-19 19:27 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 19:27 | Step 0 started | Preflight |
 | 2026-05-19 19:29 | Review R001 | plan Step 1: REVISE |
+| 2026-05-19 19:32 | Review R002 | plan Step 1: APPROVE |
+| 2026-05-19 19:33 | Review R003 | code Step 1: APPROVE |
