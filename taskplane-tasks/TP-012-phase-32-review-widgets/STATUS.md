@@ -1,21 +1,21 @@
 # TP-012: Phase 32 Review Widgets — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
-**Last Updated:** 2026-05-20
+**Current Step:** Step 0: Preflight
+**Status:** 🟡 In Progress
+**Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Required docs/task files exist
-- [ ] Current inspector, selection, scene metadata, template, and layout/tidy behavior understood
-- [ ] Excalidraw sticky/text/shape primitives understood
+- [x] Required docs/task files exist
+- [x] Current inspector, selection, scene metadata, template, and layout/tidy behavior understood
+- [x] Excalidraw sticky/text/shape primitives understood
 
 ---
 
@@ -85,3 +85,6 @@
 ## Discoveries
 
 - Phase 32 starts after TP-011 Phase 31 completion. Canvas operations should preserve metadata and avoid deleting user content.
+
+| 2026-05-19 19:06 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 19:06 | Step 0 started | Preflight |
