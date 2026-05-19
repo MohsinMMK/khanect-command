@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 1
 **Size:** M
 
@@ -58,12 +58,12 @@
 ### Step 4: Testing and QA
 **Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] Targeted Django tests run if backend upload/storage code changed
-- [ ] QA completed for upload/paste/drop support, validation errors, refresh persistence, and export behavior
-- [ ] Evidence saved under `.planning/phases/27-images-in-canvas/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] Targeted Django tests run if backend upload/storage code changed
+- [x] QA completed for upload/paste/drop support, validation errors, refresh persistence, and export behavior
+- [x] Evidence saved under `.planning/phases/27-images-in-canvas/artifacts/`
 
 ---
 
@@ -111,3 +111,4 @@
 | 2026-05-19 09:43 | Review R005 | code Step 2: APPROVE |
 | 2026-05-19 09:44 | Review R006 | plan Step 3: APPROVE |
 | 2026-05-19 09:47 | Review R007 | code Step 3: APPROVE |
+| 2026-05-19 09:48 | Review R008 | plan Step 4: APPROVE |
