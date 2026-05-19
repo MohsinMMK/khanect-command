@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** M
 
@@ -33,12 +33,12 @@
 ---
 
 ### Step 2: Implement Mermaid source and open-in-canvas flow
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Mermaid source can be stored/read beside canvas scene using existing metadata where possible
-- [ ] Canvas UI shows original Mermaid source/fallback beside the editable scene
-- [ ] Generated Mermaid artifact offers direct open-in-Khanect-Canvas path
-- [ ] Invalid/missing source states are honest and recoverable
+- [x] Mermaid source can be stored/read beside canvas scene using existing metadata where possible
+- [x] Canvas UI shows original Mermaid source/fallback beside the editable scene
+- [x] Generated Mermaid artifact offers direct open-in-Khanect-Canvas path
+- [x] Invalid/missing source states are honest and recoverable
 
 ---
 
@@ -94,3 +94,4 @@
 | 2026-05-19 07:07 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 07:07 | Step 0 started | Preflight |
 | 2026-05-19 07:09 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-19 07:12 | Review R002 | plan Step 2: APPROVE |

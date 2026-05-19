@@ -8,6 +8,7 @@ import { CanvasEngineHost } from "./CanvasEngineHost";
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
+import { deriveMermaidSourceState } from "./mermaidSource";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasEngineCommand, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
 
@@ -52,6 +53,11 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const exportTone = useMemo(() => (exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary"), [exportStatus.state]);
   const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
   const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
+  const mermaidSource = deriveMermaidSourceState({
+    sourceType: persistence.scene?.source_type,
+    sourceText: persistence.scene?.source_text,
+    sceneJson: persistence.scene?.scene_json,
+  });
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
 
   const requestCommand = (type: CanvasEngineCommand) => {
@@ -124,6 +130,19 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
             </div>
+            <aside className="absolute bottom-4 left-4 z-10 max-h-56 w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Mermaid source panel">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]">Mermaid source</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">{mermaidSource.sourceType}</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Original Mermaid fallback</h2>
+              <p className="mt-1 text-xs text-zinc-600">{mermaidSource.message}</p>
+              {mermaidSource.source ? (
+                <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
+              ) : (
+                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">No source to render yet. Canvas edits remain available.</p>
+              )}
+            </aside>
             {canRenderEngine ? (
               <CanvasEngineHost
                 key={persistence.scene?.id ?? "standalone"}
