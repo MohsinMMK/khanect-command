@@ -47,7 +47,8 @@ export type CanvasEngineCommand =
 
 export type CanvasEngineCommandRequest =
   | { id: number; type: "delete-selected" | "clear" }
-  | { id: number; type: "replace-scene"; scene: CanvasSceneJson };
+  | { id: number; type: "replace-scene"; scene: CanvasSceneJson }
+  | { id: number; type: "add-image-file"; file: File };
 
 export type CanvasExportFormat = "png" | "svg";
 

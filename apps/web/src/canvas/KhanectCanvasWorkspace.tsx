@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +50,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
+  const [imageIngestionMessage, setImageIngestionMessage] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const [aiSceneText, setAiSceneText] = useState(`{
   "title": "Action plan",
@@ -89,6 +91,38 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestExport = (format: CanvasExportFormat) => {
     setExportRequest({ id: Date.now(), format });
+  };
+
+  const requestImageAdd = (files: FileList | File[] | null | undefined, source: "upload" | "paste" | "drop") => {
+    const fileArray = Array.from(files ?? []);
+    const imageFile = fileArray.find((file) => file.type.startsWith("image/"));
+    if (!imageFile) {
+      setImageIngestionMessage(source === "paste" ? "No supported image file found on clipboard." : "No supported image file found. Use PNG, JPEG, WebP, GIF, or SVG.");
+      return;
+    }
+
+    setImageIngestionMessage(`Adding ${imageFile.name || "image"} from ${source}…`);
+    setCommand({ id: Date.now(), type: "add-image-file", file: imageFile });
+  };
+
+  const requestImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    requestImageAdd(event.target.files, "upload");
+    event.target.value = "";
+  };
+
+  const handleCanvasPaste = (event: ClipboardEvent<HTMLElement>) => {
+    const files = Array.from(event.clipboardData.files);
+    if (!files.some((file) => file.type.startsWith("image/"))) return;
+    event.preventDefault();
+    requestImageAdd(files, "paste");
+  };
+
+  const handleCanvasDrop = (event: DragEvent<HTMLElement>) => {
+    const files = Array.from(event.dataTransfer.files);
+    if (files.length === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    requestImageAdd(files, "drop");
   };
 
   const requestMermaidRender = () => {
@@ -175,7 +209,13 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             onExport={requestExport}
           />
 
-          <section className="relative order-1 min-h-[calc(100vh-9rem)] overflow-hidden bg-zinc-100 lg:order-2 lg:min-h-0" aria-label="Blank Khanect Canvas surface">
+          <section
+            className="relative order-1 min-h-[calc(100vh-9rem)] overflow-hidden bg-zinc-100 lg:order-2 lg:min-h-0"
+            aria-label="Blank Khanect Canvas surface"
+            onPasteCapture={handleCanvasPaste}
+            onDragOver={(event) => event.preventDefault()}
+            onDropCapture={handleCanvasDrop}
+          >
             <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-sm rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="font-mono text-[10px]">Blank canvas</Badge>
@@ -185,6 +225,21 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <h2 className="font-heading text-base font-semibold">Start drawing with shape, connector, text, freehand, or eraser tools.</h2>
               <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
+              <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                  className="sr-only"
+                  aria-label="Upload image to canvas"
+                  onChange={requestImageUpload}
+                />
+                <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={engineStatus !== "ready"}>
+                  Upload image
+                </Button>
+                <span className="text-[11px] text-zinc-500">Paste or drop images here. URLs unsupported.</span>
+              </div>
+              {imageIngestionMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{imageIngestionMessage}</p> : null}
             </div>
             <aside className="absolute bottom-4 left-4 z-10 max-h-56 w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Mermaid source panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">

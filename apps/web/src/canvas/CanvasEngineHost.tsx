@@ -11,6 +11,7 @@ import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/t
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
 import "@excalidraw/excalidraw/index.css";
 
+import { addImageFileToCanvas } from "./imageIngestion";
 import type { CanvasEngineHostProps, CanvasEngineStatus, CanvasToolId } from "./canvasTypes";
 import type { CanvasSceneJson } from "../api";
 
@@ -156,11 +157,26 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
 
     if (command.type === "replace-scene") {
       const nextScene = normalizeInitialScene(command.scene);
+      if (isRecord(nextScene.files)) {
+        excalidrawAPI.addFiles(Object.values(nextScene.files) as never);
+      }
       excalidrawAPI.updateScene({
         elements: nextScene.elements as never,
         appState: nextScene.appState as never,
         collaborators: new Map(),
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+      return;
+    }
+
+    if (command.type === "add-image-file") {
+      void addImageFileToCanvas(excalidrawAPI, command.file).then((result) => {
+        if (!result.ok) {
+          excalidrawAPI.setToast({ message: result.error });
+          return;
+        }
+        onSceneChange?.(result.scene);
+        excalidrawAPI.setToast({ message: "Image added to Khanect Canvas." });
       });
       return;
     }
@@ -182,7 +198,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       appState: { selectedElementIds: {} },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
-  }, [command, excalidrawAPI, mode]);
+  }, [command, excalidrawAPI, mode, onSceneChange]);
 
   useEffect(() => {
     if (!excalidrawAPI || !exportRequest) return;
@@ -275,6 +291,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           zenModeEnabled={false}
           gridModeEnabled={true}
           UIOptions={{
+            tools: {
+              image: false,
+            },
             canvasActions: {
               export: false,
               loadScene: false,
