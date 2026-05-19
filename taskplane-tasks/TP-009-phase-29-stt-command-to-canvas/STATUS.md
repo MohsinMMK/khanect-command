@@ -1,10 +1,10 @@
 # TP-009: Phase 29 STT Command to Canvas — Status
 
-**Current Step:** Step 1: Design command-to-canvas job flow
+**Current Step:** Step 2: Implement routing and job creation
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -20,7 +20,7 @@
 ---
 
 ### Step 1: Design command-to-canvas job flow
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Typed command and transcript-derived command flows located
 - [x] Canvas/diagram intent detection and false-positive boundaries defined
@@ -31,7 +31,7 @@
 ---
 
 ### Step 2: Implement routing and job creation
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Typed commands can create canvas artifact jobs
 - [ ] Transcript-derived commands route to canvas jobs where supported
@@ -77,6 +77,7 @@
 
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
+| 1 | Plan | 1 | APPROVE | inline review_step |
 
 ---
 
@@ -93,3 +94,4 @@
 
 | 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 11:21 | Step 0 started | Preflight |
+| 2026-05-19 11:29 | Review R001 | plan Step 1: APPROVE |
