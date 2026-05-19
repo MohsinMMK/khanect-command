@@ -33,8 +33,8 @@
 - [x] **MEDI-01**: User can upload, paste, or drag/drop images into the canvas.
 - [x] **MEDI-02**: Image files are validated for type, size, and dimensions before storage.
 - [x] **MEDI-03**: Canvas images persist across refresh and appear in exports.
-- [ ] **LIBR-01**: User can add icons and shapes from Khanect technical libraries.
-- [ ] **LIBR-02**: AI can request library icons by semantic name with safe fallback when missing.
+- [x] **LIBR-01**: User can add icons and shapes from Khanect technical libraries.
+- [x] **LIBR-02**: AI can request library icons by semantic name with safe fallback when missing.
 
 ### STT and AI Command Flow
 
@@ -57,7 +57,7 @@
 - [ ] **DIAG-02**: User can tidy a diagram without deleting content.
 - [ ] **DIAG-03**: Connectors attach to shapes and remain attached when shapes move.
 - [ ] **DIAG-04**: User can choose templates such as architecture, flowchart, swimlane, roadmap, decision tree, and action board.
-- [ ] **DIAG-05**: User can use shape/icon libraries for architecture and workflow diagrams.
+- [x] **DIAG-05**: User can use shape/icon libraries for architecture and workflow diagrams.
 
 ### Review Widgets
 
@@ -100,10 +100,10 @@
 | ARTC | Phase 23-25 | Partial — ARTC-01/02/03 complete; ARTC-04 pending |
 | MIXD | Phase 25-26 | Partial — Mermaid source/render complete; AI scene coexistence/failure pending |
 | MEDI | Phase 27 | Complete |
-| LIBR | Phase 28 | Pending |
+| LIBR | Phase 28 | Complete |
 | STTC | Phase 29 | Pending |
 | EVID | Phase 30 | Pending |
-| DIAG | Phase 31 | Pending |
+| DIAG | Phase 28 / 31 | Partial — DIAG-05 shape/icon libraries complete; DIAG-01/02/03/04 pending |
 | REVW | Phase 32 | Pending |
 | EXPT | Phase 33 | Pending |
 
@@ -111,4 +111,4 @@
 
 ---
 *Requirements defined: 2026-05-18*  
-*Last updated: 2026-05-19 after Phase 27 Images in Canvas verification*
+*Last updated: 2026-05-19 after Phase 28 Icons and Shape Libraries verification*
