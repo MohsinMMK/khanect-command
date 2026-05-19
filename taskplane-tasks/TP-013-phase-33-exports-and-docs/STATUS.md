@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** M
 
@@ -38,12 +38,12 @@
 ### Step 2: Implement frames and visual exports
 **Status:** 🟨 In Progress
 
-- [ ] User can create named frames on canvas
-- [ ] Frame metadata persists in scene JSON
-- [ ] Frames export as presentation/slides deliverable using honest local implementation
-- [ ] Canvas exports to PNG
-- [ ] Canvas exports to SVG
-- [ ] Export failures surface honest errors
+- [x] User can create named frames on canvas
+- [x] Frame metadata persists in scene JSON
+- [x] Frames export as presentation/slides deliverable using honest local implementation
+- [x] Canvas exports to PNG
+- [x] Canvas exports to SVG
+- [x] Export failures surface honest errors
 
 ---
 
@@ -100,3 +100,4 @@
 | 2026-05-19 19:29 | Review R001 | plan Step 1: REVISE |
 | 2026-05-19 19:32 | Review R002 | plan Step 1: APPROVE |
 | 2026-05-19 19:33 | Review R003 | code Step 1: APPROVE |
+| 2026-05-19 19:34 | Review R004 | plan Step 2: APPROVE |

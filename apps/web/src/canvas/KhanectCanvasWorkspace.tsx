@@ -18,9 +18,10 @@ import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
 import type { CanvasReviewPriority, SectionWidgetType } from "./reviewWidgets";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
+import { buildNamedFrameScene, buildSlidesMarkdown, triggerTextDownload } from "./canvasExports";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
-import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -82,7 +83,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
-  const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
+  const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasVisualExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [evidenceMessage, setEvidenceMessage] = useState("");
@@ -94,6 +95,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [templateMessage, setTemplateMessage] = useState("");
   const [stickyText, setStickyText] = useState("Follow up with owner on open question");
   const [reviewMessage, setReviewMessage] = useState("");
+  const [frameName, setFrameName] = useState("Beta readiness frame");
+  const [frameMessage, setFrameMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const [aiSceneText, setAiSceneText] = useState(`{
@@ -134,6 +137,26 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   };
 
   const requestExport = (format: CanvasExportFormat) => {
+    if (format === "slides") {
+      const result = buildSlidesMarkdown(latestSceneRef.current ?? persistence.scene?.scene_json, meeting);
+      if (!result.ok) {
+        setExportStatus({ state: "unavailable", format, message: result.message });
+        return;
+      }
+      try {
+        triggerTextDownload(result.markdown, result.filename);
+        setExportStatus({ state: "success", format, message: `Slides export started for ${result.frameCount} frame${result.frameCount === 1 ? "" : "s"}. PPTX binary is not available in this local build.` });
+      } catch (error) {
+        setExportStatus({ state: "error", format, message: error instanceof Error ? error.message : "Slides export failed." });
+      }
+      return;
+    }
+
+    if (format === "markdown") {
+      setExportStatus({ state: "unavailable", format, message: "Technical Markdown export arrives in Phase 33 Step 3." });
+      return;
+    }
+
     setExportRequest({ id: Date.now(), format });
   };
 
@@ -265,6 +288,20 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     latestSceneRef.current = nextScene;
     const template = CANVAS_TEMPLATES.find((item) => item.id === templateId);
     setTemplateMessage(`Inserted ${template?.label ?? templateId} template.`);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+  };
+
+  const requestNamedFrame = () => {
+    if (!canRenderEngine) {
+      setFrameMessage("Named frames wait for saved scene load.");
+      return;
+    }
+    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
+    const offset = (currentCount % 5) * 36;
+    const nextScene = buildNamedFrameScene(latestSceneRef.current ?? persistence.scene?.scene_json, frameName, 120 + offset, 120 + offset);
+    latestSceneRef.current = nextScene;
+    setFrameMessage(`Added named frame “${frameName.trim() || "Canvas frame"}”.`);
     setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
     persistence.scheduleSave(nextScene);
   };
@@ -450,7 +487,27 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {imageIngestionMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{imageIngestionMessage}</p> : null}
             </div>
-            <aside className="absolute left-4 top-52 z-10 w-[min(24rem,calc(100%-2rem))] rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Smart layout controls">
+            <aside className="absolute left-4 top-52 z-10 w-[min(24rem,calc(100%-2rem))] rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Frame and export controls">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]">Frames</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">slides-ready export</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Named presentation frames</h2>
+              <p className="mt-1 text-xs text-zinc-600">Create resizable named frames. Slides export downloads Markdown because PPTX binary generation is not available in this local build.</p>
+              <input
+                className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+                aria-label="Named frame title"
+                value={frameName}
+                onChange={(event) => setFrameName(event.target.value)}
+              />
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame export actions">
+                <Button type="button" size="sm" variant="outline" onClick={requestNamedFrame} disabled={!canRenderEngine}>Add named frame</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine}>Export slides</Button>
+              </div>
+              {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
+              {frameMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
+            </aside>
+            <aside className="absolute left-4 top-[26rem] z-10 w-[min(24rem,calc(100%-2rem))] rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Smart layout controls">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Smart layout</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">generated objects</Badge>
@@ -496,7 +553,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
               {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
             </aside>
-            <aside className="absolute left-4 top-[25rem] z-10 max-h-72 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Review widgets panel">
+            <aside className="absolute left-4 top-[38rem] z-10 max-h-72 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Review widgets panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Review widgets</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">comments + stickies</Badge>
