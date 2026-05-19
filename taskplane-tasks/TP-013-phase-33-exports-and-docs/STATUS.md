@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -31,6 +31,7 @@
 - [ ] Preservation rules and no-fake-success policy defined
 - [ ] Risks/approach recorded in this STATUS.md
 - [ ] Targeted baseline tests run before changes
+- [ ] R001 revision: concrete Step 1 design decisions and baseline results recorded in STATUS.md or phase artifact
 
 ---
 
@@ -96,3 +97,4 @@
 
 | 2026-05-19 19:27 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 19:27 | Step 0 started | Preflight |
+| 2026-05-19 19:29 | Review R001 | plan Step 1: REVISE |
