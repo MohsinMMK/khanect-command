@@ -39,8 +39,8 @@
 - [x] User can add sticky notes
 - [x] User can vote or prioritize objects/stickies
 - [x] Review metadata persists in scene JSON and survives existing operations
-- [ ] Fix Step 2 review typecheck failure in `reviewWidgets.test.ts` element indexing
-- [ ] Add Step 2 workspace wiring regression for selected-object review controls
+- [x] Fix Step 2 review typecheck failure in `reviewWidgets.test.ts` element indexing
+- [x] Add Step 2 workspace wiring regression for selected-object review controls
 
 ---
 

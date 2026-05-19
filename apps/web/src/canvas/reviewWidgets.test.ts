@@ -14,7 +14,8 @@ describe("reviewWidgets", () => {
 
     const withComment = addReviewCommentToScene(scene, ["shape-1"], " Looks good ");
     const withAnnotation = addReviewAnnotationToScene(withComment, ["shape-1"], " Needs context ");
-    const element = withAnnotation.elements?.[0] as Record<string, unknown>;
+    const elements = withAnnotation.elements as Record<string, unknown>[];
+    const element = elements[0];
     const khanect = (element.customData as Record<string, Record<string, unknown>>).khanect;
     const review = khanect.review as Record<string, unknown>;
 
@@ -38,7 +39,8 @@ describe("reviewWidgets", () => {
 
   it("updates votes and priority for selected objects", () => {
     const scene = setReviewVotePriority({ elements: [{ id: "sticky", customData: { khanect: { review: { kind: "sticky", votes: 2 } } } }], appState: {}, files: {} }, ["sticky"], 1, "high");
-    const element = scene.elements?.[0] as Record<string, unknown>;
+    const elements = scene.elements as Record<string, unknown>[];
+    const element = elements[0];
     const review = ((element.customData as Record<string, Record<string, unknown>>).khanect.review as Record<string, unknown>);
 
     expect(review.votes).toBe(3);
