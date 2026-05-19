@@ -22,11 +22,11 @@
 ### Step 1: Design command-to-canvas job flow
 **Status:** 🟨 In Progress
 
-- [ ] Typed command and transcript-derived command flows located
-- [ ] Canvas/diagram intent detection and false-positive boundaries defined
-- [ ] Canvas artifact job lifecycle and degraded/provider behavior defined
-- [ ] Risks/approach recorded in this STATUS.md
-- [ ] Targeted baseline tests run before changes
+- [x] Typed command and transcript-derived command flows located
+- [x] Canvas/diagram intent detection and false-positive boundaries defined
+- [x] Canvas artifact job lifecycle and degraded/provider behavior defined
+- [x] Risks/approach recorded in this STATUS.md
+- [x] Targeted baseline tests run before changes
 
 ---
 
@@ -85,6 +85,11 @@
 - Phase 29 starts after TP-008 Phase 28 completion. Canvas can already render manual, Mermaid, AI scene, images, and library items.
 - Preflight: typed commands use `request_meeting_command` -> `process_meeting_command` -> `classify_command`; artifact commands create `GeneratedArtifact` + `request_artifact`; `generate_artifact` emits `artifact.queued/ready/failed`; meeting snapshots include commands/jobs/artifacts/events.
 - Preflight: existing canvas supports durable `CanvasScene`, artifact linkage via serializer `canvas_scene`, Mermaid and AI scene safe converters, and ArtifactPanel can open attached canvas scenes or Mermaid artifacts in canvas.
+- Step 1 flow location: typed command UI is `CommandPanel` -> `MeetingDashboard.runCommand` -> `POST /api/meetings/{id}/commands/`; backend validates optional `transcript_segment`, persists source, queues `process_meeting_command`. Transcript ingestion currently emits `transcript.segment.created` and summary threshold only; transcript-derived command route must be added around `create_transcript_segment`/STT completion with strict intent gating.
+- Step 1 intent boundary: classify explicit canvas verbs (`draw`, `sketch`, `map`, `diagram`, `create/build/make canvas`) plus canvas nouns (`canvas`, `architecture`, `workflow`, `system`, `flow`) as canvas jobs. Keep generic `chart`, `slides`, `pptx`, `research`, `summary`, and standalone conversational words unsupported/non-canvas to avoid accidental destructive or broad actions.
+- Step 1 lifecycle: add canvas artifact kind/job using `GeneratedArtifact` status queued -> processing -> ready/failed, include bounded recent transcript context in `JobRun.input`, generate deterministic safe AI-scene JSON locally (no live provider required), create/link `CanvasScene` when ready, emit `artifact.queued/processing/ready/failed` payloads with scene/error details, and keep failures recoverable via failed artifact/job state plus honest UI messages.
+- Step 1 risks/approach: avoid broad transcript auto-trigger spam by requiring explicit assistant/command phrasing in STT text; avoid schema drift by reusing current `CanvasScene.scene_json` format and frontend AI-scene converter constraints; avoid provider dependency by deterministic local template first; avoid UI dishonesty by showing artifact/job status and error text rather than optimistic canvas opens.
+- Step 1 baseline: backend targeted tests passed with local env `POSTGRES_HOST=localhost CELERY_BROKER_URL=memory:// CELERY_RESULT_BACKEND=cache+memory:// --keepdb` for `test_command_workflow`, `test_canvas_scenes`, `test_meeting_dashboard` (16 tests). Initial backend run failed on unresolved `db`/`redis` host until local env vars set. Frontend targeted baseline passed after `npm ci`: `CommandPanel`, `ArtifactPanel`, `MeetingDashboard`, `KhanectCanvasWorkspace`, `aiSceneToCanvas`, `mermaidToCanvas` (6 files, 55 tests).
 
 | 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 11:21 | Step 0 started | Preflight |
