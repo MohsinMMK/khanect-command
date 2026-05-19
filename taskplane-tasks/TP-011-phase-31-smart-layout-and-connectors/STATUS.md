@@ -1,6 +1,6 @@
 # TP-011: Phase 31 Smart Layout and Connectors — Status
 
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Design layout, tidy, connector, and template behavior
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -11,7 +11,7 @@
 ---
 
 ### Step 0: Preflight
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Required docs/task files exist
 - [x] Current canvas scene schema/layout operations understood
@@ -21,7 +21,7 @@
 ---
 
 ### Step 1: Design layout, tidy, connector, and template behavior
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Left-to-right and top-down deterministic layout algorithm defined
 - [ ] Tidy rules for spacing/alignment without deleting content defined
