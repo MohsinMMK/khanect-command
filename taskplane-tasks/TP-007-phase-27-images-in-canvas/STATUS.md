@@ -1,21 +1,21 @@
 # TP-007: Phase 27 Images in Canvas — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 0: Preflight
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required docs and task files exist
-- [ ] Phase 24/25/26 verification and current canvas architecture understood
-- [ ] Current image/file support and export path located
+- [x] Required docs and task files exist
+- [x] Phase 24/25/26 verification and current canvas architecture understood
+- [x] Current image/file support and export path located
 
 ---
 
@@ -83,3 +83,6 @@
 ## Discoveries
 
 - Phase 27 starts after TP-006 Phase 26 completion. Manual, Mermaid, and AI scene behavior is verified with automated evidence.
+
+| 2026-05-19 09:28 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 09:28 | Step 0 started | Preflight |
