@@ -69,11 +69,11 @@
 
 ### Exports and Docs
 
-- [ ] **EXPT-01**: User can create frames on canvas.
-- [ ] **EXPT-02**: User can export frames as presentation slides.
-- [ ] **EXPT-03**: User can export canvas to PNG and SVG.
-- [ ] **EXPT-04**: User can export a technical Markdown document with diagram, decisions, action items, and sources.
-- [ ] **EXPT-05**: User can keep Mermaid/source text synced where possible and see unsupported-sync warnings where not possible.
+- [x] **EXPT-01**: User can create frames on canvas.
+- [x] **EXPT-02**: User can export frames as presentation slides.
+- [x] **EXPT-03**: User can export canvas to PNG and SVG.
+- [x] **EXPT-04**: User can export a technical Markdown document with diagram, decisions, action items, and sources.
+- [x] **EXPT-05**: User can keep Mermaid/source text synced where possible and see unsupported-sync warnings where not possible.
 
 ## v1.4+ Deferred
 
@@ -105,7 +105,7 @@
 | EVID | Phase 30 | Complete |
 | DIAG | Phase 28 / 31 | Complete — DIAG-01/02/03/04 verified in Phase 31; DIAG-05 verified in Phase 28 with regression coverage |
 | REVW | Phase 32 | Complete — REVW-01/02/03/04/05 verified in Phase 32 with deterministic/local clustering and scene JSON persistence |
-| EXPT | Phase 33 | Pending |
+| EXPT | Phase 33 | Complete — EXPT-01/02/03/04/05 verified in Phase 33 with honest local slides-ready Markdown, PNG/SVG export, technical Markdown, and source-sync warnings |
 
 **Coverage:** v1.3 requirement groups: 10. Planned groups: 10. Unmapped: 0 ✓
 

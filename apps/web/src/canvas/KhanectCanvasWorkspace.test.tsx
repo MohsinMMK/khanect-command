@@ -73,6 +73,8 @@ describe("KhanectCanvasWorkspace", () => {
   beforeEach(() => {
     mockHost.latestProps = null;
     window.sessionStorage.clear();
+    URL.createObjectURL = vi.fn(() => "blob:test");
+    URL.revokeObjectURL = vi.fn();
     setPersistence({});
   });
 
@@ -137,6 +139,78 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByText("Inserted Flowchart template.")).toBeInTheDocument();
   });
 
+  it("creates named frames, persists metadata, and exports slides honestly", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        scene_json: {
+          elements: [{ id: "note-1", type: "text", x: 180, y: 180, width: 220, height: 40, text: "Decision: launch beta" }],
+          appState: {},
+          files: {},
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+
+    await user.clear(screen.getByLabelText("Named frame title"));
+    await user.type(screen.getByLabelText("Named frame title"), "Launch review");
+    await user.click(screen.getByRole("button", { name: "Add named frame" }));
+
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ type: "frame", customData: expect.objectContaining({ khanect: expect.objectContaining({ frame: expect.objectContaining({ name: "Launch review" }) }) }) }),
+        expect.objectContaining({ type: "text", text: "Launch review" }),
+      ]),
+      khanect: expect.objectContaining({ exports: expect.objectContaining({ frames: expect.any(Array) }) }),
+    }));
+    expect(screen.getByText("Added named frame “Launch review”.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Export slides" }));
+
+    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    expect(screen.getAllByText(/Slides export started for 1 frame/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PPTX binary is not available/).length).toBeGreaterThan(0);
+  });
+
+  it("exports technical Markdown with sync warnings", async () => {
+    const user = userEvent.setup();
+    setPersistence({
+      scene: scene({
+        source_type: "mermaid",
+        source_text: "flowchart TD\nA-->B",
+        scene_json: {
+          elements: [{ id: "decision", type: "text", text: "Decision: launch beta", customData: { khanect: { review: { stickyCategory: "decision" }, evidenceRefs: [{ type: "decision", id: "dec-1", label: "Launch" }] } } }],
+          appState: {},
+          files: {},
+          khanect: { mermaid: { source: "flowchart TD\nA-->B" } },
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+    });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+
+    expect(screen.getByText(/Source sync warning: rendering Mermaid into canvas is supported/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Export Markdown" }));
+
+    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    expect(screen.getAllByText("Technical Markdown export started. Source sync warnings included where needed.").length).toBeGreaterThan(0);
+  });
+
+  it("shows honest slides export unavailable state when no frames exist", async () => {
+    const user = userEvent.setup();
+    setPersistence({ scene: scene(), saveState: "saved" });
+    render(<KhanectCanvasWorkspace />);
+
+    await user.click(screen.getByRole("button", { name: "Export slides" }));
+
+    expect(screen.getAllByText("Create at least one named frame before exporting slides.").length).toBeGreaterThan(0);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
   it("shows honest library empty and loading states", async () => {
     const user = userEvent.setup();
     setPersistence({ saveState: "loading" });
@@ -166,6 +240,8 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("PNG");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("SVG");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("Slides");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("MD");
   });
 
   it("renders collapsible inspector persistence state", () => {
