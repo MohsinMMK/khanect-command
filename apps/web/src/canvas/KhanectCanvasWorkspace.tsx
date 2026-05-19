@@ -15,6 +15,8 @@ import { deriveMermaidSourceState } from "./mermaidSource";
 import { CANVAS_TEMPLATES, buildTemplateScene } from "./canvasTemplates";
 import type { CanvasTemplateId } from "./canvasTemplates";
 import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
+import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
+import type { CanvasReviewPriority, SectionWidgetType } from "./reviewWidgets";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
@@ -90,6 +92,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [libraryMessage, setLibraryMessage] = useState("");
   const [layoutMessage, setLayoutMessage] = useState("");
   const [templateMessage, setTemplateMessage] = useState("");
+  const [stickyText, setStickyText] = useState("Follow up with owner on open question");
+  const [reviewMessage, setReviewMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const [aiSceneText, setAiSceneText] = useState(`{
@@ -264,6 +268,56 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
     persistence.scheduleSave(nextScene);
   };
+
+  const requestStickyNote = () => {
+    if (!canRenderEngine) {
+      setReviewMessage("Sticky notes wait for saved scene load.");
+      return;
+    }
+    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
+    const offset = (currentCount % 6) * 26;
+    const nextScene = buildStickyNoteScene(stickyText, latestSceneRef.current ?? persistence.scene?.scene_json, 180 + offset, 180 + offset);
+    latestSceneRef.current = nextScene;
+    setReviewMessage("Added sticky note.");
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+  };
+
+  const requestSectionWidget = (type: SectionWidgetType) => {
+    if (!canRenderEngine) {
+      setReviewMessage("Section widgets wait for saved scene load.");
+      return;
+    }
+    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
+    const offset = (currentCount % 4) * 32;
+    const nextScene = buildSectionWidgetScene(type, latestSceneRef.current ?? persistence.scene?.scene_json, 220 + offset, 220 + offset);
+    latestSceneRef.current = nextScene;
+    const label = SECTION_WIDGETS.find((item) => item.type === type)?.label ?? type;
+    setReviewMessage(`Added ${label} section widget.`);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+  };
+
+  const requestClusterStickies = () => {
+    const currentScene = latestSceneRef.current ?? persistence.scene?.scene_json;
+    const result = clusterStickyNotes(currentScene);
+    latestSceneRef.current = result.scene;
+    const total = Object.values(result.counts).reduce((sum, count) => sum + count, 0);
+    setReviewMessage(total ? `Clustered ${total} sticky note${total === 1 ? "" : "s"}: ${result.counts.decision} decisions, ${result.counts.risk} risks, ${result.counts.action} actions, ${result.counts.theme} themes, ${result.counts.open_question} open questions.` : "No sticky notes found to cluster.");
+    setCommand({ id: Date.now(), type: "replace-scene", scene: result.scene });
+    persistence.scheduleSave(result.scene);
+  };
+
+  const applySelectedReview = (nextScene: CanvasSceneJson, message: string) => {
+    latestSceneRef.current = nextScene;
+    setReviewMessage(message);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+  };
+
+  const requestSelectedComment = (text: string) => applySelectedReview(addReviewCommentToScene(latestSceneRef.current ?? persistence.scene?.scene_json, selectedElements.map((element) => element.id), text), "Added comment to selected object.");
+  const requestSelectedAnnotation = (text: string) => applySelectedReview(addReviewAnnotationToScene(latestSceneRef.current ?? persistence.scene?.scene_json, selectedElements.map((element) => element.id), text), "Added annotation to selected object.");
+  const requestSelectedVotePriority = (voteDelta: number, priority?: CanvasReviewPriority) => applySelectedReview(setReviewVotePriority(latestSceneRef.current ?? persistence.scene?.scene_json, selectedElements.map((element) => element.id), voteDelta, priority), "Updated selected object votes/priority.");
 
   const requestLibraryInsert = (item: CanvasLibraryItem) => {
     if (!canRenderEngine) {
@@ -442,6 +496,32 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
               {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
             </aside>
+            <aside className="absolute left-4 top-[25rem] z-10 max-h-72 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Review widgets panel">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]">Review widgets</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">comments + stickies</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Meeting review tools</h2>
+              <p className="mt-1 text-xs text-zinc-600">Add portable sticky notes, cluster them locally, and insert persistent section widgets.</p>
+              <input
+                className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+                aria-label="Sticky note text"
+                value={stickyText}
+                onChange={(event) => setStickyText(event.target.value)}
+              />
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Review widget actions">
+                <Button type="button" size="sm" variant="outline" onClick={requestStickyNote} disabled={!canRenderEngine}>Add sticky note</Button>
+                <Button type="button" size="sm" variant="outline" onClick={requestClusterStickies} disabled={!canRenderEngine}>Cluster stickies</Button>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Section widget catalog">
+                {SECTION_WIDGETS.map((section) => (
+                  <Button key={section.type} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestSectionWidget(section.type)} disabled={!canRenderEngine}>
+                    {section.label}
+                  </Button>
+                ))}
+              </div>
+              {reviewMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{reviewMessage}</p> : null}
+            </aside>
             <aside className="absolute right-4 top-80 z-10 max-h-64 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Canvas template catalog">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Templates</Badge>
@@ -534,7 +614,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
           {evidenceMessage ? <div className="sr-only" role="status">{evidenceMessage}</div> : null}
 
-          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} />
+          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} onAddComment={requestSelectedComment} onAddAnnotation={requestSelectedAnnotation} onVotePriority={requestSelectedVotePriority} />
         </section>
       </div>
     </main>

@@ -34,11 +34,11 @@
 ### Step 2: Implement comments, annotations, stickies, and votes
 **Status:** ⬜ Not Started
 
-- [ ] User can add comments to selected canvas objects
-- [ ] User can add annotations to selected canvas objects
-- [ ] User can add sticky notes
-- [ ] User can vote or prioritize objects/stickies
-- [ ] Review metadata persists in scene JSON and survives existing operations
+- [x] User can add comments to selected canvas objects
+- [x] User can add annotations to selected canvas objects
+- [x] User can add sticky notes
+- [x] User can vote or prioritize objects/stickies
+- [x] Review metadata persists in scene JSON and survives existing operations
 
 ---
 
