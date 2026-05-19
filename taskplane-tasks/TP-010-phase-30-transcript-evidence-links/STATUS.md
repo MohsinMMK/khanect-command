@@ -1,10 +1,10 @@
 # TP-010: Phase 30 Transcript Evidence Links — Status
 
-**Current Step:** Step 3: Implement bounded regeneration using linked context
+**Current Step:** Step 4: Testing and QA
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 3
 **Size:** M
 
@@ -56,14 +56,14 @@
 ---
 
 ### Step 4: Testing and QA
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] Targeted backend tests run if backend code changed
-- [ ] QA validates evidence refs, selected panel, missing-evidence warning, evidence navigation, regeneration, and existing canvas artifact flow
-- [ ] Evidence saved under `.planning/phases/30-transcript-evidence-links/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] Targeted backend tests run if backend code changed
+- [x] QA validates evidence refs, selected panel, missing-evidence warning, evidence navigation, regeneration, and existing canvas artifact flow
+- [x] Evidence saved under `.planning/phases/30-transcript-evidence-links/artifacts/`
 
 ---
 
@@ -111,3 +111,4 @@
 | 2026-05-19 18:25 | Review R005 | code Step 2: APPROVE |
 | 2026-05-19 18:26 | Review R006 | plan Step 3: APPROVE |
 | 2026-05-19 18:29 | Review R007 | code Step 3: APPROVE |
+| 2026-05-19 18:30 | Review R008 | plan Step 4: APPROVE |
