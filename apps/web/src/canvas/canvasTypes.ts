@@ -1,5 +1,5 @@
 /**
- * Khanect Canvas — Phase 22 shell types.
+ * Khanect Canvas — shell types.
  *
  * Engine-agnostic boundary types. Do NOT leak engine-specific
  * (Excalidraw/tldraw/etc.) types into these public app-level types.
@@ -27,6 +27,33 @@ export type CanvasShellMode =
   | "edit"     // full toolbar + editing enabled
   | "view";    // read-only pan/zoom, editing disabled
 
+/** Khanect-owned tool identifiers mapped to the current engine by CanvasEngineHost. */
+export type CanvasToolId =
+  | "select"
+  | "rectangle"
+  | "diamond"
+  | "ellipse"
+  | "line"
+  | "arrow"
+  | "text"
+  | "draw"
+  | "eraser"
+  | "hand";
+
+/** Non-tool command requests emitted by Khanect chrome. */
+export type CanvasEngineCommand =
+  | "delete-selected"
+  | "clear";
+
+export type CanvasExportFormat = "png" | "svg";
+
+export type CanvasExportStatus =
+  | { state: "idle" }
+  | { state: "exporting"; format: CanvasExportFormat }
+  | { state: "success"; format: CanvasExportFormat; message: string }
+  | { state: "unavailable"; format?: CanvasExportFormat; message: string }
+  | { state: "error"; format?: CanvasExportFormat; message: string };
+
 /** Meeting context shown by Khanect-owned canvas chrome. */
 export interface CanvasMeetingContext {
   id: string;
@@ -41,8 +68,16 @@ export interface CanvasEngineHostProps {
   onStatusChange?: (status: CanvasEngineStatus) => void;
   /** Called with engine-agnostic scene data after edits. */
   onSceneChange?: (scene: CanvasSceneJson) => void;
+  /** Called with honest export status after an export request. */
+  onExportStatusChange?: (status: CanvasExportStatus) => void;
   /** Stored engine-agnostic scene payload to load into the engine. */
   initialScene?: CanvasSceneJson | null;
+  /** Selected Khanect tool requested by shell chrome. */
+  activeTool?: CanvasToolId;
+  /** One-shot command requested by shell chrome. */
+  command?: { id: number; type: CanvasEngineCommand } | null;
+  /** One-shot export request requested by shell chrome. */
+  exportRequest?: { id: number; format: CanvasExportFormat } | null;
   /** Shell mode drives read-only vs edit state in the engine. */
   mode?: CanvasShellMode;
   /** Explicit height for the canvas container; defaults to 100% parent. */

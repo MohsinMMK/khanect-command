@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KhanectCanvasWorkspace } from "./KhanectCanvasWorkspace";
@@ -24,7 +24,15 @@ const mockPersistence = vi.hoisted(() => ({
 vi.mock("./CanvasEngineHost", () => ({
   CanvasEngineHost: (props: CanvasEngineHostProps) => {
     mockHost.latestProps = props;
-    return <button type="button" data-testid="canvas-engine-host" onClick={() => props.onSceneChange?.({ elements: [{ id: "rect-1" }] })}>Mock canvas engine</button>;
+    return (
+      <button
+        type="button"
+        data-testid="canvas-engine-host"
+        onClick={() => props.onSceneChange?.({ elements: [{ id: "rect-1" }], appState: { tool: props.activeTool }, files: {} })}
+      >
+        Mock canvas engine
+      </button>
+    );
   },
 }));
 
@@ -73,20 +81,29 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("main", { name: "Khanect Canvas workspace" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Khanect Canvas" })).toBeInTheDocument();
     expect(screen.getByText("Blank canvas")).toBeInTheDocument();
-    expect(screen.getByText(/Start drawing with select, shape, text, arrow, or hand/)).toBeInTheDocument();
+    expect(screen.getByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).toBeInTheDocument();
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
   });
 
-  it("renders prototype toolbar controls for required Phase 22 tools", () => {
+  it("renders bound toolbar controls for required Phase 24 drawing tools", () => {
     render(<KhanectCanvasWorkspace />);
 
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Shell tools");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Select");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Shape");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Text");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Arrow");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas prototype tools" })).toHaveTextContent("Hand");
+    const drawingToolbar = screen.getByRole("toolbar", { name: "Khanect Canvas drawing tools" });
+    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Core tools");
+    expect(drawingToolbar).toHaveTextContent("Select");
+    expect(drawingToolbar).toHaveTextContent("Rect");
+    expect(drawingToolbar).toHaveTextContent("Diamond");
+    expect(drawingToolbar).toHaveTextContent("Ellipse");
+    expect(drawingToolbar).toHaveTextContent("Line");
+    expect(drawingToolbar).toHaveTextContent("Arrow");
+    expect(drawingToolbar).toHaveTextContent("Text");
+    expect(drawingToolbar).toHaveTextContent("Draw");
+    expect(drawingToolbar).toHaveTextContent("Eraser");
+    expect(drawingToolbar).toHaveTextContent("Hand");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("PNG");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("SVG");
   });
 
   it("renders collapsible inspector persistence state", () => {
@@ -123,7 +140,7 @@ describe("KhanectCanvasWorkspace", () => {
 
     expect(mockHost.latestProps?.initialScene).toEqual(savedScene.scene_json);
     await user.click(screen.getByTestId("canvas-engine-host"));
-    expect(scheduleSave).toHaveBeenCalledWith({ elements: [{ id: "rect-1" }] });
+    expect(scheduleSave).toHaveBeenCalledWith({ elements: [{ id: "rect-1" }], appState: { tool: "select" }, files: {} });
   });
 
   it("shows loading, failed, and conflict save states honestly", () => {
@@ -140,6 +157,58 @@ describe("KhanectCanvasWorkspace", () => {
     rerender(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
     expect(screen.getAllByText("Save conflict").length).toBeGreaterThan(0);
     expect(screen.getByText(/Server has canvas scene version 7/)).toBeInTheDocument();
+  });
+
+  it("sends tool, delete, clear confirmation, and export requests to engine host", async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    render(<KhanectCanvasWorkspace />);
+
+    await user.click(screen.getByRole("button", { name: /Diamond/ }));
+    expect(mockHost.latestProps?.activeTool).toBe("diamond");
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(mockHost.latestProps?.command?.type).toBe("delete-selected");
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Clear this Khanect Canvas"));
+    expect(mockHost.latestProps?.command?.type).toBe("clear");
+
+    await user.click(screen.getByRole("button", { name: "PNG" }));
+    expect(mockHost.latestProps?.exportRequest?.format).toBe("png");
+    await user.click(screen.getByRole("button", { name: "SVG" }));
+    expect(mockHost.latestProps?.exportRequest?.format).toBe("svg");
+
+    act(() => {
+      mockHost.latestProps?.onExportStatusChange?.({ state: "unavailable", format: "png", message: "Draw something before exporting Khanect Canvas." });
+    });
+    expect(screen.getAllByText("Draw something before exporting Khanect Canvas.").length).toBeGreaterThan(0);
+
+    confirmSpy.mockRestore();
+  });
+
+  it("does not clear canvas when confirmation is cancelled", async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    render(<KhanectCanvasWorkspace />);
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(mockHost.latestProps?.command?.type).not.toBe("clear");
+
+    confirmSpy.mockRestore();
+  });
+
+  it("renders Khanect shortcut help for manual editing", () => {
+    render(<KhanectCanvasWorkspace />);
+
+    expect(screen.getByText(/Ctrl\/⌘\+Z/)).toBeInTheDocument();
+    expect(screen.getByText(/Ctrl\/⌘\+Shift\+Z/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Delete/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Space\/Hand/)).toBeInTheDocument();
   });
 
   it("renders honest desktop-first warning for smaller screens", () => {

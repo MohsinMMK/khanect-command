@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: milestone
 status: active
-stopped_at: Phase 22 and 23 verified 100%; ready for Phase 24 planning
-last_updated: "2026-05-18T19:27:00Z"
-last_activity: 2026-05-18
+stopped_at: Phase 24 verified complete; ready for Phase 25 planning
+last_updated: "2026-05-19T00:00:00Z"
+last_activity: 2026-05-19
 progress:
   total_phases: 12
-  completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
-  percent: 17
+  completed_phases: 3
+  total_plans: 6
+  completed_plans: 6
+  percent: 25
 ---
 
 # Project State
@@ -26,12 +26,12 @@ See: `.planning/PROJECT.md` (updated 2026-05-18)
 ## Current Position
 
 Milestone: Khanect Canvas v1.3
-Phase: 24 of 12 (Core Drawing Tools) — next
+Phase: 25 of 12 (Mermaid in Canvas) — next
 Plan: not created yet
-Status: Phase 22 and Phase 23 complete; ready to plan Phase 24
-Last activity: 2026-05-18
+Status: Phase 22, Phase 23, and Phase 24 complete; ready to plan Phase 25
+Last activity: 2026-05-19
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 25%
 
 ## GSD Configuration
 
@@ -98,7 +98,7 @@ Planned phases:
 - v1.1 plans completed: 28
 - v1.2 plans completed: 20
 - v1.3 phases planned: 12
-- v1.3 phases completed: 2 (Phase 22 Canvas Shell, Phase 23 Scene Persistence)
+- v1.3 phases completed: 3 (Phase 22 Canvas Shell, Phase 23 Scene Persistence, Phase 24 Core Drawing Tools)
 - Average duration: ~17 min (v1.3 measured plans)
 - Total execution time: ~17 min measured in v1.3
 
@@ -110,6 +110,7 @@ Planned phases:
 | Phase 22-canvas-shell P03 | 4min | 5 tasks | 6 files |
 | Phase Phase 22-canvas-shell P04 | 4min | 3 tasks | 4 files |
 | Phase 23-scene-persistence P01 | 10min | 6 tasks | 15 files |
+| Phase 24-core-drawing-tools | verified 2026-05-19 | 1 task | canvas tools, tests, docs |
 
 ## Accumulated Context
 
@@ -155,7 +156,7 @@ Planned phases:
 
 ### Pending Todos
 
-- Create Phase 24 Core Drawing Tools plan and task packets.
+- Create Phase 25 Mermaid in Canvas plan and task packets.
 - Keep living docs aligned with the live production beta state.
 - Burn down or explicitly accept readiness caveats: honest-degraded Ollama/SearXNG/faster-whisper state, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and durable backup evidence storage.
 - Run repeatable public QA before real beta user sessions.
