@@ -1,26 +1,26 @@
 # TP-009: Phase 29 STT Command to Canvas — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 1: Design command-to-canvas job flow
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required docs/task files exist
-- [ ] Existing command router/job/artifact/outbox/canvas flow understood
-- [ ] Prior canvas generation/conversion behavior understood
+- [x] Required docs/task files exist
+- [x] Existing command router/job/artifact/outbox/canvas flow understood
+- [x] Prior canvas generation/conversion behavior understood
 
 ---
 
 ### Step 1: Design command-to-canvas job flow
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Typed command and transcript-derived command flows located
 - [ ] Canvas/diagram intent detection and false-positive boundaries defined
@@ -83,3 +83,8 @@
 ## Discoveries
 
 - Phase 29 starts after TP-008 Phase 28 completion. Canvas can already render manual, Mermaid, AI scene, images, and library items.
+- Preflight: typed commands use `request_meeting_command` -> `process_meeting_command` -> `classify_command`; artifact commands create `GeneratedArtifact` + `request_artifact`; `generate_artifact` emits `artifact.queued/ready/failed`; meeting snapshots include commands/jobs/artifacts/events.
+- Preflight: existing canvas supports durable `CanvasScene`, artifact linkage via serializer `canvas_scene`, Mermaid and AI scene safe converters, and ArtifactPanel can open attached canvas scenes or Mermaid artifacts in canvas.
+
+| 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 11:21 | Step 0 started | Preflight |
