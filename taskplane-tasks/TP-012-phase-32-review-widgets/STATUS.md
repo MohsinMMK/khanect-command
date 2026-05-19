@@ -57,12 +57,12 @@
 ### Step 4: Testing and QA
 **Status:** ⬜ Not Started
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] Targeted backend tests run if backend code changed
-- [ ] QA validates comments, annotations, stickies, clustering, votes/priority, section widgets, persistence, and regressions
-- [ ] Evidence saved under `.planning/phases/32-review-widgets/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] Targeted backend tests run if backend code changed
+- [x] QA validates comments, annotations, stickies, clustering, votes/priority, section widgets, persistence, and regressions
+- [x] Evidence saved under `.planning/phases/32-review-widgets/artifacts/`
 
 ---
 
