@@ -47,10 +47,10 @@
 ### Step 3: Implement clustering and section widgets
 **Status:** ⬜ Not Started
 
-- [ ] Deterministic/local sticky clustering groups stickies into decisions, risks, actions, themes, and open questions
-- [ ] Section widgets exist for Agenda, Decisions, Risks, Action Items, Open Questions, and Parking Lot
-- [ ] Section widgets persist and remain editable
-- [ ] Existing layout/tidy/connectors/templates preserve review metadata
+- [x] Deterministic/local sticky clustering groups stickies into decisions, risks, actions, themes, and open questions
+- [x] Section widgets exist for Agenda, Decisions, Risks, Action Items, Open Questions, and Parking Lot
+- [x] Section widgets persist and remain editable
+- [x] Existing layout/tidy/connectors/templates preserve review metadata
 
 ---
 

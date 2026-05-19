@@ -237,9 +237,13 @@ export function clusterStickyNotes(scene: CanvasSceneJson | null | undefined): {
     if (!isRecord(element)) return element;
     const review = reviewData(element);
     if (review.kind !== "sticky") return element;
+    const elementId = typeof element.id === "string" ? element.id : "";
+    const isStickyLabel = element.type === "text" && elementId.endsWith("-label");
     const category = classifyStickyText(stickyText(element, elements));
-    counts[category] += 1;
-    if (typeof element.id === "string") groups[category].push(element.id);
+    if (!isStickyLabel) {
+      counts[category] += 1;
+      if (elementId) groups[category].push(elementId);
+    }
     changed ||= review.stickyCategory !== category;
     return withReview(element, { ...review, stickyCategory: category });
   });

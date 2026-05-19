@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addReviewAnnotationToScene, addReviewCommentToScene, buildStickyNoteScene, classifyStickyText, setReviewVotePriority } from "./reviewWidgets";
+import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, classifyStickyText, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
 import type { CanvasSceneJson } from "../api";
 
 describe("reviewWidgets", () => {
@@ -35,6 +35,38 @@ describe("reviewWidgets", () => {
       expect.objectContaining({ id: "khanect-sticky-100-label", type: "text", text: "Decision: ship beta" }),
     ]));
     expect(scene.khanect).toEqual({ existing: true });
+  });
+
+  it("creates required persistent section widgets", () => {
+    expect(SECTION_WIDGETS.map((section) => section.label)).toEqual(["Agenda", "Decisions", "Risks", "Action Items", "Open Questions", "Parking Lot"]);
+    vi.spyOn(Date, "now").mockReturnValue(200);
+
+    const scene = buildSectionWidgetScene("decisions", { elements: [], appState: {}, files: {}, khanect: { existing: true } }, 30, 40);
+
+    expect(scene.elements).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "khanect-section-decisions-200", type: "rectangle", customData: expect.objectContaining({ khanect: expect.objectContaining({ review: expect.objectContaining({ kind: "section", sectionType: "decisions" }) }) }) }),
+      expect.objectContaining({ id: "khanect-section-decisions-200-label", type: "text", text: "Decisions\n\nAdd notes here" }),
+    ]));
+    expect(scene.khanect).toEqual(expect.objectContaining({
+      existing: true,
+      reviewWidgets: expect.objectContaining({ sectionWidgets: expect.objectContaining({ decisions: "khanect-section-decisions-200" }) }),
+    }));
+  });
+
+  it("clusters sticky notes into scene-level groups", () => {
+    vi.spyOn(Date, "now").mockReturnValueOnce(1).mockReturnValueOnce(2);
+    const withDecision = buildStickyNoteScene("Decision: approve launch", { elements: [], appState: {}, files: {} }, 0, 0);
+    const withRisk = buildStickyNoteScene("Risk: dependency delay", withDecision, 220, 0);
+
+    const result = clusterStickyNotes(withRisk);
+    const elements = result.scene.elements as Record<string, unknown>[];
+
+    expect(result.counts).toEqual(expect.objectContaining({ decision: 1, risk: 1, action: 0, theme: 0, open_question: 0 }));
+    expect(elements).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "khanect-sticky-1", customData: expect.objectContaining({ khanect: expect.objectContaining({ review: expect.objectContaining({ stickyCategory: "decision" }) }) }) }),
+      expect.objectContaining({ id: "khanect-sticky-2", customData: expect.objectContaining({ khanect: expect.objectContaining({ review: expect.objectContaining({ stickyCategory: "risk" }) }) }) }),
+    ]));
+    expect(result.scene.khanect).toEqual(expect.objectContaining({ reviewWidgets: expect.objectContaining({ clustering: expect.objectContaining({ groups: expect.objectContaining({ decision: ["khanect-sticky-1"], risk: ["khanect-sticky-2"] }) }) }) }));
   });
 
   it("updates votes and priority for selected objects", () => {
