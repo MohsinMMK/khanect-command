@@ -1,22 +1,22 @@
 # TP-013: Phase 33 Exports and Docs — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
-**Last Updated:** 2026-05-20
+**Current Step:** Step 0: Preflight
+**Status:** 🟡 In Progress
+**Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required docs/task files exist
-- [ ] Current export/download helpers and Excalidraw export capabilities understood
-- [ ] Current scene metadata for Mermaid/source, evidence, review widgets, and frames candidate understood
-- [ ] Dependency feasibility for PPTX/slides export understood
+- [x] Required docs/task files exist
+- [x] Current export/download helpers and Excalidraw export capabilities understood
+- [x] Current scene metadata for Mermaid/source, evidence, review widgets, and frames candidate understood
+- [x] Dependency feasibility for PPTX/slides export understood
 
 ---
 
@@ -90,3 +90,9 @@
 ## Discoveries
 
 - Phase 33 starts after TP-012 Phase 32 completion. This is final v1.3 Canvas phase.
+- Preflight: `CanvasEngineHost` already uses Excalidraw `exportToBlob`/`exportToSvg`, `triggerDownload`, and honest export states for PNG/SVG only.
+- Preflight: scene JSON preserves `elements`, `appState`, `files`, scene-level `khanect` metadata, object `customData.khanect` for Mermaid/source, evidence refs, review widgets, layout/templates, and Excalidraw-compatible `frameId` is currently null on generated elements.
+- Preflight: `apps/web/package.json` has Excalidraw but no PPTX/JSZip/slides dependency; Phase 33 should use a deterministic local slides-ready export (Markdown/HTML/JSON) or add dependency only with explicit implementation, never fake PPTX.
+
+| 2026-05-19 19:27 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 19:27 | Step 0 started | Preflight |
