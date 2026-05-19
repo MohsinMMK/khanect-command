@@ -1,6 +1,6 @@
 # TP-007: Phase 27 Images in Canvas — Status
 
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Inspect and design image ingestion
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -20,7 +20,7 @@
 ---
 
 ### Step 1: Inspect and design image ingestion
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Current Excalidraw/file APIs and persistence support for files identified
 - [ ] Upload, paste, and drag/drop support boundaries decided
