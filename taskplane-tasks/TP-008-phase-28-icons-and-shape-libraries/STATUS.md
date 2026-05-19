@@ -1,0 +1,85 @@
+# TP-008: Phase 28 Icons and Shape Libraries — Status
+
+**Current Step:** Not Started
+**Status:** 🔵 Ready for Execution
+**Last Updated:** 2026-05-19
+**Review Level:** 2
+**Review Counter:** 0
+**Iteration:** 0
+**Size:** M
+
+---
+
+### Step 0: Preflight
+**Status:** ⬜ Not Started
+
+- [ ] Required docs/task files exist
+- [ ] Prior Phase 24-27 canvas architecture understood
+- [ ] Current AI scene/icon/image insertion patterns located
+
+---
+
+### Step 1: Design library catalog and insertion model
+**Status:** ⬜ Not Started
+
+- [ ] Bounded library catalog and semantic names defined
+- [ ] Canvas scene representation for icons/shapes decided
+- [ ] AI semantic icon request/fallback behavior decided
+- [ ] Risks/approach recorded in this STATUS.md
+- [ ] Targeted existing canvas tests run before changes
+
+---
+
+### Step 2: Implement user library UI
+**Status:** ⬜ Not Started
+
+- [ ] Searchable/browsable Khanect technical library UI added
+- [ ] Insertion path for icons/shapes added
+- [ ] Required symbols included
+- [ ] Honest empty/missing/error states shown
+
+---
+
+### Step 3: Implement AI semantic icon support and persistence/export
+**Status:** ⬜ Not Started
+
+- [ ] AI scene schema/converter extended for semantic library icon requests
+- [ ] Known icon requests render editable library items
+- [ ] Missing icon requests fall back safely
+- [ ] Inserted library items persist/reload/export
+- [ ] Manual/Mermaid/AI/image data remains preserved
+
+---
+
+### Step 4: Testing and QA
+**Status:** ⬜ Not Started
+
+- [ ] FULL web test suite passing: `npm run test` from `apps/web`
+- [ ] Web build passing: `npm run build` from `apps/web`
+- [ ] Backend check passing: `python manage.py check` from `apps/api`
+- [ ] QA validates UI insert/search, AI known icon, AI missing fallback, persistence/export
+- [ ] Evidence saved under `.planning/phases/28-icons-and-shape-libraries/artifacts/`
+
+---
+
+### Step 5: Documentation and delivery
+**Status:** ⬜ Not Started
+
+- [ ] `28-VERIFICATION.md` created
+- [ ] `REQUIREMENTS.md` updated only for verified requirements
+- [ ] `ROADMAP.md` updated only if Phase 28 verified
+- [ ] `STATE.md` current/next phase updated
+- [ ] `.DONE` only after all complete
+
+---
+
+## Reviews
+
+| # | Type | Step | Verdict | File |
+|---|------|------|---------|------|
+
+---
+
+## Discoveries
+
+- Phase 28 starts after TP-007 Phase 27 completion. Manual, Mermaid, AI, and image scene behavior is verified with automated evidence.
