@@ -1,22 +1,22 @@
 # TP-011: Phase 31 Smart Layout and Connectors — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 0: Preflight
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Required docs/task files exist
-- [ ] Current canvas scene schema/layout operations understood
-- [ ] Excalidraw arrow/binding behavior understood
-- [ ] Library/template and evidence metadata behavior understood
+- [x] Required docs/task files exist
+- [x] Current canvas scene schema/layout operations understood
+- [x] Excalidraw arrow/binding behavior understood
+- [x] Library/template and evidence metadata behavior understood
 
 ---
 
@@ -87,3 +87,6 @@
 ## Discoveries
 
 - Phase 31 starts after TP-010 Phase 30 completion. Canvas objects can already preserve evidence refs and source metadata.
+
+| 2026-05-19 18:40 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 18:40 | Step 0 started | Preflight |
