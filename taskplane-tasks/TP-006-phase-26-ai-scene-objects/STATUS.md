@@ -49,8 +49,8 @@
 - [x] Invalid AI scenes do not mutate or corrupt saved scene
 - [x] Source type/text/status/error/version metadata preserved
 - [x] Tests cover AI + Mermaid + manual coexistence and reload payloads
-- [ ] AI render merges against latest in-engine/pending scene, not stale persisted scene
-- [ ] Tests cover pending manual edit + AI render and pending Mermaid render + AI render
+- [x] AI render merges against latest in-engine/pending scene, not stale persisted scene
+- [x] Tests cover pending manual edit + AI render and pending Mermaid render + AI render
 
 ---
 

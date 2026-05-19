@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +59,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   ]
 }`);
   const [aiSceneRenderMessage, setAiSceneRenderMessage] = useState("");
+  const latestSceneRef = useRef<CanvasSceneJson | null>(null);
   const persistence = useCanvasScenePersistence(meeting?.id);
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
   const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
@@ -71,6 +72,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     sceneJson: persistence.scene?.scene_json,
   });
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
+
+  useEffect(() => {
+    latestSceneRef.current = persistence.scene?.scene_json ?? null;
+  }, [persistence.scene?.scene_json]);
 
   const requestCommand = (type: CanvasEngineCommand) => {
     setCommand({ id: Date.now(), type });
@@ -92,7 +97,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    const mergedScene = mergeMermaidSceneIntoCanvas(persistence.scene?.scene_json, result.scene);
+    const mergedScene = mergeMermaidSceneIntoCanvas(latestSceneRef.current ?? persistence.scene?.scene_json, result.scene);
+    latestSceneRef.current = mergedScene;
     setMermaidRenderMessage(
       `Rendered ${result.nodeCount} nodes and ${result.edgeCount} connectors into editable canvas objects.${result.warnings.length ? ` ${result.warnings.length} unsupported line(s) skipped.` : ""}`,
     );
@@ -115,7 +121,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    const mergedScene = mergeAiSceneIntoCanvas(persistence.scene?.scene_json, result.scene);
+    const mergedScene = mergeAiSceneIntoCanvas(latestSceneRef.current ?? persistence.scene?.scene_json, result.scene);
+    latestSceneRef.current = mergedScene;
     setAiSceneRenderMessage(`Rendered ${result.elementCount} AI scene objects from ${result.title} into editable canvas objects.`);
     setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
     persistence.scheduleSave(mergedScene);
@@ -227,7 +234,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 command={command}
                 exportRequest={exportRequest}
                 onExportStatusChange={setExportStatus}
-                onSceneChange={persistence.scheduleSave}
+                onSceneChange={(nextScene) => {
+                  latestSceneRef.current = nextScene;
+                  persistence.scheduleSave(nextScene);
+                }}
                 onStatusChange={setEngineStatus}
                 className="h-full min-h-[560px]"
               />
