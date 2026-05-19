@@ -22,11 +22,11 @@
 ### Step 1: Design library catalog and insertion model
 **Status:** 🟨 In Progress
 
-- [ ] Bounded library catalog and semantic names defined
-- [ ] Canvas scene representation for icons/shapes decided
-- [ ] AI semantic icon request/fallback behavior decided
-- [ ] Risks/approach recorded in this STATUS.md
-- [ ] Targeted existing canvas tests run before changes
+- [x] Bounded library catalog and semantic names defined
+- [x] Canvas scene representation for icons/shapes decided
+- [x] AI semantic icon request/fallback behavior decided
+- [x] Risks/approach recorded in this STATUS.md
+- [x] Targeted existing canvas tests run before changes
 
 ---
 
@@ -83,6 +83,7 @@
 ## Discoveries
 
 - Phase 28 starts after TP-007 Phase 27 completion. Manual, Mermaid, AI, and image scene behavior is verified with automated evidence.
+- Step 1 approach: define first-party technical library catalog with semantic IDs for users, client, api, database, queue, cache, worker, ai_model, search, storage, server, and cloud. Represent inserted symbols as bounded Excalidraw-compatible grouped primitives/text with `customData.khanect.source = "library"`, `libraryItemId`, `semanticName`, and `libraryKind`, keeping scene JSON/files export path unchanged. User insertion should issue a replace-scene merge from workspace state. AI scene schema should add `library_icon` elements with `semanticName`; known names convert to editable library primitive groups, unknown names convert to safe labeled fallback shape plus warning instead of rejecting whole scene. Risks: primitive icons are approximate, but editable/exportable and no new asset/secrets/license surface.
 
 | 2026-05-19 10:49 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 10:49 | Step 0 started | Preflight |
