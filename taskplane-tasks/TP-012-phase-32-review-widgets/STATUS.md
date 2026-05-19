@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** M
 
@@ -39,6 +39,8 @@
 - [x] User can add sticky notes
 - [x] User can vote or prioritize objects/stickies
 - [x] Review metadata persists in scene JSON and survives existing operations
+- [ ] Fix Step 2 review typecheck failure in `reviewWidgets.test.ts` element indexing
+- [ ] Add Step 2 workspace wiring regression for selected-object review controls
 
 ---
 
@@ -90,3 +92,4 @@
 | 2026-05-19 19:06 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 19:06 | Step 0 started | Preflight |
 | 2026-05-19 19:08 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-19 19:14 | Review R002 | code Step 2: REVISE |
