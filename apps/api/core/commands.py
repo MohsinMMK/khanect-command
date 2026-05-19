@@ -16,6 +16,8 @@ def classify_command(text: str) -> CommandIntent:
     normalized = " ".join(text.lower().split())
     if not normalized:
         return CommandIntent(MeetingCommand.CommandType.UNSUPPORTED, {"reason": "empty command"})
+    if _is_canvas_intent(normalized):
+        return CommandIntent(MeetingCommand.CommandType.ARTIFACT_REQUEST, {"kind": GeneratedArtifact.Kind.CANVAS, "title": _artifact_title(text)})
     if any(term in normalized for term in ["summary", "summarize", "recap"]):
         return CommandIntent(MeetingCommand.CommandType.SUMMARY_REFRESH, {"trigger": "command"})
     if any(term in normalized for term in ["research", "search", "look up", "find "]):
@@ -26,6 +28,22 @@ def classify_command(text: str) -> CommandIntent:
     if any(term in normalized for term in ["artifact", "chart", "diagram", "mermaid", "deck", "pptx", "slides"]):
         return CommandIntent(MeetingCommand.CommandType.ARTIFACT_REQUEST, {"kind": _artifact_kind(normalized), "title": _artifact_title(text)})
     return CommandIntent(MeetingCommand.CommandType.UNSUPPORTED, {"reason": "No supported command intent detected."})
+
+
+def _is_canvas_intent(normalized: str) -> bool:
+    canvas_nouns = ["canvas", "architecture", "workflow", "system map", "process map", "diagram"]
+    canvas_verbs = ["draw", "sketch", "map", "visualize", "turn this into", "create canvas", "build canvas", "make canvas"]
+    if "mermaid" in normalized or "chart" in normalized or "slides" in normalized or "pptx" in normalized or "deck" in normalized:
+        return False
+    return any(verb in normalized for verb in canvas_verbs) and any(noun in normalized for noun in canvas_nouns)
+
+
+def is_transcript_canvas_command(text: str) -> bool:
+    normalized = " ".join(text.lower().split())
+    if not _is_canvas_intent(normalized):
+        return False
+    command_markers = ["khanect", "assistant", "ai", "please", "can you", "let's", "lets"]
+    return any(marker in normalized for marker in command_markers)
 
 
 def _artifact_kind(normalized: str) -> str:

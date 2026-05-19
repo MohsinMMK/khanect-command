@@ -13,7 +13,7 @@ from config.celery import app
 from .agentic import build_agentic_plan
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
-from .models import ApprovalRequest, AudioChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
+from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured
 from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
@@ -679,6 +679,16 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
     if job:
         job = start_job(job)
+    artifact.status = "processing"
+    artifact.error_message = ""
+    artifact.save(update_fields=["status", "error_message", "updated_at"])
+    emit_event(
+        workspace=artifact.workspace,
+        aggregate_type="artifact",
+        aggregate_id=str(artifact.id),
+        event_type="artifact.processing",
+        payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status},
+    )
     try:
         content = generate_artifact_content(artifact)
         artifact.content_json = content
@@ -686,12 +696,13 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
         if job:
             job = succeed_job(job, output={"artifact_id": artifact_id})
+        scene = CanvasScene.objects.filter(artifact=artifact).order_by("-updated_at").first()
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
             aggregate_id=str(artifact.id),
             event_type="artifact.ready",
-            payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None},
+            payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status, "canvas_scene": str(scene.id) if scene else None},
         )
         return content
     except Exception as exc:

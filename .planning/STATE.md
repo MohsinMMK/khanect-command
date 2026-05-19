@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: milestone
 status: active
-stopped_at: Phase 28 verified complete; ready for Phase 29 STT Command to Canvas
-last_updated: "2026-05-19T16:25:00Z"
+stopped_at: Phase 29 verified complete; ready for Phase 30 Transcript Evidence Links
+last_updated: "2026-05-19T17:05:00Z"
 last_activity: 2026-05-19
 progress:
   total_phases: 12
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 8
   completed_plans: 8
-  percent: 58
+  percent: 67
 ---
 
 # Project State
@@ -26,12 +26,12 @@ See: `.planning/PROJECT.md` (updated 2026-05-18)
 ## Current Position
 
 Milestone: Khanect Canvas v1.3
-Phase: 29 of 12 (STT Command to Canvas) — next
+Phase: 30 of 12 (Transcript Evidence Links) — next
 Plan: not created yet
-Status: Phase 22, Phase 23, Phase 24, Phase 25, Phase 26, Phase 27, and Phase 28 complete; ready to plan Phase 29
+Status: Phase 22, Phase 23, Phase 24, Phase 25, Phase 26, Phase 27, Phase 28, and Phase 29 complete; ready to plan Phase 30
 Last activity: 2026-05-19
 
-Progress: [██████░░░░] 58%
+Progress: [███████░░░] 67%
 
 ## GSD Configuration
 
@@ -98,7 +98,7 @@ Planned phases:
 - v1.1 plans completed: 28
 - v1.2 plans completed: 20
 - v1.3 phases planned: 12
-- v1.3 phases completed: 7 (Phase 22 Canvas Shell, Phase 23 Scene Persistence, Phase 24 Core Drawing Tools, Phase 25 Mermaid in Canvas, Phase 26 AI Scene Objects, Phase 27 Images in Canvas, Phase 28 Icons and Shape Libraries)
+- v1.3 phases completed: 8 (Phase 22 Canvas Shell, Phase 23 Scene Persistence, Phase 24 Core Drawing Tools, Phase 25 Mermaid in Canvas, Phase 26 AI Scene Objects, Phase 27 Images in Canvas, Phase 28 Icons and Shape Libraries, Phase 29 STT Command to Canvas)
 - Average duration: ~17 min (v1.3 measured plans)
 - Total execution time: ~17 min measured in v1.3
 
@@ -115,6 +115,7 @@ Planned phases:
 | Phase 26-ai-scene-objects | verified 2026-05-19 | 1 task | AI scene validation/conversion, coexistence, tests, docs |
 | Phase 27-images-in-canvas | verified 2026-05-19 | 1 task | image upload/paste/drop, validation, persistence, export tests, docs |
 | Phase 28-icons-and-shape-libraries | verified 2026-05-19 | 1 task | technical library insert/search, AI semantic icon fallback, persistence/export tests, docs |
+| Phase 29-stt-command-to-canvas | verified 2026-05-19 | 1 task | typed/transcript canvas commands, bounded artifact jobs, lifecycle UI, direct canvas open, failure surfacing |
 
 ## Accumulated Context
 
@@ -160,7 +161,7 @@ Planned phases:
 
 ### Pending Todos
 
-- Create Phase 29 STT Command to Canvas plan and task packets.
+- Create Phase 30 Transcript Evidence Links plan and task packets.
 - Keep living docs aligned with the live production beta state.
 - Burn down or explicitly accept readiness caveats: honest-degraded Ollama/SearXNG/faster-whisper state, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and durable backup evidence storage.
 - Run repeatable public QA before real beta user sessions.
@@ -178,6 +179,7 @@ Planned phases:
 - Phase 26 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI tests cover valid AI scene render, invalid safe failure, pending manual/Mermaid preservation, coexistence, metadata, build, and backend check.
 - Phase 27 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI tests cover upload, paste, drop, validation failures, image metadata, refresh persistence, export file payloads, build, and backend check.
 - Phase 28 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI tests cover library insert/search, required symbols, empty/loading states, AI known icon, AI missing fallback, persistence/export metadata, build, and backend check.
+- Phase 29 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI/backend tests cover typed and transcript-invoked canvas commands, bounded context jobs, queued/processing/ready/failed states, direct canvas open, and honest failure surfacing.
 
 ## Session Continuity
 

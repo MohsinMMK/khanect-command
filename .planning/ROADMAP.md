@@ -17,7 +17,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 26: AI Scene Objects** - Generate validated structured canvas JSON and render it into the same canvas model. (verified 2026-05-19)
 - [x] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes. (verified 2026-05-19)
 - [x] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement. (verified 2026-05-19)
-- [ ] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation.
+- [x] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation. (verified 2026-05-19)
 - [ ] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration.
 - [ ] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence.
 - [ ] **Phase 32: Review Widgets** - Add comments, annotations, sticky clustering, voting, and section widgets.
@@ -118,6 +118,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 28.  
 **Requirements**: STTC-01, STTC-02, STTC-03, STTC-04, STTC-05, ARTC-04.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-19. Typed and transcript-invoked canvas commands create bounded local canvas artifact jobs; UI surfaces queued/processing/ready/failed and opens ready scenes directly.  
 **Success Criteria**:
 1. Command router detects canvas/diagram intents from typed commands and transcript-derived commands.
 2. Async workflow creates a canvas artifact job using recent transcript/context.
@@ -185,7 +186,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 | Templates | Phase 31 | Pending |
 | Sticky-note clustering | Phase 32 | Pending |
 | Voting / prioritization | Phase 32 | Pending |
-| AI diagram from text/STT | Phase 29 | Pending |
+| AI diagram from text/STT | Phase 29 | Complete |
 | Diagram-as-code sync | Phase 33 | Pending |
 | Section widgets | Phase 32 | Pending |
 | Technical doc export | Phase 33 | Pending |

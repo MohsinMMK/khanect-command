@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ClipboardCopyIcon, Download01Icon, FileDownloadIcon, Presentation01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { GeneratedArtifact, Meeting } from '../api';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,18 +12,20 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx'];
+const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx', 'canvas'];
 
 const kindLabels: Record<GeneratedArtifact['kind'], string> = {
   mermaid: 'Mermaid diagram',
   chart: 'Chart JSON',
   pptx: 'PPTX outline',
+  canvas: 'Khanect Canvas scene',
 };
 
 const kindGuidance: Record<GeneratedArtifact['kind'], string> = {
   mermaid: 'Preview renders source text. Copy into Mermaid Live Editor or docs that support Mermaid.',
   chart: 'Preview renders JSON. Copy it into chart tooling or download JSON for handoff.',
   pptx: 'Preview renders slide outline JSON. Download the PPTX when server generation finishes.',
+  canvas: 'Creates an editable Khanect Canvas scene from bounded meeting context.',
 };
 
 type Props = {
@@ -51,6 +54,14 @@ function downloadName(artifact: GeneratedArtifact): string {
   const safeTitle = artifact.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'artifact';
   const extension = artifact.kind === 'mermaid' ? 'mmd' : 'json';
   return `${safeTitle}.${extension}`;
+}
+
+function statusCopy(status: string): string {
+  if (status === 'queued') return 'Queued for async canvas/artifact worker.';
+  if (status === 'processing') return 'Processing in async worker.';
+  if (status === 'ready') return 'Ready.';
+  if (status === 'failed') return 'Failed. Error is preserved below.';
+  return status;
 }
 
 async function copyWithFallback(text: string): Promise<void> {
@@ -89,6 +100,7 @@ function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene, onO
   const [copyStatus, setCopyStatus] = useState('');
   const text = useMemo(() => previewText(artifact), [artifact]);
   const canUseContent = artifact.status === 'ready' && Boolean(text);
+  const canOpenCanvasScene = artifact.kind === 'canvas' && artifact.status === 'ready' && Boolean(artifact.canvas_scene) && Boolean(onOpenCanvasScene);
 
   async function copyPreview() {
     if (!text) return;
@@ -116,14 +128,20 @@ function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene, onO
           Open in Khanect Canvas
         </Button>
       ) : null}
-      {artifact.canvas_scene ? (
-        <Button variant="outline" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")} disabled={!onOpenCanvasScene}>
+      {canOpenCanvasScene ? (
+        <Button variant="default" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")}>
+          Open completed canvas
+        </Button>
+      ) : artifact.canvas_scene ? (
+        <Button variant="outline" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")} disabled={!onOpenCanvasScene || artifact.status !== 'ready'}>
           Open attached canvas scene
         </Button>
-      ) : onAttachCanvasScene ? (
+      ) : onAttachCanvasScene && artifact.status !== 'failed' ? (
         <Button variant="outline" type="button" onClick={() => void onAttachCanvasScene(artifact.id)}>
           Attach current canvas scene
         </Button>
+      ) : artifact.status === 'failed' ? (
+        <p className="text-destructive">Canvas scene unavailable because artifact generation failed.</p>
       ) : (
         <p className="text-muted-foreground">Canvas scene not attached yet. Open the meeting canvas to save a scene before artifact linking.</p>
       )}
@@ -212,8 +230,14 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene
             <div>
               <strong>{artifact.title}</strong>
               <p>{kindLabels[artifact.kind]}</p>
+              <p className="text-muted-foreground" aria-label={`${artifact.title} artifact state`}>{statusCopy(artifact.status)}</p>
+              {artifact.status === 'failed' ? (
+                <Alert variant="destructive" aria-label={`${artifact.title} failed`}>
+                  <AlertTitle>Artifact failed</AlertTitle>
+                  <AlertDescription>{artifact.error_message || 'Worker failed before returning generated content.'}</AlertDescription>
+                </Alert>
+              ) : null}
               <ArtifactPreview artifact={artifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={onAttachCanvasScene} onOpenArtifactInCanvas={onOpenArtifactInCanvas} />
-              {artifact.error_message && <p className="text-destructive">{artifact.error_message}</p>}
             </div>
             <Badge data-status={artifact.status}>{artifact.status}</Badge>
           </article>

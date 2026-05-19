@@ -6,7 +6,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from .models import GeneratedArtifact, TranscriptSegment
+from .models import CanvasScene, GeneratedArtifact, TranscriptSegment
 
 
 def build_mermaid(artifact: GeneratedArtifact) -> dict:
@@ -21,13 +21,141 @@ def build_chart(artifact: GeneratedArtifact) -> dict:
 
 
 def build_pptx_outline(artifact: GeneratedArtifact) -> dict:
-    segments = TranscriptSegment.objects.filter(meeting=artifact.meeting).order_by("created_at")[:5]
+    segments = _recent_segments(artifact, limit=5)
     return {
         "slides": [
             {"title": artifact.meeting.title, "bullets": ["Meeting summary", "Decisions", "Actions"]},
             {"title": "Recent context", "bullets": [segment.text[:120] for segment in segments]},
         ]
     }
+
+
+def _recent_segments(artifact: GeneratedArtifact, limit: int = 5) -> list[TranscriptSegment]:
+    return list(TranscriptSegment.objects.filter(meeting=artifact.meeting).order_by("-created_at")[:limit])[::-1]
+
+
+def _base_element(element_id: str, element_type: str, x: int, y: int, width: int, height: int, *, background: str = "#f8fafc", source_segment: str | None = None) -> dict:
+    return {
+        "id": element_id,
+        "type": element_type,
+        "x": x,
+        "y": y,
+        "width": width,
+        "height": height,
+        "angle": 0,
+        "strokeColor": "#1f2937",
+        "backgroundColor": background,
+        "fillStyle": "solid",
+        "strokeWidth": 2,
+        "strokeStyle": "solid",
+        "roughness": 1,
+        "opacity": 100,
+        "groupIds": [],
+        "frameId": None,
+        "roundness": {"type": 3} if element_type == "rectangle" else None,
+        "seed": 2000,
+        "version": 1,
+        "versionNonce": 2000,
+        "isDeleted": False,
+        "boundElements": None,
+        "updated": 1,
+        "link": None,
+        "locked": False,
+        "customData": {"khanect": {"source": "canvas_artifact", "sourceSegment": source_segment}},
+    }
+
+
+def _canvas_element(element_id: str, x: int, y: int, text: str, *, width: int = 220, height: int = 72, source_segment: str | None = None) -> list[dict]:
+    return [
+        _base_element(element_id, "rectangle", x, y, width, height, source_segment=source_segment),
+        {
+            **_base_element(f"{element_id}-label", "text", x + 12, y + 18, max(40, width - 24), 36, background="transparent", source_segment=source_segment),
+            "text": text[:220],
+            "originalText": text[:220],
+            "fontSize": 18,
+            "fontFamily": 1,
+            "textAlign": "center",
+            "verticalAlign": "middle",
+            "baseline": 23,
+            "containerId": None,
+            "strokeWidth": 1,
+        },
+    ]
+
+
+def _canvas_connector(element_id: str, x: int, y: int, width: int = 90) -> dict:
+    return {
+        "id": element_id,
+        "type": "arrow",
+        "x": x,
+        "y": y,
+        "width": width,
+        "height": 0,
+        "angle": 0,
+        "strokeColor": "#2563eb",
+        "backgroundColor": "transparent",
+        "fillStyle": "solid",
+        "strokeWidth": 2,
+        "strokeStyle": "solid",
+        "roughness": 1,
+        "opacity": 100,
+        "groupIds": [],
+        "frameId": None,
+        "roundness": None,
+        "seed": 2000,
+        "version": 1,
+        "versionNonce": 2000,
+        "isDeleted": False,
+        "boundElements": None,
+        "updated": 1,
+        "link": None,
+        "locked": False,
+        "points": [[0, 0], [width, 0]],
+        "startBinding": None,
+        "endBinding": None,
+        "startArrowhead": None,
+        "endArrowhead": "arrow",
+        "customData": {"khanect": {"source": "canvas_artifact"}},
+    }
+
+
+def build_canvas_scene_artifact(artifact: GeneratedArtifact) -> dict:
+    segments = _recent_segments(artifact, limit=5)
+    labels = [segment.text.strip()[:120] for segment in segments if segment.text.strip()]
+    if not labels:
+        labels = [artifact.meeting.title, "No transcript captured yet", "Add context and regenerate later"]
+    elements = []
+    x = 120
+    for index, label in enumerate(labels[:5]):
+        segment_id = str(segments[index].id) if index < len(segments) else None
+        elements.extend(_canvas_element(f"khanect-canvas-artifact-{artifact.id}-{index + 1}", x, 140, label, source_segment=segment_id))
+        if index < min(len(labels), 5) - 1:
+            elements.append(_canvas_connector(f"khanect-canvas-artifact-{artifact.id}-arrow-{index + 1}", x + 240, 176))
+        x += 340
+    scene_json = {
+        "type": "excalidraw",
+        "version": 2,
+        "source": "https://khanect.local/canvas/artifact-job",
+        "elements": elements,
+        "appState": {"viewBackgroundColor": "#ffffff", "gridModeEnabled": True},
+        "files": {},
+        "khanect": {
+            "canvasArtifact": {
+                "artifactId": str(artifact.id),
+                "title": artifact.title,
+                "boundedContextSegments": [str(segment.id) for segment in segments],
+            }
+        },
+    }
+    scene = CanvasScene.objects.create(
+        workspace=artifact.workspace,
+        meeting=artifact.meeting,
+        artifact=artifact,
+        source_type=CanvasScene.SourceType.ARTIFACT,
+        source_text=artifact.title,
+        scene_json=scene_json,
+    )
+    return {"canvas_scene_id": str(scene.id), "scene_json": scene_json, "bounded_context_segments": [str(segment.id) for segment in segments]}
 
 
 def build_pptx_file(artifact: GeneratedArtifact, outline: dict) -> str:
@@ -78,4 +206,6 @@ def generate_artifact_content(artifact: GeneratedArtifact) -> dict:
         outline["file_name"] = Path(file_path).name
         artifact.file_path = file_path
         return outline
+    if artifact.kind == GeneratedArtifact.Kind.CANVAS:
+        return build_canvas_scene_artifact(artifact)
     raise ValueError(f"Unsupported artifact kind: {artifact.kind}")

@@ -79,6 +79,35 @@ describe('ArtifactPanel', () => {
     expect(screen.queryByRole('button', { name: 'Copy preview' })).not.toBeInTheDocument();
   });
 
+  it('shows queued and processing canvas artifact states honestly', () => {
+    render(<ArtifactPanel meeting={meeting()} artifacts={[
+      artifact({ id: 'queued-canvas', kind: 'canvas', title: 'Queued canvas', status: 'queued', content_json: {} }),
+      artifact({ id: 'processing-canvas', kind: 'canvas', title: 'Processing canvas', status: 'processing', content_json: {} }),
+    ]} onRequest={vi.fn()} />);
+
+    expect(screen.getByLabelText('Queued canvas artifact state')).toHaveTextContent('Queued for async canvas/artifact worker.');
+    expect(screen.getByLabelText('Processing canvas artifact state')).toHaveTextContent('Processing in async worker.');
+    expect(screen.getAllByText('Khanect Canvas scene').length).toBeGreaterThan(0);
+  });
+
+  it('opens completed canvas artifact directly in Khanect Canvas', async () => {
+    const user = userEvent.setup();
+    const onOpenCanvasScene = vi.fn();
+    render(<ArtifactPanel meeting={meeting()} artifacts={[artifact({ kind: 'canvas', title: 'Generated canvas', canvas_scene: 'scene-canvas', content_json: { canvas_scene_id: 'scene-canvas' } })]} onRequest={vi.fn()} onOpenCanvasScene={onOpenCanvasScene} />);
+
+    await user.click(screen.getByRole('button', { name: 'Open completed canvas' }));
+
+    expect(onOpenCanvasScene).toHaveBeenCalledWith('scene-canvas');
+  });
+
+  it('surfaces failed canvas artifacts without optimistic open action', () => {
+    render(<ArtifactPanel meeting={meeting()} artifacts={[artifact({ kind: 'canvas', title: 'Broken canvas', status: 'failed', content_json: {}, error_message: 'Canvas provider unavailable' })]} onRequest={vi.fn()} onOpenCanvasScene={vi.fn()} />);
+
+    expect(screen.getByLabelText('Broken canvas failed')).toHaveTextContent('Canvas provider unavailable');
+    expect(screen.getByText(/Canvas scene unavailable because artifact generation failed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open/ })).not.toBeInTheDocument();
+  });
+
   it('opens attached canvas scene when artifact metadata exists', async () => {
     const user = userEvent.setup();
     const onOpenCanvasScene = vi.fn();
@@ -119,11 +148,11 @@ describe('ArtifactPanel', () => {
     render(<ArtifactPanel meeting={meeting()} artifacts={[]} onRequest={onRequest} />);
 
     await user.click(screen.getByLabelText('Artifact type'));
-    await user.click(await screen.findByText('Mermaid diagram'));
+    await user.click(await screen.findByText('Khanect Canvas scene'));
     await user.type(screen.getByPlaceholderText('Artifact title'), 'Decision flow');
     await user.click(screen.getByRole('button', { name: 'Request' }));
 
-    await waitFor(() => expect(onRequest).toHaveBeenCalledWith('mermaid', 'Decision flow'));
+    await waitFor(() => expect(onRequest).toHaveBeenCalledWith('canvas', 'Decision flow'));
     expect(screen.getByPlaceholderText('Artifact title')).toHaveValue('');
   });
 });

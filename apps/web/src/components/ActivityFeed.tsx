@@ -6,7 +6,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/u
 function summarize(event: OutboxEvent): string {
   if (event.event_type === 'transcript.segment.created') return event.payload.segment?.text ?? 'Transcript segment added';
   if (event.event_type === 'meeting.ended') return 'Meeting ended';
-  if (event.event_type.startsWith('artifact.')) return `${event.payload.kind ?? 'artifact'} ${event.event_type.split('.')[1]}`;
+  if (event.event_type.startsWith('artifact.')) {
+    const state = event.event_type.split('.')[1];
+    const error = typeof event.payload.error === 'string' && event.payload.error ? `: ${event.payload.error}` : '';
+    return `${event.payload.kind ?? 'artifact'} ${state}${error}`;
+  }
   return JSON.stringify(event.payload).slice(0, 120);
 }
 

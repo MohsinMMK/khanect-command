@@ -18,7 +18,7 @@
 - [x] **ARTC-01**: User can attach a canvas scene to a meeting artifact.
 - [x] **ARTC-02**: User can open a generated artifact directly in Khanect Canvas.
 - [x] **ARTC-03**: System stores source type, source text, scene JSON, version, status, and error metadata for canvas artifacts.
-- [ ] **ARTC-04**: Failed canvas/artifact jobs surface failure in activity and canvas UI.
+- [x] **ARTC-04**: Failed canvas/artifact jobs surface failure in activity and canvas UI.
 
 ### Mixed Diagram Sources
 
@@ -38,11 +38,11 @@
 
 ### STT and AI Command Flow
 
-- [ ] **STTC-01**: User can say or type commands such as “draw architecture from this discussion.”
-- [ ] **STTC-02**: Command router detects canvas/diagram intent from transcript or typed command.
-- [ ] **STTC-03**: System creates a canvas artifact job from meeting transcript/context.
-- [ ] **STTC-04**: Frontend receives queued, processing, ready, and failed events for canvas artifact jobs.
-- [ ] **STTC-05**: User can open the completed AI-generated canvas and edit it.
+- [x] **STTC-01**: User can say or type commands such as “draw architecture from this discussion.”
+- [x] **STTC-02**: Command router detects canvas/diagram intent from transcript or typed command.
+- [x] **STTC-03**: System creates a canvas artifact job from meeting transcript/context.
+- [x] **STTC-04**: Frontend receives queued, processing, ready, and failed events for canvas artifact jobs.
+- [x] **STTC-05**: User can open the completed AI-generated canvas and edit it.
 
 ### Evidence and Regeneration
 
@@ -97,11 +97,11 @@
 | Requirement Area | Planned Phase | Status |
 |---|---|---|
 | CANV | Phase 22-24 | Complete |
-| ARTC | Phase 23-25 | Partial — ARTC-01/02/03 complete; ARTC-04 pending |
+| ARTC | Phase 23-29 | Complete |
 | MIXD | Phase 25-26 | Partial — Mermaid source/render complete; AI scene coexistence/failure pending |
 | MEDI | Phase 27 | Complete |
 | LIBR | Phase 28 | Complete |
-| STTC | Phase 29 | Pending |
+| STTC | Phase 29 | Complete |
 | EVID | Phase 30 | Pending |
 | DIAG | Phase 28 / 31 | Partial — DIAG-05 shape/icon libraries complete; DIAG-01/02/03/04 pending |
 | REVW | Phase 32 | Pending |
@@ -111,4 +111,4 @@
 
 ---
 *Requirements defined: 2026-05-18*  
-*Last updated: 2026-05-19 after Phase 28 Icons and Shape Libraries verification*
+*Last updated: 2026-05-19 after Phase 29 STT Command to Canvas verification*
