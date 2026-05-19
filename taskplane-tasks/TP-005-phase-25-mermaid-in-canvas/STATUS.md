@@ -1,10 +1,10 @@
 # TP-005: Phase 25 Mermaid in Canvas — Status
 
-**Current Step:** Step 1: Inspect Mermaid/artifact integration design
+**Current Step:** Step 2: Implement Mermaid source and open-in-canvas flow
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -22,13 +22,13 @@
 ---
 
 ### Step 1: Inspect Mermaid/artifact integration design
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Current canvas scene/source fields and artifact APIs identified
-- [ ] Supported Mermaid subset for Phase 25 determined
-- [ ] Conversion strategy to editable canvas elements while preserving source decided
-- [ ] Approach and risks recorded in this STATUS.md
-- [ ] Targeted existing canvas/artifact tests run before changes
+- [x] Current canvas scene/source fields and artifact APIs identified
+- [x] Supported Mermaid subset for Phase 25 determined
+- [x] Conversion strategy to editable canvas elements while preserving source decided
+- [x] Approach and risks recorded in this STATUS.md
+- [x] Targeted existing canvas/artifact tests run before changes
 
 ---
 
@@ -86,6 +86,11 @@
 ## Discoveries
 
 - Phase 25 starts after TP-004 Phase 24 completion. Phase 24 manual tools, export smoke, clear confirmation, and persistence regression are verified.
+- Step 1 design: reuse `CanvasScene.source_type='mermaid'`, `source_text`, `artifact`, and `scene_json`; no migration expected. Artifact Mermaid source currently lives in `GeneratedArtifact.content_json.diagram`; artifact metadata exposes `canvas_scene` only after scene linkage.
+- Supported Mermaid subset for Phase 25: simple `flowchart`/`graph` diagrams with directions `TD/TB/LR/RL/BT`, node declarations/labels (`A[Label]`, `A(Label)`, `A{Label}`), and directed/undirected edges (`-->`, `---`) with optional pipe labels. Unsupported syntax must remain honest, not silently corrupt scenes.
+- Conversion strategy: parse Mermaid source in frontend into engine-agnostic Excalidraw scene elements, create editable rectangles/diamonds/ellipses/text and arrow/line connectors with stable Mermaid metadata, then save source text beside converted scene. Invalid parse must report error and leave existing saved scene untouched.
+- Risks: Excalidraw element internals are engine-specific; keep converter isolated under canvas boundary. Open-scene route currently ignores scene id because product has one scene per meeting; direct Mermaid artifact open should link meeting scene to artifact before route change.
 
 | 2026-05-19 07:07 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 07:07 | Step 0 started | Preflight |
+| 2026-05-19 07:09 | Review R001 | plan Step 1: APPROVE |
