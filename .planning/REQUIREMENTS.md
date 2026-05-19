@@ -53,10 +53,10 @@
 
 ### Diagram Power Tools
 
-- [ ] **DIAG-01**: User can run smart auto-layout on AI-generated diagrams.
-- [ ] **DIAG-02**: User can tidy a diagram without deleting content.
-- [ ] **DIAG-03**: Connectors attach to shapes and remain attached when shapes move.
-- [ ] **DIAG-04**: User can choose templates such as architecture, flowchart, swimlane, roadmap, decision tree, and action board.
+- [x] **DIAG-01**: User can run smart auto-layout on AI-generated diagrams.
+- [x] **DIAG-02**: User can tidy a diagram without deleting content.
+- [x] **DIAG-03**: Connectors attach to shapes and remain attached when shapes move.
+- [x] **DIAG-04**: User can choose templates such as architecture, flowchart, swimlane, roadmap, decision tree, and action board.
 - [x] **DIAG-05**: User can use shape/icon libraries for architecture and workflow diagrams.
 
 ### Review Widgets
@@ -103,7 +103,7 @@
 | LIBR | Phase 28 | Complete |
 | STTC | Phase 29 | Complete |
 | EVID | Phase 30 | Complete |
-| DIAG | Phase 28 / 31 | Partial — DIAG-05 shape/icon libraries complete; DIAG-01/02/03/04 pending |
+| DIAG | Phase 28 / 31 | Complete — DIAG-01/02/03/04 verified in Phase 31; DIAG-05 verified in Phase 28 with regression coverage |
 | REVW | Phase 32 | Pending |
 | EXPT | Phase 33 | Pending |
 
@@ -111,4 +111,4 @@
 
 ---
 *Requirements defined: 2026-05-18*  
-*Last updated: 2026-05-19 after Phase 30 Transcript Evidence Links verification*
+*Last updated: 2026-05-20 after Phase 31 Smart Layout and Connectors verification*

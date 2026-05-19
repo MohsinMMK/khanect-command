@@ -19,7 +19,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement. (verified 2026-05-19)
 - [x] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation. (verified 2026-05-19)
 - [x] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration. (verified 2026-05-19)
-- [ ] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence.
+- [x] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence. (verified 2026-05-20)
 - [ ] **Phase 32: Review Widgets** - Add comments, annotations, sticky clustering, voting, and section widgets.
 - [ ] **Phase 33: Exports and Docs** - Add frames-as-slides, PPTX/PNG/SVG, Markdown export, and diagram-as-code sync warnings.
 
@@ -144,6 +144,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 30.  
 **Requirements**: DIAG-01, DIAG-02, DIAG-03, DIAG-04, DIAG-05.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-20. Smart layout/tidy controls, attached connector metadata, editable starter templates, metadata preservation, and Phase 28 library regression are covered by automated tests, build, backend check, and QA notes.  
 **Success Criteria**:
 1. User can run auto-layout for left-to-right and top-down diagrams.
 2. Tidy command improves spacing/alignment without deleting content.
@@ -179,12 +180,12 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 
 | Feature | Phase | Status |
 |---|---|---|
-| Smart diagram auto-layout | Phase 31 | Pending |
-| Shape/icon libraries | Phase 28 / 31 | Partial — Phase 28 libraries verified; Phase 31 templates/connectors pending |
+| Smart diagram auto-layout | Phase 31 | Complete |
+| Shape/icon libraries | Phase 28 / 31 | Complete — Phase 28 libraries verified; Phase 31 templates/connectors verified |
 | Frames as slides | Phase 33 | Pending |
-| Connector intelligence | Phase 31 | Pending |
+| Connector intelligence | Phase 31 | Complete |
 | Comments + annotations | Phase 32 | Pending |
-| Templates | Phase 31 | Pending |
+| Templates | Phase 31 | Complete |
 | Sticky-note clustering | Phase 32 | Pending |
 | Voting / prioritization | Phase 32 | Pending |
 | AI diagram from text/STT | Phase 29 | Complete |

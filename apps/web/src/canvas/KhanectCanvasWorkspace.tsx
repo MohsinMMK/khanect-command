@@ -12,6 +12,9 @@ import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneTo
 import { buildLibraryScene, filterCanvasLibraryItems } from "./libraryCatalog";
 import type { CanvasLibraryItem } from "./libraryCatalog";
 import { deriveMermaidSourceState } from "./mermaidSource";
+import { CANVAS_TEMPLATES, buildTemplateScene } from "./canvasTemplates";
+import type { CanvasTemplateId } from "./canvasTemplates";
+import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
@@ -85,6 +88,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryMessage, setLibraryMessage] = useState("");
+  const [layoutMessage, setLayoutMessage] = useState("");
+  const [templateMessage, setTemplateMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const [aiSceneText, setAiSceneText] = useState(`{
@@ -229,6 +234,37 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     requestImageAdd(files, "drop");
   };
 
+  const applySmartLayout = (operation: "left-to-right" | "top-down" | "tidy") => {
+    if (!canRenderEngine) {
+      setLayoutMessage("Smart layout waits for saved scene load.");
+      return;
+    }
+
+    const currentScene = latestSceneRef.current ?? persistence.scene?.scene_json;
+    const result = operation === "tidy" ? tidyCanvasScene(currentScene) : autoLayoutCanvasScene(currentScene, operation);
+    setLayoutMessage(result.message);
+    if (!result.changed) return;
+    latestSceneRef.current = result.scene;
+    setCommand({ id: Date.now(), type: "replace-scene", scene: result.scene });
+    persistence.scheduleSave(result.scene);
+  };
+
+  const requestTemplateInsert = (templateId: CanvasTemplateId) => {
+    if (!canRenderEngine) {
+      setTemplateMessage("Template insert waits for saved scene load.");
+      return;
+    }
+
+    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
+    const offset = (currentCount % 5) * 28;
+    const nextScene = buildTemplateScene(templateId, latestSceneRef.current ?? persistence.scene?.scene_json, offset, offset);
+    latestSceneRef.current = nextScene;
+    const template = CANVAS_TEMPLATES.find((item) => item.id === templateId);
+    setTemplateMessage(`Inserted ${template?.label ?? templateId} template.`);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+  };
+
   const requestLibraryInsert = (item: CanvasLibraryItem) => {
     if (!canRenderEngine) {
       setLibraryMessage("Library unavailable while saved scene loads.");
@@ -360,6 +396,21 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {imageIngestionMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{imageIngestionMessage}</p> : null}
             </div>
+            <aside className="absolute left-4 top-52 z-10 w-[min(24rem,calc(100%-2rem))] rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Smart layout controls">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]">Smart layout</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">generated objects</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Clean generated diagrams</h2>
+              <p className="mt-1 text-xs text-zinc-600">Auto-layout and tidy move generated shapes and labels while preserving manual edits, image files, evidence refs, and custom metadata.</p>
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Smart layout actions">
+                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("left-to-right")} disabled={!canRenderEngine}>Left-to-right</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("top-down")} disabled={!canRenderEngine}>Top-down</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("tidy")} disabled={!canRenderEngine}>Tidy</Button>
+              </div>
+              {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Smart layout waits for saved scene load.</p> : null}
+              {layoutMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{layoutMessage}</p> : null}
+            </aside>
             <aside className="absolute right-4 top-4 z-10 max-h-72 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Khanect technical library">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Library</Badge>
@@ -390,6 +441,26 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               )}
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
               {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
+            </aside>
+            <aside className="absolute right-4 top-80 z-10 max-h-64 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Canvas template catalog">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]">Templates</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">editable starters</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Starter templates</h2>
+              <p className="mt-1 text-xs text-zinc-600">Insert editable architecture, flowchart, swimlane, roadmap, decision tree, and action board diagrams with attached connectors.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Canvas template results">
+                {CANVAS_TEMPLATES.map((template) => (
+                  <Button key={template.id} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestTemplateInsert(template.id)} disabled={!canRenderEngine}>
+                    <span>
+                      <span className="block text-xs font-semibold">{template.label}</span>
+                      <span className="block text-[10px] leading-4 text-zinc-500">{template.description}</span>
+                    </span>
+                  </Button>
+                ))}
+              </div>
+              {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Template insert waits for saved scene load.</p> : null}
+              {templateMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{templateMessage}</p> : null}
             </aside>
             <aside className="absolute bottom-4 left-4 z-10 max-h-56 w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Mermaid source panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
