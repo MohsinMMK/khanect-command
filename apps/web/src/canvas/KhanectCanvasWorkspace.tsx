@@ -8,6 +8,7 @@ import { CanvasEngineHost } from "./CanvasEngineHost";
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
+import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneToCanvas";
 import { deriveMermaidSourceState } from "./mermaidSource";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
@@ -49,6 +50,15 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
+  const [aiSceneText, setAiSceneText] = useState(`{
+  "title": "Action plan",
+  "elements": [
+    { "id": "goal", "type": "rectangle", "x": 120, "y": 120, "text": "Goal" },
+    { "id": "next", "type": "arrow", "x": 320, "y": 156, "width": 120, "height": 0, "label": "next" },
+    { "id": "owner", "type": "ellipse", "x": 470, "y": 120, "text": "Owner" }
+  ]
+}`);
+  const [aiSceneRenderMessage, setAiSceneRenderMessage] = useState("");
   const persistence = useCanvasScenePersistence(meeting?.id);
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
   const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
@@ -86,6 +96,27 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     setMermaidRenderMessage(
       `Rendered ${result.nodeCount} nodes and ${result.edgeCount} connectors into editable canvas objects.${result.warnings.length ? ` ${result.warnings.length} unsupported line(s) skipped.` : ""}`,
     );
+    setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
+    persistence.scheduleSave(mergedScene);
+  };
+
+  const requestAiSceneRender = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(aiSceneText);
+    } catch (error) {
+      setAiSceneRenderMessage(`AI scene failed safely: ${error instanceof Error ? error.message : "Invalid JSON."}`);
+      return;
+    }
+
+    const result = convertAiSceneToCanvasScene(parsed);
+    if (!result.ok) {
+      setAiSceneRenderMessage(`AI scene failed safely: ${result.error}`);
+      return;
+    }
+
+    const mergedScene = mergeAiSceneIntoCanvas(persistence.scene?.scene_json, result.scene);
+    setAiSceneRenderMessage(`Rendered ${result.elementCount} AI scene objects from ${result.title} into editable canvas objects.`);
     setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
     persistence.scheduleSave(mergedScene);
   };
@@ -166,6 +197,25 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">No source to render yet. Canvas edits remain available.</p>
               )}
               {mermaidRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{mermaidRenderMessage}</p> : null}
+            </aside>
+            <aside className="absolute bottom-4 right-4 z-10 max-h-64 w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="AI scene panel">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]">AI scene JSON</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">bounded schema</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Structured AI scene objects</h2>
+              <p className="mt-1 text-xs text-zinc-600">Paste JSON with elements for rectangle, ellipse, diamond, text, line, or arrow. Invalid JSON fails safely without saving or replacing the scene.</p>
+              <textarea
+                className="mt-3 min-h-24 w-full rounded-lg border border-zinc-300 bg-white p-3 font-mono text-[11px] text-zinc-900"
+                aria-label="AI scene JSON input"
+                value={aiSceneText}
+                onChange={(event) => setAiSceneText(event.target.value)}
+                spellCheck={false}
+              />
+              <Button type="button" size="sm" className="mt-3" onClick={requestAiSceneRender} disabled={persistence.saveState === "loading"}>
+                Render AI scene JSON
+              </Button>
+              {aiSceneRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{aiSceneRenderMessage}</p> : null}
             </aside>
             {canRenderEngine ? (
               <CanvasEngineHost
