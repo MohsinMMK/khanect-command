@@ -18,7 +18,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes. (verified 2026-05-19)
 - [x] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement. (verified 2026-05-19)
 - [x] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation. (verified 2026-05-19)
-- [ ] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration.
+- [x] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration. (verified 2026-05-19)
 - [ ] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence.
 - [ ] **Phase 32: Review Widgets** - Add comments, annotations, sticky clustering, voting, and section widgets.
 - [ ] **Phase 33: Exports and Docs** - Add frames-as-slides, PPTX/PNG/SVG, Markdown export, and diagram-as-code sync warnings.
@@ -131,6 +131,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 29.  
 **Requirements**: EVID-01, EVID-02, EVID-03, EVID-04.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-19. Generated canvas artifacts attach transcript evidence refs, selected objects show evidence/missing-evidence state, transcript links highlight source segments where supported, and selected generated labels can regenerate deterministically from linked context.  
 **Success Criteria**:
 1. Scene objects can store source refs to transcript segments, agenda chunks, decisions, action items, research results, or summaries.
 2. Selecting an object shows evidence in a side panel.
@@ -187,6 +188,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 | Sticky-note clustering | Phase 32 | Pending |
 | Voting / prioritization | Phase 32 | Pending |
 | AI diagram from text/STT | Phase 29 | Complete |
+| Transcript evidence links | Phase 30 | Complete |
 | Diagram-as-code sync | Phase 33 | Pending |
 | Section widgets | Phase 32 | Pending |
 | Technical doc export | Phase 33 | Pending |
