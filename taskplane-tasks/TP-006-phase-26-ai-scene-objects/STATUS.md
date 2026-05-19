@@ -22,11 +22,11 @@
 ### Step 1: Inspect and design AI scene schema
 **Status:** 🟨 In Progress
 
-- [ ] Current canvas element/source metadata patterns identified
-- [ ] Bounded AI scene schema defined
-- [ ] Validation and conversion strategy decided
-- [ ] Approach/risks recorded in this STATUS.md
-- [ ] Targeted existing canvas tests run before changes
+- [x] Current canvas element/source metadata patterns identified
+- [x] Bounded AI scene schema defined
+- [x] Validation and conversion strategy decided
+- [x] Approach/risks recorded in this STATUS.md
+- [x] Targeted existing canvas tests run before changes
 
 ---
 
@@ -83,6 +83,10 @@
 ## Discoveries
 
 - Phase 26 starts after TP-005 Phase 25 completion. Phase 25 Mermaid source/render/open-in-canvas flow is verified with automated UI evidence.
+- Step 1 design: current canvas source type union already includes `ai_scene`; Excalidraw element metadata uses `customData.khanect.source` (`mermaid` today) and scene metadata uses `scene_json.khanect` plus persisted `source_type/source_text/status/last_error/version`.
+- Bounded AI scene schema will accept object input with optional `title`, `metadata`, and `elements`; allowed element kinds are rectangle, ellipse, diamond, text, line, and arrow with finite coordinates/sizes, optional text/label, bounded color strings, and no arbitrary engine payload passthrough.
+- Validation/conversion strategy: add frontend pure converter beside Mermaid converter, validate unknown JSON before creating Excalidraw-style elements, return `{ ok:false, error }` for invalid scenes, mark generated elements with `customData.khanect.source = "ai_scene"`, merge by replacing prior AI-generated elements while preserving manual/Mermaid elements, and only call replace/save after valid conversion.
+- Risk: persistence hook currently downgrades non-Mermaid saves to `manual`; Phase 26 must preserve `ai_scene` source metadata or store AI scene provenance in scene JSON when mixed with manual/Mermaid objects.
 
 | 2026-05-19 09:01 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 09:01 | Step 0 started | Preflight |
