@@ -21,7 +21,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration. (verified 2026-05-19)
 - [x] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence. (verified 2026-05-20)
 - [x] **Phase 32: Review Widgets** - Add comments, annotations, sticky clustering, voting, and section widgets. (verified 2026-05-20)
-- [ ] **Phase 33: Exports and Docs** - Add frames-as-slides, PPTX/PNG/SVG, Markdown export, and diagram-as-code sync warnings.
+- [x] **Phase 33: Exports and Docs** - Add frames-as-slides, honest slides-ready Markdown/PNG/SVG, technical Markdown export, and diagram-as-code sync warnings. (verified 2026-05-20)
 
 ## Phase Details
 
@@ -183,7 +183,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 |---|---|---|
 | Smart diagram auto-layout | Phase 31 | Complete |
 | Shape/icon libraries | Phase 28 / 31 | Complete — Phase 28 libraries verified; Phase 31 templates/connectors verified |
-| Frames as slides | Phase 33 | Pending |
+| Frames as slides | Phase 33 | Complete — verified as honest local slides-ready Markdown export; PPTX binary not claimed |
 | Connector intelligence | Phase 31 | Complete |
 | Comments + annotations | Phase 32 | Complete |
 | Templates | Phase 31 | Complete |
@@ -191,9 +191,9 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 | Voting / prioritization | Phase 32 | Complete |
 | AI diagram from text/STT | Phase 29 | Complete |
 | Transcript evidence links | Phase 30 | Complete |
-| Diagram-as-code sync | Phase 33 | Pending |
+| Diagram-as-code sync | Phase 33 | Complete — supported Mermaid render path plus visible unsupported reverse-sync warning |
 | Section widgets | Phase 32 | Complete |
-| Technical doc export | Phase 33 | Pending |
+| Technical doc export | Phase 33 | Complete |
 
 ## Post-Milestone Focus
 
