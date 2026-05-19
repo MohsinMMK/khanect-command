@@ -1,10 +1,10 @@
 # TP-011: Phase 31 Smart Layout and Connectors — Status
 
-**Current Step:** Step 3: Implement connectors and templates
+**Current Step:** Step 4: Testing and QA
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 6
+**Review Counter:** 7
 **Iteration:** 1
 **Size:** M
 
@@ -46,7 +46,7 @@
 ---
 
 ### Step 3: Implement connectors and templates
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Connectors attach to shapes and remain attached when shapes move where supported
 - [x] Template endpoint shapes include reverse boundElements arrow refs
@@ -58,7 +58,7 @@
 ---
 
 ### Step 4: Testing and QA
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] FULL web test suite passing: `npm run test` from `apps/web`
 - [ ] Web build passing: `npm run build` from `apps/web`
@@ -100,3 +100,4 @@
 | 2026-05-19 18:46 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-19 18:51 | Review R005 | plan Step 3: APPROVE |
 | 2026-05-19 18:56 | Review R006 | code Step 3: REVISE |
+| 2026-05-19 18:59 | Review R007 | code Step 3: APPROVE |
