@@ -5,6 +5,7 @@ import {
   updateCanvasScene,
   type CanvasScene,
   type CanvasSceneJson,
+  type CanvasSceneSourceType,
 } from "../api";
 import type { CanvasPersistenceState, CanvasSaveState } from "./canvasTypes";
 
@@ -20,6 +21,28 @@ function isConflictBody(value: unknown): value is ConflictBody {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sceneHasSource(sceneJson: CanvasSceneJson, source: "aiScene" | "mermaid"): boolean {
+  const khanect = sceneJson.khanect;
+  return isRecord(khanect) && isRecord(khanect[source]);
+}
+
+export function sourcePayloadForCanvasSave(scene: CanvasScene | null, nextScene: CanvasSceneJson): { source_type: CanvasSceneSourceType; source_text: string } {
+  if (scene?.source_type === "mermaid" || sceneHasSource(nextScene, "mermaid")) {
+    return { source_type: "mermaid", source_text: scene?.source_text ?? "" };
+  }
+  if (scene?.source_type === "ai_scene" || sceneHasSource(nextScene, "aiScene")) {
+    return { source_type: "ai_scene", source_text: scene?.source_type === "ai_scene" ? scene.source_text : "" };
+  }
+  if (scene?.source_type === "artifact") {
+    return { source_type: "artifact", source_text: scene.source_text ?? "" };
+  }
+  return { source_type: "manual", source_text: "" };
 }
 
 export function useCanvasScenePersistence(meetingId?: string): CanvasPersistenceState {
@@ -81,13 +104,11 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
     setConflictScene(null);
 
     try {
-      const sourceType = scene?.source_type === "mermaid" ? "mermaid" : "manual";
-      const sourceText = sourceType === "mermaid" ? scene?.source_text ?? "" : "";
+      const sourcePayload = sourcePayloadForCanvasSave(scene, currentScene);
       const updated = await updateCanvasScene(sceneId, {
         version,
         scene_json: currentScene,
-        source_type: sourceType,
-        source_text: sourceText,
+        ...sourcePayload,
       });
       sceneIdRef.current = updated.id;
       versionRef.current = updated.version;
@@ -105,7 +126,7 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
       setSaveState("failed");
       setError(errorMessage(saveError));
     }
-  }, [scene?.source_text, scene?.source_type]);
+  }, [scene]);
 
   const scheduleSave = useCallback(
     (nextScene: CanvasSceneJson) => {
