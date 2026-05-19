@@ -43,7 +43,7 @@
 ---
 
 ### Step 3: Coexistence and persistence safety
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] AI-generated objects merge with manual and Mermaid-generated scene data
 - [ ] Invalid AI scenes do not mutate or corrupt saved scene
