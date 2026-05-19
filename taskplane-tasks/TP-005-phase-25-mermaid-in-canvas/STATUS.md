@@ -1,11 +1,11 @@
 # TP-005: Phase 25 Mermaid in Canvas — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 1: Inspect Mermaid/artifact integration design
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 > **Hydration:** Checkboxes represent meaningful outcomes. Worker may expand steps when runtime discoveries warrant it.
@@ -13,11 +13,11 @@
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required docs and task files exist
-- [ ] Phase 24 verification and current canvas architecture understood
-- [ ] Existing artifact/source metadata and open-in-canvas paths located
+- [x] Required docs and task files exist
+- [x] Phase 24 verification and current canvas architecture understood
+- [x] Existing artifact/source metadata and open-in-canvas paths located
 
 ---
 
@@ -86,3 +86,6 @@
 ## Discoveries
 
 - Phase 25 starts after TP-004 Phase 24 completion. Phase 24 manual tools, export smoke, clear confirmation, and persistence regression are verified.
+
+| 2026-05-19 07:07 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 07:07 | Step 0 started | Preflight |
