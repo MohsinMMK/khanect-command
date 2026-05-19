@@ -235,6 +235,55 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByText("Generated object has no linked evidence.")).toBeInTheDocument();
   });
 
+  it("wires selected-object review controls to scene metadata", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        scene_json: {
+          elements: [{ id: "shape-1", type: "rectangle", customData: { khanect: { source: "ai_scene", evidenceRefs: [{ id: "seg-1" }] } } }],
+          appState: {},
+          files: {},
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        { id: "shape-1", type: "rectangle", customData: { khanect: { source: "ai_scene", evidenceRefs: [{ id: "seg-1" }] } } },
+      ]);
+    });
+
+    await user.clear(screen.getByLabelText("Selected object comment"));
+    await user.type(screen.getByLabelText("Selected object comment"), "Approve beta note");
+    await user.click(screen.getByRole("button", { name: "Add comment" }));
+    await user.selectOptions(screen.getByLabelText("Selected object priority"), "high");
+    await user.click(screen.getByRole("button", { name: "Vote up" }));
+
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({
+          id: "shape-1",
+          customData: expect.objectContaining({
+            khanect: expect.objectContaining({
+              source: "ai_scene",
+              evidenceRefs: [{ id: "seg-1" }],
+              review: expect.objectContaining({
+                comments: expect.arrayContaining([expect.objectContaining({ text: "Approve beta note" })]),
+                votes: 1,
+                priority: "high",
+              }),
+            }),
+          }),
+        }),
+      ]),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+  });
+
   it("regenerates selected generated object labels from linked evidence", async () => {
     const user = userEvent.setup();
     const scheduleSave = vi.fn();

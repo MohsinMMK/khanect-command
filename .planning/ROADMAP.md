@@ -20,7 +20,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation. (verified 2026-05-19)
 - [x] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration. (verified 2026-05-19)
 - [x] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence. (verified 2026-05-20)
-- [ ] **Phase 32: Review Widgets** - Add comments, annotations, sticky clustering, voting, and section widgets.
+- [x] **Phase 32: Review Widgets** - Add comments, annotations, sticky clustering, voting, and section widgets. (verified 2026-05-20)
 - [ ] **Phase 33: Exports and Docs** - Add frames-as-slides, PPTX/PNG/SVG, Markdown export, and diagram-as-code sync warnings.
 
 ## Phase Details
@@ -157,6 +157,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 31.  
 **Requirements**: REVW-01, REVW-02, REVW-03, REVW-04, REVW-05.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-20. Comments/annotations, sticky notes, deterministic/local clustering, votes/priority, section widgets, persistence, and regression coverage are verified by automated tests, build, backend check, QA notes, and reviewer checks.  
 **Success Criteria**:
 1. User can add comments and annotations to objects.
 2. User can add sticky notes.
@@ -184,14 +185,14 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 | Shape/icon libraries | Phase 28 / 31 | Complete — Phase 28 libraries verified; Phase 31 templates/connectors verified |
 | Frames as slides | Phase 33 | Pending |
 | Connector intelligence | Phase 31 | Complete |
-| Comments + annotations | Phase 32 | Pending |
+| Comments + annotations | Phase 32 | Complete |
 | Templates | Phase 31 | Complete |
-| Sticky-note clustering | Phase 32 | Pending |
-| Voting / prioritization | Phase 32 | Pending |
+| Sticky-note clustering | Phase 32 | Complete |
+| Voting / prioritization | Phase 32 | Complete |
 | AI diagram from text/STT | Phase 29 | Complete |
 | Transcript evidence links | Phase 30 | Complete |
 | Diagram-as-code sync | Phase 33 | Pending |
-| Section widgets | Phase 32 | Pending |
+| Section widgets | Phase 32 | Complete |
 | Technical doc export | Phase 33 | Pending |
 
 ## Post-Milestone Focus

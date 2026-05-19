@@ -12,6 +12,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
+import { reviewMetadataForElement } from "./reviewWidgets";
+import type { CanvasReviewPriority } from "./reviewWidgets";
 import type { CanvasEvidenceRef, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement } from "./canvasTypes";
 
 type InspectorSection = {
@@ -88,13 +90,23 @@ interface CanvasInspectorProps {
   onOpenEvidence?: (ref: CanvasEvidenceRef) => void;
   onRegenerateSelected?: () => void;
   regenerationMessage?: string;
+  onAddComment?: (text: string) => void;
+  onAddAnnotation?: (text: string) => void;
+  onVotePriority?: (voteDelta: number, priority?: CanvasReviewPriority) => void;
 }
 
-export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage }: CanvasInspectorProps) {
+export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority }: CanvasInspectorProps) {
   const [open, setOpen] = useState(true);
+  const [commentText, setCommentText] = useState("Looks good for review");
+  const [annotationText, setAnnotationText] = useState("Needs follow-up context");
+  const [priority, setPriority] = useState<CanvasReviewPriority>("medium");
   const inspectorSections = getInspectorSections(meeting, saveState, version, error);
   const selectedRefs = selectedElements.flatMap(evidenceRefsForElement);
   const generatedMissingEvidence = selectedElements.some((element) => isGeneratedElement(element) && evidenceRefsForElement(element).length === 0);
+  const selectedReview = selectedElements.map(reviewMetadataForElement);
+  const totalVotes = selectedReview.reduce((sum, review) => sum + (typeof review.votes === "number" ? review.votes : 0), 0);
+  const commentCount = selectedReview.reduce((sum, review) => sum + (Array.isArray(review.comments) ? review.comments.length : 0), 0);
+  const annotationCount = selectedReview.reduce((sum, review) => sum + (Array.isArray(review.annotations) ? review.annotations.length : 0), 0);
 
   return (
     <aside
@@ -158,6 +170,25 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
               ) : !generatedMissingEvidence ? (
                 <p className="mt-2 text-xs leading-5 text-zinc-500">Select generated canvas objects to inspect linked meeting evidence.</p>
               ) : null}
+            </section>
+
+            <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" aria-label="Selected object review controls">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Review metadata</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-500">Comments: {commentCount}. Annotations: {annotationCount}. Votes: {totalVotes}.</p>
+              <input className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" aria-label="Selected object comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
+              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}>Add comment</Button>
+              <input className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" aria-label="Selected object annotation" value={annotationText} onChange={(event) => setAnnotationText(event.target.value)} disabled={!selectedElements.length} />
+              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onAddAnnotation?.(annotationText)} disabled={!selectedElements.length || !onAddAnnotation}>Add annotation</Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" className="border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote up</Button>
+                <Button type="button" variant="outline" size="sm" className="border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote down</Button>
+                <select className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" aria-label="Selected object priority" value={priority} onChange={(event) => setPriority(event.target.value as CanvasReviewPriority)} disabled={!selectedElements.length}>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
             </section>
 
             <div className="flex flex-col gap-3">
