@@ -54,12 +54,12 @@
 ### Step 4: Testing and QA
 **Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] Targeted backend tests run if backend code changed
-- [ ] QA validates typed command, transcript intent if feasible, state transitions, completed open, failed surfacing
-- [ ] Evidence saved under `.planning/phases/29-stt-command-to-canvas/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] Targeted backend tests run if backend code changed
+- [x] QA validates typed command, transcript intent if feasible, state transitions, completed open, failed surfacing
+- [x] Evidence saved under `.planning/phases/29-stt-command-to-canvas/artifacts/`
 
 ---
 
