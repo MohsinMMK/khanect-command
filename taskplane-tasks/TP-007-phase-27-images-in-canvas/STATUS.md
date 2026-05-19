@@ -41,7 +41,7 @@
 - [x] Paste and/or drag/drop path added where feasible; unsupported cases documented honestly
 - [x] Image type, size, and dimensions validated before storage/render
 - [x] Recoverable validation errors shown without scene corruption
-- [ ] R004 unsupported file drops intercepted with recoverable validation error and test coverage
+- [x] R004 unsupported file drops intercepted with recoverable validation error and test coverage
 
 ---
 

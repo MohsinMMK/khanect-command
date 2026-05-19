@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KhanectCanvasWorkspace } from "./KhanectCanvasWorkspace";
@@ -389,7 +389,23 @@ describe("KhanectCanvasWorkspace", () => {
     });
 
     expect(mockHost.latestProps?.command).toBe(initialCommand);
+    expect(screen.getByRole("status")).toHaveTextContent("No supported image file found. Use PNG, JPEG, WebP, GIF, or SVG.");
     expect(screen.getByText(/Paste or drop images here. URLs unsupported./)).toBeInTheDocument();
+  });
+
+  it("intercepts unsupported file drops before browser or engine defaults", () => {
+    render(<KhanectCanvasWorkspace />);
+    const dropEvent = createEvent.drop(screen.getByLabelText("Blank Khanect Canvas surface"), {
+      dataTransfer: { files: [new File(["text"], "notes.txt", { type: "text/plain" })] },
+    });
+    const preventDefault = vi.spyOn(dropEvent, "preventDefault");
+    const stopPropagation = vi.spyOn(dropEvent, "stopPropagation");
+
+    fireEvent(screen.getByLabelText("Blank Khanect Canvas surface"), dropEvent);
+
+    expect(preventDefault).toHaveBeenCalled();
+    expect(stopPropagation).toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("No supported image file found. Use PNG, JPEG, WebP, GIF, or SVG.");
   });
 
   it("renders Khanect shortcut help for manual editing", () => {

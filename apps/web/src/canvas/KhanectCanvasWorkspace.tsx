@@ -94,7 +94,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   };
 
   const requestImageAdd = (files: FileList | File[] | null | undefined, source: "upload" | "paste" | "drop") => {
-    const imageFile = Array.from(files ?? []).find((file) => file.type.startsWith("image/"));
+    const fileArray = Array.from(files ?? []);
+    const imageFile = fileArray.find((file) => file.type.startsWith("image/"));
     if (!imageFile) {
       setImageIngestionMessage(source === "paste" ? "No supported image file found on clipboard." : "No supported image file found. Use PNG, JPEG, WebP, GIF, or SVG.");
       return;
@@ -118,8 +119,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const handleCanvasDrop = (event: DragEvent<HTMLElement>) => {
     const files = Array.from(event.dataTransfer.files);
-    if (!files.some((file) => file.type.startsWith("image/"))) return;
+    if (files.length === 0) return;
     event.preventDefault();
+    event.stopPropagation();
     requestImageAdd(files, "drop");
   };
 
