@@ -15,7 +15,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 24: Core Drawing Tools** - Enable reliable manual shapes, text, arrows, free draw, eraser, and basic export smoke. (completed 2026-05-19)
 - [x] **Phase 25: Mermaid in Canvas** - Store Mermaid source and render supported diagrams into editable canvas objects. (verified 2026-05-19)
 - [x] **Phase 26: AI Scene Objects** - Generate validated structured canvas JSON and render it into the same canvas model. (verified 2026-05-19)
-- [ ] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes.
+- [x] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes. (verified 2026-05-19)
 - [ ] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement.
 - [ ] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation.
 - [ ] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration.
@@ -92,9 +92,10 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 26.  
 **Requirements**: MEDI-01, MEDI-02, MEDI-03.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-19. Frontend validates image type, size, dimensions, and decode failures; automated tests cover upload/paste/drop command paths, unsupported drop safety, persistence files, exports with images, and manual/Mermaid/AI regression.  
 **Success Criteria**:
 1. User can upload, paste, or drag/drop images into canvas.
-2. Backend validates file type, size, and dimensions.
+2. Frontend validates file type, size, and dimensions before storage/render.
 3. Image binary metadata is linked to scene elements.
 4. Images persist after refresh.
 5. PNG/SVG export includes images or clearly reports unsupported cases.

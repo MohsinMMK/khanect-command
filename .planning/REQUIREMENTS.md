@@ -30,9 +30,9 @@
 
 ### Media and Libraries
 
-- [ ] **MEDI-01**: User can upload, paste, or drag/drop images into the canvas.
-- [ ] **MEDI-02**: Image files are validated for type, size, and dimensions before storage.
-- [ ] **MEDI-03**: Canvas images persist across refresh and appear in exports.
+- [x] **MEDI-01**: User can upload, paste, or drag/drop images into the canvas.
+- [x] **MEDI-02**: Image files are validated for type, size, and dimensions before storage.
+- [x] **MEDI-03**: Canvas images persist across refresh and appear in exports.
 - [ ] **LIBR-01**: User can add icons and shapes from Khanect technical libraries.
 - [ ] **LIBR-02**: AI can request library icons by semantic name with safe fallback when missing.
 
@@ -99,7 +99,7 @@
 | CANV | Phase 22-24 | Complete |
 | ARTC | Phase 23-25 | Partial — ARTC-01/02/03 complete; ARTC-04 pending |
 | MIXD | Phase 25-26 | Partial — Mermaid source/render complete; AI scene coexistence/failure pending |
-| MEDI | Phase 27 | Pending |
+| MEDI | Phase 27 | Complete |
 | LIBR | Phase 28 | Pending |
 | STTC | Phase 29 | Pending |
 | EVID | Phase 30 | Pending |
@@ -111,4 +111,4 @@
 
 ---
 *Requirements defined: 2026-05-18*  
-*Last updated: 2026-05-18 after Khanect Canvas milestone definition*
+*Last updated: 2026-05-19 after Phase 27 Images in Canvas verification*
