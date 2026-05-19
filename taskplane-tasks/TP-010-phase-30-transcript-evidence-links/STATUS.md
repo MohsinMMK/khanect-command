@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -30,6 +30,7 @@
 - [ ] Bounded deterministic selected object/region regeneration flow defined
 - [ ] Risks/approach recorded in this STATUS.md
 - [ ] Targeted baseline tests run before changes
+- [ ] R001 revision: concrete Step 1 design artifact records versioned evidence schema, EVID-01 ref types, attachment path, UI/navigation behavior, bounded regeneration rules, backward compatibility, and risks
 
 ---
 
@@ -90,6 +91,8 @@
 - Preflight schema notes: CanvasScene.scene_json is open JSON and web CanvasSceneJson is Record<string, unknown>; objects already carry `customData.khanect.source` (`ai_scene`, `canvas_artifact`, `library`, etc.). Selection currently lives inside Excalidraw appState selectedElementIds and is only used in CanvasEngineHost for delete-selected; no selected-object callback exists yet.
 - Phase 29 flow notes: canvas artifacts enqueue `JobRun.input.bounded_context.transcript_segments` from last 5 transcript segments; deterministic `build_canvas_scene_artifact()` creates editable Excalidraw scene, currently storing `sourceSegment` per generated rectangle/text and `khanect.canvasArtifact.boundedContextSegments` scene metadata.
 - Transcript/meeting UI notes: MeetingDashboard owns segments snapshot and displays TranscriptPanel articles keyed by segment id, but Canvas workspace only receives id/title/status through CanvasMeetingContext. Existing navigation affordance from Canvas is `onOpenMeetings`; no direct transcript highlight prop exists yet.
+- R001 suggestion: compact schema should prefer object-level `customData.khanect.evidenceRefs[]` plus scene-level `khanect.evidence` index/version to preserve persistence without duplicating large transcript text.
 
 | 2026-05-19 18:07 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 18:07 | Step 0 started | Preflight |
+| 2026-05-19 18:09 | Review R001 | plan Step 1: REVISE |
