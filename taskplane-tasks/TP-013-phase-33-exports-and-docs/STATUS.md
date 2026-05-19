@@ -1,0 +1,92 @@
+# TP-013: Phase 33 Exports and Docs — Status
+
+**Current Step:** Not Started
+**Status:** 🔵 Ready for Execution
+**Last Updated:** 2026-05-20
+**Review Level:** 2
+**Review Counter:** 0
+**Iteration:** 0
+**Size:** M
+
+---
+
+### Step 0: Preflight
+**Status:** ⬜ Not Started
+
+- [ ] Required docs/task files exist
+- [ ] Current export/download helpers and Excalidraw export capabilities understood
+- [ ] Current scene metadata for Mermaid/source, evidence, review widgets, and frames candidate understood
+- [ ] Dependency feasibility for PPTX/slides export understood
+
+---
+
+### Step 1: Design frames, exports, Markdown, and sync warnings
+**Status:** ⬜ Not Started
+
+- [ ] Frame metadata schema and named-frame UI controls defined
+- [ ] Presentation/slides export strategy and honest PPTX limitation if needed defined
+- [ ] PNG/SVG export strategy defined
+- [ ] Markdown export content defined: diagram, decisions, action items, sources, evidence, review widgets
+- [ ] Mermaid/source sync supported paths and unsupported-warning behavior defined
+- [ ] Preservation rules and no-fake-success policy defined
+- [ ] Risks/approach recorded in this STATUS.md
+- [ ] Targeted baseline tests run before changes
+
+---
+
+### Step 2: Implement frames and visual exports
+**Status:** ⬜ Not Started
+
+- [ ] User can create named frames on canvas
+- [ ] Frame metadata persists in scene JSON
+- [ ] Frames export as presentation/slides deliverable using honest local implementation
+- [ ] Canvas exports to PNG
+- [ ] Canvas exports to SVG
+- [ ] Export failures surface honest errors
+
+---
+
+### Step 3: Implement Markdown export and diagram-as-code sync warnings
+**Status:** ⬜ Not Started
+
+- [ ] Markdown export includes diagram summary
+- [ ] Markdown export includes decisions, action items, review widgets, and sources/evidence refs
+- [ ] Mermaid/source sync shows supported updates where safe
+- [ ] Unsupported sync cases show visible warning, not silent failure
+- [ ] Existing evidence/review/layout/template metadata preserved
+
+---
+
+### Step 4: Testing and QA
+**Status:** ⬜ Not Started
+
+- [ ] FULL web test suite passing: `npm run test` from `apps/web`
+- [ ] Web build passing: `npm run build` from `apps/web`
+- [ ] Backend check passing: `python manage.py check` from `apps/api`
+- [ ] Targeted backend tests run if backend code changed
+- [ ] QA validates named frames, slides export, PNG/SVG, Markdown, sync warnings, persistence, and regressions
+- [ ] Evidence saved under `.planning/phases/33-exports-and-docs/artifacts/`
+
+---
+
+### Step 5: Documentation and delivery
+**Status:** ⬜ Not Started
+
+- [ ] `33-VERIFICATION.md` created
+- [ ] `REQUIREMENTS.md` updated only for verified requirements
+- [ ] `ROADMAP.md` updated only if Phase 33 verified
+- [ ] `STATE.md` current/next phase and v1.3 milestone readiness updated
+- [ ] `.DONE` only after all complete
+
+---
+
+## Reviews
+
+| # | Type | Step | Verdict | File |
+|---|------|------|---------|------|
+
+---
+
+## Discoveries
+
+- Phase 33 starts after TP-012 Phase 32 completion. This is final v1.3 Canvas phase.
