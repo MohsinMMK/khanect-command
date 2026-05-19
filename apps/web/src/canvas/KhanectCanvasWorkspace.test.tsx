@@ -86,6 +86,42 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
   });
 
+  it("renders searchable technical library and inserts editable library symbols", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ saveState: "idle", scheduleSave });
+    render(<KhanectCanvasWorkspace />);
+
+    expect(screen.getByLabelText("Khanect technical library")).toHaveTextContent("Users");
+    expect(screen.getByLabelText("Khanect technical library")).toHaveTextContent("API");
+    expect(screen.getByLabelText("Khanect technical library")).toHaveTextContent("Database");
+    await user.type(screen.getByLabelText("Search Khanect technical library"), "queue");
+    expect(screen.getByLabelText("Khanect library results")).toHaveTextContent("Queue");
+    expect(screen.queryByRole("button", { name: /Database/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Queue/ }));
+
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({
+      type: "replace-scene",
+      scene: expect.objectContaining({
+        elements: expect.arrayContaining([expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "library", semanticName: "queue" }) }) })]),
+      }),
+    }));
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({ elements: expect.any(Array) }));
+    expect(screen.getByRole("status")).toHaveTextContent("Inserted Queue library icon.");
+  });
+
+  it("shows honest library empty and loading states", async () => {
+    const user = userEvent.setup();
+    setPersistence({ saveState: "loading" });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+
+    await user.type(screen.getByLabelText("Search Khanect technical library"), "missing-symbol");
+
+    expect(screen.getByText("Library insert waits for saved scene load.")).toBeInTheDocument();
+    expect(screen.getByText(/No library symbols match/)).toBeInTheDocument();
+  });
+
   it("renders bound toolbar controls for required Phase 24 drawing tools", () => {
     render(<KhanectCanvasWorkspace />);
 

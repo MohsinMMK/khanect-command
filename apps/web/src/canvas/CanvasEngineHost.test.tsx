@@ -64,6 +64,26 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
     }));
   });
 
+  it("hydrates library scene elements for reload", async () => {
+    render(<CanvasEngineHost initialScene={{ elements: [{ id: "lib", type: "rectangle", customData: { khanect: { source: "library", semanticName: "api" } } }], appState: {}, files: {} }} />);
+
+    expect(latestProps?.initialData).toEqual(expect.objectContaining({
+      elements: [expect.objectContaining({ id: "lib", customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "library", semanticName: "api" }) }) })],
+    }));
+  });
+
+  it("passes library elements into PNG export", async () => {
+    mockApi.getSceneElements.mockReturnValue([{ id: "lib", type: "rectangle", customData: { khanect: { source: "library", semanticName: "api" } } }] as never);
+
+    render(<CanvasEngineHost exportRequest={{ id: 3, format: "png" }} />);
+    await act(async () => {});
+
+    expect(exportMocks.exportToBlob).toHaveBeenCalledWith(expect.objectContaining({
+      elements: [expect.objectContaining({ id: "lib", customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "library", semanticName: "api" }) }) })],
+      mimeType: "image/png",
+    }));
+  });
+
   it("passes image files into PNG export", async () => {
     mockApi.getSceneElements.mockReturnValue([{ id: "img", type: "image", fileId: "file-1" }] as never);
     mockApi.getFiles.mockReturnValue({ "file-1": { id: "file-1", mimeType: "image/png", dataURL: "data:image/png;base64,abc", created: 1 } });

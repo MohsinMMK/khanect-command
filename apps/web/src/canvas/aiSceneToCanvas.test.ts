@@ -31,6 +31,36 @@ describe("convertAiSceneToCanvasScene", () => {
     ]));
   });
 
+  it("renders known semantic library icons as editable AI scene library items", () => {
+    const result = convertAiSceneToCanvasScene({
+      title: "Architecture",
+      elements: [{ id: "api-service", type: "library_icon", semanticName: "api", x: 100, y: 120 }],
+    });
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.warnings).toEqual([]);
+    expect(result.scene.elements).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: expect.stringContaining("khanect-ai-api-service"),
+        customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "ai_scene", semanticName: "api", libraryItemId: "api" }) }),
+      }),
+    ]));
+  });
+
+  it("falls missing semantic library icons back to safe labeled shapes", () => {
+    const result = convertAiSceneToCanvasScene({
+      title: "Architecture",
+      elements: [{ id: "mystery", type: "library_icon", semanticName: "gpu_cluster", x: 100, y: 120 }],
+    });
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.warnings[0]).toContain("Missing library icon");
+    expect(result.scene.elements).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "rectangle", customData: expect.objectContaining({ khanect: expect.objectContaining({ missingLibraryIcon: "gpu_cluster" }) }) }),
+      expect.objectContaining({ type: "text", text: "Missing: gpu_cluster" }),
+    ]));
+  });
+
   it("rejects invalid AI scene JSON without returning a scene", () => {
     const result = convertAiSceneToCanvasScene({ elements: [{ type: "image", x: 0, y: 0 }] });
 

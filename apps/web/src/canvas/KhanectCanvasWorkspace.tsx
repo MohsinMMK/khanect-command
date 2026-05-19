@@ -9,6 +9,8 @@ import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneToCanvas";
+import { buildLibraryScene, filterCanvasLibraryItems } from "./libraryCatalog";
+import type { CanvasLibraryItem } from "./libraryCatalog";
 import { deriveMermaidSourceState } from "./mermaidSource";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
@@ -51,6 +53,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [libraryMessage, setLibraryMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const [aiSceneText, setAiSceneText] = useState(`{
@@ -75,6 +79,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     sceneJson: persistence.scene?.scene_json,
   });
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
+  const libraryItems = useMemo(() => filterCanvasLibraryItems(libraryQuery), [libraryQuery]);
 
   useEffect(() => {
     latestSceneRef.current = persistence.scene?.scene_json ?? null;
@@ -123,6 +128,21 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     event.preventDefault();
     event.stopPropagation();
     requestImageAdd(files, "drop");
+  };
+
+  const requestLibraryInsert = (item: CanvasLibraryItem) => {
+    if (!canRenderEngine) {
+      setLibraryMessage("Library unavailable while saved scene loads.");
+      return;
+    }
+
+    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
+    const offset = (currentCount % 6) * 24;
+    const nextScene = buildLibraryScene(item, latestSceneRef.current ?? persistence.scene?.scene_json, 140 + offset, 140 + offset);
+    latestSceneRef.current = nextScene;
+    setLibraryMessage(`Inserted ${item.label} library ${item.kind}.`);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
   };
 
   const requestMermaidRender = () => {
@@ -241,6 +261,37 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {imageIngestionMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{imageIngestionMessage}</p> : null}
             </div>
+            <aside className="absolute right-4 top-4 z-10 max-h-72 w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Khanect technical library">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]">Library</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">technical symbols</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Khanect technical library</h2>
+              <p className="mt-1 text-xs text-zinc-600">Search bounded first-party icons and shapes. Inserted items stay editable and save with scene JSON.</p>
+              <input
+                className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+                aria-label="Search Khanect technical library"
+                placeholder="Search users, API, database…"
+                value={libraryQuery}
+                onChange={(event) => setLibraryQuery(event.target.value)}
+              />
+              {libraryItems.length ? (
+                <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Khanect library results">
+                  {libraryItems.map((item) => (
+                    <Button key={item.id} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestLibraryInsert(item)} disabled={!canRenderEngine}>
+                      <span>
+                        <span className="block text-xs font-semibold">{item.label}</span>
+                        <span className="block text-[10px] uppercase tracking-wide text-zinc-500">{item.kind}</span>
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500" role="status">No library symbols match “{libraryQuery}”. Try users, API, database, queue, cache, worker, AI model, search, storage, server, or cloud.</p>
+              )}
+              {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
+              {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
+            </aside>
             <aside className="absolute bottom-4 left-4 z-10 max-h-56 w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Mermaid source panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]">Mermaid source</Badge>

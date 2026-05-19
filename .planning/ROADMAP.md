@@ -16,7 +16,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 25: Mermaid in Canvas** - Store Mermaid source and render supported diagrams into editable canvas objects. (verified 2026-05-19)
 - [x] **Phase 26: AI Scene Objects** - Generate validated structured canvas JSON and render it into the same canvas model. (verified 2026-05-19)
 - [x] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes. (verified 2026-05-19)
-- [ ] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement.
+- [x] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement. (verified 2026-05-19)
 - [ ] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation.
 - [ ] **Phase 30: Transcript Evidence Links** - Link canvas objects to transcript/context sources and support selected-region regeneration.
 - [ ] **Phase 31: Smart Layout and Connectors** - Add auto-layout, tidy, snapping, and connector intelligence.
@@ -105,6 +105,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 27.  
 **Requirements**: LIBR-01, LIBR-02, DIAG-05.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-19. First-party bounded technical library supports user insert/search and AI semantic icon placement with safe fallback; automated tests cover persistence/export metadata and regression preservation.  
 **Success Criteria**:
 1. User can search and insert technical icons/shapes.
 2. Libraries include users, client, API, database, queue, cache, worker, AI model, search, storage, server/cloud.
@@ -177,7 +178,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 | Feature | Phase | Status |
 |---|---|---|
 | Smart diagram auto-layout | Phase 31 | Pending |
-| Shape/icon libraries | Phase 28 / 31 | Pending |
+| Shape/icon libraries | Phase 28 / 31 | Partial — Phase 28 libraries verified; Phase 31 templates/connectors pending |
 | Frames as slides | Phase 33 | Pending |
 | Connector intelligence | Phase 31 | Pending |
 | Comments + annotations | Phase 32 | Pending |
