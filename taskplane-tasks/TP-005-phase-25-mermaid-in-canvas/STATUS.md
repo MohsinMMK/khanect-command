@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 4
+**Review Counter:** 5
 **Iteration:** 2
 **Size:** M
 
@@ -50,6 +50,8 @@
 - [x] Mermaid-generated and manually added objects coexist in the same saved scene
 - [x] Invalid Mermaid fails without mutating/corrupting the saved scene
 - [x] Unsupported Mermaid syntax documented or shown honestly
+- [ ] Merge rendered Mermaid elements with existing manual scene data instead of replacing manual objects
+- [ ] Ensure rendered Mermaid scene becomes visible/editable immediately after render action
 
 ---
 
@@ -90,6 +92,7 @@
 - Supported Mermaid subset for Phase 25: simple `flowchart`/`graph` diagrams with directions `TD/TB/LR/RL/BT`, node declarations/labels (`A[Label]`, `A(Label)`, `A{Label}`), and directed/undirected edges (`-->`, `---`) with optional pipe labels. Unsupported syntax must remain honest, not silently corrupt scenes.
 - Conversion strategy: parse Mermaid source in frontend into engine-agnostic Excalidraw scene elements, create editable rectangles/diamonds/ellipses/text and arrow/line connectors with stable Mermaid metadata, then save source text beside converted scene. Invalid parse must report error and leave existing saved scene untouched.
 - Risks: Excalidraw element internals are engine-specific; keep converter isolated under canvas boundary. Open-scene route currently ignores scene id because product has one scene per meeting; direct Mermaid artifact open should link meeting scene to artifact before route change.
+- Review R005 suggestions: consider idempotent re-render by replacing prior Mermaid-generated objects via `customData.khanect.source === "mermaid"` instead of appending duplicates.
 
 | 2026-05-19 07:07 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 07:07 | Step 0 started | Preflight |
@@ -97,5 +100,7 @@
 | 2026-05-19 07:12 | Review R002 | plan Step 2: APPROVE |
 | 2026-05-19 07:15 | Review R003 | code Step 2: APPROVE |
 | 2026-05-19 07:16 | Review R004 | plan Step 3: APPROVE |
+| 2026-05-19 12:51 | Review R005 | code Step 3: REVISE |
 
 | 2026-05-19 07:17 | Worker iter 1 | done in 592s, tools: 90 |
+| 2026-05-19 07:22 | Review R005 | code Step 3: REVISE |
