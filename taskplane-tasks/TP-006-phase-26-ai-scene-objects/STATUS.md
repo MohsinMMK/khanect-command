@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -37,6 +37,8 @@
 - [x] AI scene JSON validated before rendering/persistence
 - [x] Valid AI elements converted into editable canvas elements with stable Khanect metadata
 - [x] Honest recoverable errors shown for invalid AI scenes
+- [ ] Bound line/arrow dimensions with signed safe range and tests
+- [ ] Reject duplicate normalized AI element ids with recoverable error and tests
 
 ---
 
@@ -87,8 +89,10 @@
 - Bounded AI scene schema will accept object input with optional `title`, `metadata`, and `elements`; allowed element kinds are rectangle, ellipse, diamond, text, line, and arrow with finite coordinates/sizes, optional text/label, bounded color strings, and no arbitrary engine payload passthrough.
 - Validation/conversion strategy: add frontend pure converter beside Mermaid converter, validate unknown JSON before creating Excalidraw-style elements, return `{ ok:false, error }` for invalid scenes, mark generated elements with `customData.khanect.source = "ai_scene"`, merge by replacing prior AI-generated elements while preserving manual/Mermaid elements, and only call replace/save after valid conversion.
 - Risk: persistence hook currently downgrades non-Mermaid saves to `manual`; Phase 26 must preserve `ai_scene` source metadata or store AI scene provenance in scene JSON when mixed with manual/Mermaid objects.
+- Reviewer R003 suggestion: no configured web `typecheck`, `lint`, or `format:check`; targeted AI converter test and web build passed during review with Vite chunk-size warning only.
 
 | 2026-05-19 09:01 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 09:01 | Step 0 started | Preflight |
 | 2026-05-19 09:04 | Review R001 | code Step 1: APPROVE |
 | 2026-05-19 09:05 | Review R002 | plan Step 2: APPROVE |
+| 2026-05-19 09:09 | Review R003 | code Step 2: REVISE |
