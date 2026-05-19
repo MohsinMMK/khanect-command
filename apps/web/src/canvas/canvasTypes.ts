@@ -45,6 +45,10 @@ export type CanvasEngineCommand =
   | "delete-selected"
   | "clear";
 
+export type CanvasEngineCommandRequest =
+  | { id: number; type: "delete-selected" | "clear" }
+  | { id: number; type: "replace-scene"; scene: CanvasSceneJson };
+
 export type CanvasExportFormat = "png" | "svg";
 
 export type CanvasExportStatus =
@@ -75,7 +79,7 @@ export interface CanvasEngineHostProps {
   /** Selected Khanect tool requested by shell chrome. */
   activeTool?: CanvasToolId;
   /** One-shot command requested by shell chrome. */
-  command?: { id: number; type: CanvasEngineCommand } | null;
+  command?: CanvasEngineCommandRequest | null;
   /** One-shot export request requested by shell chrome. */
   exportRequest?: { id: number; format: CanvasExportFormat } | null;
   /** Shell mode drives read-only vs edit state in the engine. */

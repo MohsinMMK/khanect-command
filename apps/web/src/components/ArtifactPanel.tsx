@@ -31,6 +31,7 @@ type Props = {
   onRequest: (kind: GeneratedArtifact['kind'], title: string) => Promise<void>;
   onOpenCanvasScene?: (sceneId: string) => void;
   onAttachCanvasScene?: (artifactId: string) => Promise<void>;
+  onOpenArtifactInCanvas?: (artifactId: string) => Promise<void>;
   busy?: boolean;
 };
 
@@ -84,7 +85,7 @@ function downloadArtifact(artifact: GeneratedArtifact): void {
   URL.revokeObjectURL(url);
 }
 
-function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene }: { artifact: GeneratedArtifact; onOpenCanvasScene?: (sceneId: string) => void; onAttachCanvasScene?: (artifactId: string) => Promise<void> }) {
+function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene, onOpenArtifactInCanvas }: { artifact: GeneratedArtifact; onOpenCanvasScene?: (sceneId: string) => void; onAttachCanvasScene?: (artifactId: string) => Promise<void>; onOpenArtifactInCanvas?: (artifactId: string) => Promise<void> }) {
   const [copyStatus, setCopyStatus] = useState('');
   const text = useMemo(() => previewText(artifact), [artifact]);
   const canUseContent = artifact.status === 'ready' && Boolean(text);
@@ -110,6 +111,11 @@ function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene }: {
       ) : (
         <p className="text-muted-foreground">{artifact.kind === 'pptx' ? 'PPTX download will appear when the file is ready.' : 'No binary download is available for this artifact yet.'}</p>
       )}
+      {artifact.kind === 'mermaid' && onOpenArtifactInCanvas ? (
+        <Button variant="default" type="button" onClick={() => void onOpenArtifactInCanvas(artifact.id)} disabled={!canUseContent}>
+          Open in Khanect Canvas
+        </Button>
+      ) : null}
       {artifact.canvas_scene ? (
         <Button variant="outline" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")} disabled={!onOpenCanvasScene}>
           Open attached canvas scene
@@ -151,7 +157,7 @@ function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene }: {
   );
 }
 
-export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene, onAttachCanvasScene, busy = false }: Props) {
+export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene, onAttachCanvasScene, onOpenArtifactInCanvas, busy = false }: Props) {
   const [kind, setKind] = useState<GeneratedArtifact['kind']>('chart');
   const [title, setTitle] = useState('');
 
@@ -206,7 +212,7 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene
             <div>
               <strong>{artifact.title}</strong>
               <p>{kindLabels[artifact.kind]}</p>
-              <ArtifactPreview artifact={artifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={onAttachCanvasScene} />
+              <ArtifactPreview artifact={artifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={onAttachCanvasScene} onOpenArtifactInCanvas={onOpenArtifactInCanvas} />
               {artifact.error_message && <p className="text-destructive">{artifact.error_message}</p>}
             </div>
             <Badge data-status={artifact.status}>{artifact.status}</Badge>

@@ -81,10 +81,13 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
     setConflictScene(null);
 
     try {
+      const sourceType = scene?.source_type === "mermaid" ? "mermaid" : "manual";
+      const sourceText = sourceType === "mermaid" ? scene?.source_text ?? "" : "";
       const updated = await updateCanvasScene(sceneId, {
         version,
         scene_json: currentScene,
-        source_type: "manual",
+        source_type: sourceType,
+        source_text: sourceText,
       });
       sceneIdRef.current = updated.id;
       versionRef.current = updated.version;
@@ -102,7 +105,7 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
       setSaveState("failed");
       setError(errorMessage(saveError));
     }
-  }, []);
+  }, [scene?.source_text, scene?.source_type]);
 
   const scheduleSave = useCallback(
     (nextScene: CanvasSceneJson) => {

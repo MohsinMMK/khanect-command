@@ -13,7 +13,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 22: Canvas Shell** - Add meeting-integrated Khanect Canvas surface and branded app chrome. (completed 2026-05-18)
 - [x] **Phase 23: Scene Persistence** - Save/load scene JSON and attach scenes to meeting artifacts. (completed 2026-05-18)
 - [x] **Phase 24: Core Drawing Tools** - Enable reliable manual shapes, text, arrows, free draw, eraser, and basic export smoke. (completed 2026-05-19)
-- [ ] **Phase 25: Mermaid in Canvas** - Store Mermaid source and render supported diagrams into editable canvas objects.
+- [x] **Phase 25: Mermaid in Canvas** - Store Mermaid source and render supported diagrams into editable canvas objects. (verified 2026-05-19)
 - [ ] **Phase 26: AI Scene Objects** - Generate validated structured canvas JSON and render it into the same canvas model.
 - [ ] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes.
 - [ ] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement.
@@ -66,6 +66,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 24.  
 **Requirements**: MIXD-01, MIXD-02, MIXD-04, MIXD-05, ARTC-02.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-19. Manual browser screenshots unavailable in headless worker; automated UI tests cover source, render, coexistence, persistence payload, and invalid failure.  
 **Success Criteria**:
 1. Mermaid source is stored and visible beside canvas.
 2. Supported Mermaid flowcharts render into editable canvas nodes/connectors.

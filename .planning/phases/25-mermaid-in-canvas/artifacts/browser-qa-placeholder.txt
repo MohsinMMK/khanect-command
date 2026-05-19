@@ -1,0 +1,1 @@
+Screenshot placeholder: browser QA not available in headless worker session. See browser-qa-notes.md for executable test evidence and blocker details.

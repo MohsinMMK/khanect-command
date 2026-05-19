@@ -16,6 +16,7 @@ import {
   type Meeting,
   type WorkflowRun,
 } from '../api';
+import { mermaidSourceFromArtifactContent } from '../canvas/mermaidSource';
 import { connectMeetingSocket } from '../meetingSocket';
 import { initialMeetingState, meetingReducer } from '../meetingReducer';
 import { ActivityFeed } from './ActivityFeed';
@@ -160,18 +161,31 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
     setBusy(true);
     setError('');
     try {
+      const artifact = state.artifacts.find((item) => item.id === artifactId);
+      const mermaidSource = artifact?.kind === 'mermaid' ? mermaidSourceFromArtifactContent(artifact.content_json) : '';
+      if (artifact?.kind === 'mermaid' && !mermaidSource) {
+        throw new Error('Mermaid artifact source is missing. Regenerate the artifact before opening it in canvas.');
+      }
       const scene = await getMeetingCanvasScene(meetingId);
       await updateCanvasScene(scene.id, {
         version: scene.version,
         artifact: artifactId,
-        source_type: 'artifact',
+        source_type: mermaidSource ? 'mermaid' : 'artifact',
+        ...(mermaidSource ? { source_text: mermaidSource } : {}),
       });
       await loadSnapshot();
     } catch (err) {
       setError(String(err));
+      throw err;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function openArtifactInCanvas(artifactId: string) {
+    await attachCanvasSceneToArtifact(artifactId);
+    const scene = await getMeetingCanvasScene(meetingId);
+    onOpenCanvasScene?.(scene.id);
   }
 
   async function runCommand(commandText: string) {
@@ -338,7 +352,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
           </Card>
           <CommandPanel commands={state.commands} onSubmit={runCommand} busy={isBusy} />
           <Separator />
-          <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={attachCanvasSceneToArtifact} busy={isBusy} />
+          <ArtifactPanel meeting={state.meeting} artifacts={state.artifacts} onRequest={createArtifact} onOpenCanvasScene={onOpenCanvasScene} onAttachCanvasScene={attachCanvasSceneToArtifact} onOpenArtifactInCanvas={openArtifactInCanvas} busy={isBusy} />
         </div>
       </div>
     </section>

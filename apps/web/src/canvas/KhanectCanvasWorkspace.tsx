@@ -8,8 +8,10 @@ import { CanvasEngineHost } from "./CanvasEngineHost";
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
+import { deriveMermaidSourceState } from "./mermaidSource";
+import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
-import type { CanvasEngineCommand, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -43,15 +45,21 @@ function exportLabel(status: CanvasExportStatus) {
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
-  const [command, setCommand] = useState<{ id: number; type: CanvasEngineCommand } | null>(null);
+  const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
+  const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const persistence = useCanvasScenePersistence(meeting?.id);
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
   const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
   const exportTone = useMemo(() => (exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary"), [exportStatus.state]);
   const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
   const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
+  const mermaidSource = deriveMermaidSourceState({
+    sourceType: persistence.scene?.source_type,
+    sourceText: persistence.scene?.source_text,
+    sceneJson: persistence.scene?.scene_json,
+  });
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
 
   const requestCommand = (type: CanvasEngineCommand) => {
@@ -65,6 +73,21 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestExport = (format: CanvasExportFormat) => {
     setExportRequest({ id: Date.now(), format });
+  };
+
+  const requestMermaidRender = () => {
+    const result = convertMermaidToCanvasScene(mermaidSource.source);
+    if (!result.ok) {
+      setMermaidRenderMessage(`Mermaid render failed safely: ${result.error}`);
+      return;
+    }
+
+    const mergedScene = mergeMermaidSceneIntoCanvas(persistence.scene?.scene_json, result.scene);
+    setMermaidRenderMessage(
+      `Rendered ${result.nodeCount} nodes and ${result.edgeCount} connectors into editable canvas objects.${result.warnings.length ? ` ${result.warnings.length} unsupported line(s) skipped.` : ""}`,
+    );
+    setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
+    persistence.scheduleSave(mergedScene);
   };
 
   return (
@@ -124,6 +147,26 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
             </div>
+            <aside className="absolute bottom-4 left-4 z-10 max-h-56 w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-xl border border-zinc-200 bg-zinc-50/95 p-4 text-zinc-900 shadow-sm" aria-label="Mermaid source panel">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]">Mermaid source</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">{mermaidSource.sourceType}</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold">Original Mermaid fallback</h2>
+              <p className="mt-1 text-xs text-zinc-600">{mermaidSource.message}</p>
+              <p className="mt-1 text-xs text-zinc-500">Supported now: flowchart/graph TD, TB, LR, RL, BT with simple nodes, labels, and arrows. Unsupported syntax fails or is reported without changing the saved scene.</p>
+              {mermaidSource.source ? (
+                <>
+                  <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
+                  <Button type="button" size="sm" className="mt-3" onClick={requestMermaidRender} disabled={!mermaidSource.isMermaid || persistence.saveState === "loading"}>
+                    Render supported Mermaid
+                  </Button>
+                </>
+              ) : (
+                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">No source to render yet. Canvas edits remain available.</p>
+              )}
+              {mermaidRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{mermaidRenderMessage}</p> : null}
+            </aside>
             {canRenderEngine ? (
               <CanvasEngineHost
                 key={persistence.scene?.id ?? "standalone"}

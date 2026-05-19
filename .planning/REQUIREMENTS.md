@@ -16,14 +16,14 @@
 ### Artifact Integration
 
 - [x] **ARTC-01**: User can attach a canvas scene to a meeting artifact.
-- [ ] **ARTC-02**: User can open a generated artifact directly in Khanect Canvas.
+- [x] **ARTC-02**: User can open a generated artifact directly in Khanect Canvas.
 - [x] **ARTC-03**: System stores source type, source text, scene JSON, version, status, and error metadata for canvas artifacts.
 - [ ] **ARTC-04**: Failed canvas/artifact jobs surface failure in activity and canvas UI.
 
 ### Mixed Diagram Sources
 
-- [ ] **MIXD-01**: Mermaid source can be stored beside the canvas scene.
-- [ ] **MIXD-02**: User can render supported Mermaid diagrams into editable canvas objects.
+- [x] **MIXD-01**: Mermaid source can be stored beside the canvas scene.
+- [x] **MIXD-02**: User can render supported Mermaid diagrams into editable canvas objects.
 - [ ] **MIXD-03**: AI can generate structured canvas objects directly, not only Mermaid text.
 - [ ] **MIXD-04**: Mermaid-generated objects and AI-generated objects can coexist in the same editable canvas.
 - [ ] **MIXD-05**: Invalid Mermaid or invalid AI scene JSON fails safely without corrupting the saved scene.
@@ -97,8 +97,8 @@
 | Requirement Area | Planned Phase | Status |
 |---|---|---|
 | CANV | Phase 22-24 | Complete |
-| ARTC | Phase 23-24 | Pending |
-| MIXD | Phase 25-26 | Pending |
+| ARTC | Phase 23-25 | Partial — ARTC-01/02/03 complete; ARTC-04 pending |
+| MIXD | Phase 25-26 | Partial — Mermaid source/render complete; AI scene coexistence/failure pending |
 | MEDI | Phase 27 | Pending |
 | LIBR | Phase 28 | Pending |
 | STTC | Phase 29 | Pending |
