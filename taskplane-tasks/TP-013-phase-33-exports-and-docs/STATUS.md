@@ -1,6 +1,6 @@
 # TP-013: Phase 33 Exports and Docs — Status
 
-**Current Step:** Step 2: Implement frames and visual exports
+**Current Step:** Step 3: Implement Markdown export and diagram-as-code sync warnings
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -48,7 +48,7 @@
 ---
 
 ### Step 3: Implement Markdown export and diagram-as-code sync warnings
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Markdown export includes diagram summary
 - [ ] Markdown export includes decisions, action items, review widgets, and sources/evidence refs
