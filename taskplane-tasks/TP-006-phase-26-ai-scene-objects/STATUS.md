@@ -57,12 +57,12 @@
 ### Step 4: Testing and QA
 **Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] Targeted Django tests run if backend canvas/artifact code changed
-- [ ] QA completed for valid AI render, invalid safe failure, coexistence after save/reload
-- [ ] Evidence saved under `.planning/phases/26-ai-scene-objects/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] Targeted Django tests run if backend canvas/artifact code changed
+- [x] QA completed for valid AI render, invalid safe failure, coexistence after save/reload
+- [x] Evidence saved under `.planning/phases/26-ai-scene-objects/artifacts/`
 
 ---
 

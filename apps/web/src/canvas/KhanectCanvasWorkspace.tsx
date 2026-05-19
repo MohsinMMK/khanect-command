@@ -12,6 +12,7 @@ import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneTo
 import { deriveMermaidSourceState } from "./mermaidSource";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
+import type { CanvasSceneJson } from "../api";
 import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
