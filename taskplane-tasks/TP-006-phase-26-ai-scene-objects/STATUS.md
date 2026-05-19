@@ -31,7 +31,7 @@
 ---
 
 ### Step 2: Implement AI scene validation and conversion
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Schema/types added for AI scene input and allowed elements
 - [ ] AI scene JSON validated before rendering/persistence
