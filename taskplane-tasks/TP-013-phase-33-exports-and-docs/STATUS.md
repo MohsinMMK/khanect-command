@@ -1,6 +1,6 @@
 # TP-013: Phase 33 Exports and Docs — Status
 
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Design frames, exports, Markdown, and sync warnings
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -21,7 +21,7 @@
 ---
 
 ### Step 1: Design frames, exports, Markdown, and sync warnings
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Frame metadata schema and named-frame UI controls defined
 - [ ] Presentation/slides export strategy and honest PPTX limitation if needed defined
