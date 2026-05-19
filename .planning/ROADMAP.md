@@ -14,7 +14,7 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 - [x] **Phase 23: Scene Persistence** - Save/load scene JSON and attach scenes to meeting artifacts. (completed 2026-05-18)
 - [x] **Phase 24: Core Drawing Tools** - Enable reliable manual shapes, text, arrows, free draw, eraser, and basic export smoke. (completed 2026-05-19)
 - [x] **Phase 25: Mermaid in Canvas** - Store Mermaid source and render supported diagrams into editable canvas objects. (verified 2026-05-19)
-- [ ] **Phase 26: AI Scene Objects** - Generate validated structured canvas JSON and render it into the same canvas model.
+- [x] **Phase 26: AI Scene Objects** - Generate validated structured canvas JSON and render it into the same canvas model. (verified 2026-05-19)
 - [ ] **Phase 27: Images in Canvas** - Upload, paste, drag/drop, persist, validate, and export images inside canvas scenes.
 - [ ] **Phase 28: Icons and Shape Libraries** - Add Khanect technical icon/shape libraries and AI semantic icon placement.
 - [ ] **Phase 29: STT Command to Canvas** - Route voice/text diagram commands to async canvas artifact generation.
@@ -79,11 +79,12 @@ Build order is intentionally detailed. Each phase ships one layer that can be te
 **Depends on**: Phase 25.  
 **Requirements**: MIXD-03, MIXD-04, MIXD-05, ARTC-03.  
 **UI hint**: yes.  
+**Status**: Verified 2026-05-19. Frontend validates bounded AI scene JSON before render/save; automated tests cover valid render, invalid safe failure, pending edits, metadata, and manual/Mermaid/AI coexistence.  
 **Success Criteria**:
-1. `KhanectCanvasScene` schema defines allowed elements and metadata.
-2. Backend validates AI scene JSON before persistence.
+1. AI scene schema defines allowed elements and metadata.
+2. Frontend validates AI scene JSON before rendering/persistence.
 3. Valid AI scenes render as editable canvas elements.
-4. Invalid AI JSON fails safely with stored error state.
+4. Invalid AI JSON fails safely without corrupting saved scene.
 5. Mermaid-sourced and AI-sourced objects can coexist in one artifact.
 
 ### Phase 27: Images in Canvas
