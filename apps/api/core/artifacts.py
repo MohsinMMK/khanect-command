@@ -34,7 +34,25 @@ def _recent_segments(artifact: GeneratedArtifact, limit: int = 5) -> list[Transc
     return list(TranscriptSegment.objects.filter(meeting=artifact.meeting).order_by("-created_at")[:limit])[::-1]
 
 
-def _base_element(element_id: str, element_type: str, x: int, y: int, width: int, height: int, *, background: str = "#f8fafc", source_segment: str | None = None) -> dict:
+def _evidence_ref(segment: TranscriptSegment) -> dict:
+    snippet = segment.text.strip()[:180]
+    return {
+        "type": "transcript_segment",
+        "id": str(segment.id),
+        "meetingId": str(segment.meeting_id),
+        "label": segment.speaker or "Transcript segment",
+        "snippet": snippet,
+        "startMs": segment.start_ms,
+        "endMs": segment.end_ms,
+        "createdAt": segment.created_at.isoformat(),
+        "status": "linked",
+    }
+
+
+def _base_element(element_id: str, element_type: str, x: int, y: int, width: int, height: int, *, background: str = "#f8fafc", source_segment: str | None = None, evidence_refs: list[dict] | None = None) -> dict:
+    khanect = {"source": "canvas_artifact", "sourceSegment": source_segment}
+    if evidence_refs:
+        khanect["evidenceRefs"] = evidence_refs
     return {
         "id": element_id,
         "type": element_type,
@@ -61,15 +79,15 @@ def _base_element(element_id: str, element_type: str, x: int, y: int, width: int
         "updated": 1,
         "link": None,
         "locked": False,
-        "customData": {"khanect": {"source": "canvas_artifact", "sourceSegment": source_segment}},
+        "customData": {"khanect": khanect},
     }
 
 
-def _canvas_element(element_id: str, x: int, y: int, text: str, *, width: int = 220, height: int = 72, source_segment: str | None = None) -> list[dict]:
+def _canvas_element(element_id: str, x: int, y: int, text: str, *, width: int = 220, height: int = 72, source_segment: str | None = None, evidence_refs: list[dict] | None = None) -> list[dict]:
     return [
-        _base_element(element_id, "rectangle", x, y, width, height, source_segment=source_segment),
+        _base_element(element_id, "rectangle", x, y, width, height, source_segment=source_segment, evidence_refs=evidence_refs),
         {
-            **_base_element(f"{element_id}-label", "text", x + 12, y + 18, max(40, width - 24), 36, background="transparent", source_segment=source_segment),
+            **_base_element(f"{element_id}-label", "text", x + 12, y + 18, max(40, width - 24), 36, background="transparent", source_segment=source_segment, evidence_refs=evidence_refs),
             "text": text[:220],
             "originalText": text[:220],
             "fontSize": 18,
@@ -125,10 +143,16 @@ def build_canvas_scene_artifact(artifact: GeneratedArtifact) -> dict:
     if not labels:
         labels = [artifact.meeting.title, "No transcript captured yet", "Add context and regenerate later"]
     elements = []
+    evidence_refs = [_evidence_ref(segment) for segment in segments]
+    evidence_index = {f"transcript_segment:{ref['id']}": ref for ref in evidence_refs}
+    generated_object_ids = []
     x = 120
     for index, label in enumerate(labels[:5]):
+        segment_ref = evidence_refs[index] if index < len(evidence_refs) else None
         segment_id = str(segments[index].id) if index < len(segments) else None
-        elements.extend(_canvas_element(f"khanect-canvas-artifact-{artifact.id}-{index + 1}", x, 140, label, source_segment=segment_id))
+        object_id = f"khanect-canvas-artifact-{artifact.id}-{index + 1}"
+        generated_object_ids.extend([object_id, f"{object_id}-label"])
+        elements.extend(_canvas_element(object_id, x, 140, label, source_segment=segment_id, evidence_refs=[segment_ref] if segment_ref else None))
         if index < min(len(labels), 5) - 1:
             elements.append(_canvas_connector(f"khanect-canvas-artifact-{artifact.id}-arrow-{index + 1}", x + 240, 176))
         x += 340
@@ -144,7 +168,12 @@ def build_canvas_scene_artifact(artifact: GeneratedArtifact) -> dict:
                 "artifactId": str(artifact.id),
                 "title": artifact.title,
                 "boundedContextSegments": [str(segment.id) for segment in segments],
-            }
+            },
+            "evidence": {
+                "version": 1,
+                "refs": evidence_index,
+                "generatedObjectIds": generated_object_ids,
+            },
         },
     }
     scene = CanvasScene.objects.create(

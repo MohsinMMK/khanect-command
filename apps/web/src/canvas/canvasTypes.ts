@@ -50,6 +50,26 @@ export type CanvasEngineCommandRequest =
   | { id: number; type: "replace-scene"; scene: CanvasSceneJson }
   | { id: number; type: "add-image-file"; file: File };
 
+export type CanvasEvidenceRef = {
+  type: "transcript_segment" | "agenda_chunk" | "decision" | "action_item" | "research_result" | "summary" | string;
+  id?: string;
+  meetingId?: string;
+  label?: string;
+  snippet?: string;
+  startMs?: number;
+  endMs?: number;
+  createdAt?: string;
+  confidence?: number;
+  status?: "linked" | "missing" | string;
+};
+
+export type CanvasSelectedElement = {
+  id: string;
+  type?: string;
+  text?: string;
+  customData?: Record<string, unknown>;
+};
+
 export type CanvasExportFormat = "png" | "svg";
 
 export type CanvasExportStatus =
@@ -75,6 +95,8 @@ export interface CanvasEngineHostProps {
   onSceneChange?: (scene: CanvasSceneJson) => void;
   /** Called with honest export status after an export request. */
   onExportStatusChange?: (status: CanvasExportStatus) => void;
+  /** Called when engine selection changes, with JSON-safe selected element summaries. */
+  onSelectionChange?: (selection: CanvasSelectedElement[]) => void;
   /** Stored engine-agnostic scene payload to load into the engine. */
   initialScene?: CanvasSceneJson | null;
   /** Selected Khanect tool requested by shell chrome. */

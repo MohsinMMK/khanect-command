@@ -72,6 +72,7 @@ function setPersistence(state: Partial<CanvasPersistenceState>) {
 describe("KhanectCanvasWorkspace", () => {
   beforeEach(() => {
     mockHost.latestProps = null;
+    window.sessionStorage.clear();
     setPersistence({});
   });
 
@@ -164,6 +165,49 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("Saved scene v4");
     expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("Beta Readiness");
     expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Meeting active");
+  });
+
+  it("shows selected object evidence and opens transcript source", async () => {
+    const user = userEvent.setup();
+    const onOpenMeetings = vi.fn();
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} onOpenMeetings={onOpenMeetings} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        {
+          id: "shape-1",
+          type: "rectangle",
+          customData: {
+            khanect: {
+              source: "canvas_artifact",
+              evidenceRefs: [
+                { type: "transcript_segment", id: "segment-1", meetingId: "meeting-1", label: "Priya", snippet: "Main blocker is onboarding.", status: "linked" },
+              ],
+            },
+          },
+        },
+      ]);
+    });
+
+    expect(screen.getByLabelText("Selected evidence inspector section")).toHaveTextContent("1 selected object");
+    expect(screen.getByLabelText("Selected evidence inspector section")).toHaveTextContent("Main blocker is onboarding.");
+
+    await user.click(screen.getByRole("button", { name: "Open transcript source" }));
+
+    expect(onOpenMeetings).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem("khanect.transcriptEvidenceTarget")).toContain("segment-1");
+  });
+
+  it("warns when generated selected objects lack linked evidence", () => {
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        { id: "shape-1", type: "rectangle", customData: { khanect: { source: "canvas_artifact" } } },
+      ]);
+    });
+
+    expect(screen.getByText("Generated object has no linked evidence.")).toBeInTheDocument();
   });
 
   it("passes loaded scene into engine host and schedules debounced saves", async () => {

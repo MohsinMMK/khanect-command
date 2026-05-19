@@ -4,8 +4,8 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 3
-**Iteration:** 1
+**Review Counter:** 4
+**Iteration:** 3
 **Size:** M
 
 ---
@@ -37,11 +37,11 @@
 ### Step 2: Implement evidence refs and selected-object UI
 **Status:** 🟨 In Progress
 
-- [ ] Generated AI/canvas artifact objects store evidence refs where source context exists
-- [ ] Scene serialization/persistence preserves evidence refs
-- [ ] Selecting an object shows evidence/source refs in canvas side panel
-- [ ] Evidence links jump/highlight source where supported
-- [ ] Generated objects lacking evidence show visible warning
+- [x] Generated AI/canvas artifact objects store evidence refs where source context exists
+- [x] Scene serialization/persistence preserves evidence refs
+- [x] Selecting an object shows evidence/source refs in canvas side panel
+- [x] Evidence links jump/highlight source where supported
+- [x] Generated objects lacking evidence show visible warning
 
 ---
 
@@ -100,3 +100,11 @@
 | 2026-05-19 18:09 | Review R001 | plan Step 1: REVISE |
 | 2026-05-19 18:13 | Review R002 | plan Step 1: APPROVE |
 | 2026-05-19 18:14 | Review R003 | code Step 1: APPROVE |
+| 2026-05-19 18:15 | Review R004 | plan Step 2: APPROVE |
+
+| 2026-05-19 18:18 | Worker iter 1 | done in 689s, tools: 96 |
+| 2026-05-19 18:19 | Exit intercept reprompt | Supervisor provided instructions (980 chars) — reprompting worker |
+| 2026-05-19 18:19 | Exit intercept timeout | Supervisor did not respond within 60s — closing session |
+| 2026-05-19 18:19 | ⚠️ Steering | Continue from current partial Step 2. Do not exit. Commit current Step 2 work only after UI done. /  / Use existing files already modified: / - `CanvasEngineHost.tsx`: expose selected element metadata |
+| 2026-05-19 18:19 | Worker iter 2 | done in 74s, tools: 13 |
+| 2026-05-19 18:19 | Soft progress | Iteration 2: 0 new checkboxes but uncommitted source changes detected — not counting as stall |

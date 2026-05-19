@@ -15,7 +15,7 @@ import { deriveMermaidSourceState } from "./mermaidSource";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
-import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -52,6 +52,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
+  const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
+  const [evidenceMessage, setEvidenceMessage] = useState("");
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryMessage, setLibraryMessage] = useState("");
@@ -96,6 +98,21 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestExport = (format: CanvasExportFormat) => {
     setExportRequest({ id: Date.now(), format });
+  };
+
+  const openEvidenceRef = (ref: CanvasEvidenceRef) => {
+    if (ref.type !== "transcript_segment" || !ref.id) {
+      setEvidenceMessage("Evidence source cannot be opened from Canvas yet.");
+      return;
+    }
+
+    try {
+      window.sessionStorage.setItem("khanect.transcriptEvidenceTarget", JSON.stringify({ meetingId: ref.meetingId ?? meeting?.id, segmentId: ref.id }));
+    } catch {
+      // Non-fatal: navigation still opens meetings; highlight may be unavailable.
+    }
+    setEvidenceMessage(`Opening transcript source ${ref.id}.`);
+    onOpenMeetings?.();
   };
 
   const requestImageAdd = (files: FileList | File[] | null | undefined, source: "upload" | "paste" | "drop") => {
@@ -345,6 +362,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   latestSceneRef.current = nextScene;
                   persistence.scheduleSave(nextScene);
                 }}
+                onSelectionChange={setSelectedElements}
                 onStatusChange={setEngineStatus}
                 className="h-full min-h-[560px]"
               />
@@ -361,7 +379,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <div className="sr-only" role="status">Server has canvas scene version {persistence.conflictScene.version}; local edits were not overwritten.</div>
           ) : null}
 
-          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} />
+          {evidenceMessage ? <div className="sr-only" role="status">{evidenceMessage}</div> : null}
+
+          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} />
         </section>
       </div>
     </main>

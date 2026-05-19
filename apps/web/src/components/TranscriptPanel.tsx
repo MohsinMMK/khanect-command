@@ -36,6 +36,8 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
     typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia ? 'unsupported' : 'idle',
   );
   const [audioMessage, setAudioMessage] = useState('');
+  const [highlightedSegmentId, setHighlightedSegmentId] = useState<string | null>(null);
+  const segmentRefs = useRef<Record<string, HTMLElement | null>>({});
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const startedAtRef = useRef(0);
@@ -65,6 +67,26 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
       recorderRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    let target: { meetingId?: string; segmentId?: string } | null = null;
+    try {
+      const rawTarget = window.sessionStorage.getItem('khanect.transcriptEvidenceTarget');
+      target = rawTarget ? JSON.parse(rawTarget) : null;
+    } catch {
+      target = null;
+    }
+    if (!target?.segmentId || (target.meetingId && target.meetingId !== meeting.id)) return;
+    if (!segments.some((segment) => segment.id === target.segmentId)) return;
+
+    setHighlightedSegmentId(target.segmentId);
+    window.setTimeout(() => segmentRefs.current[target.segmentId!]?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 0);
+    try {
+      window.sessionStorage.removeItem('khanect.transcriptEvidenceTarget');
+    } catch {
+      // Ignore storage failures; visual highlight already applied.
+    }
+  }, [meeting.id, segments]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -214,7 +236,13 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
             </Empty>
           )}
           {segments.map((segment) => (
-            <article className="grid gap-1 rounded-lg border p-3" key={segment.id}>
+            <article
+              className={`grid gap-1 rounded-lg border p-3 ${highlightedSegmentId === segment.id ? 'border-amber-400 bg-amber-50 shadow-sm' : ''}`}
+              key={segment.id}
+              ref={(node) => { segmentRefs.current[segment.id] = node; }}
+              data-transcript-segment-id={segment.id}
+              aria-label={highlightedSegmentId === segment.id ? 'Highlighted transcript evidence source' : undefined}
+            >
               <strong>{segment.speaker || 'Unknown speaker'}</strong>
               <p>{segment.text}</p>
               <small className="text-muted-foreground">{new Date(segment.created_at).toLocaleString()}</small>
