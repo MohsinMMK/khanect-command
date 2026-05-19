@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -36,12 +36,12 @@
 ### Step 2: Implement layout and tidy operations
 **Status:** 🟨 In Progress
 
-- [ ] User-facing layout/tidy controls are wired through workspace command flow with safe status/no-op feedback
-- [ ] User can run auto-layout left-to-right on generated diagrams
-- [ ] User can run auto-layout top-down on generated diagrams
-- [ ] User can tidy diagram spacing/alignment without deleting content
-- [ ] Manual edits are preserved where possible
-- [ ] IDs, evidence refs, source metadata, image/custom metadata survive operations
+- [x] User-facing layout/tidy controls are wired through workspace command flow with safe status/no-op feedback
+- [x] User can run auto-layout left-to-right on generated diagrams
+- [x] User can run auto-layout top-down on generated diagrams
+- [x] User can tidy diagram spacing/alignment without deleting content
+- [x] Manual edits are preserved where possible
+- [x] IDs, evidence refs, source metadata, image/custom metadata survive operations
 
 ---
 
@@ -95,3 +95,4 @@
 | 2026-05-19 18:40 | Step 0 started | Preflight |
 | 2026-05-19 18:44 | Review R001 | code Step 1: APPROVE |
 | 2026-05-19 18:45 | Review R002 | plan Step 2: REVISE |
+| 2026-05-19 18:46 | Review R003 | plan Step 2: APPROVE |

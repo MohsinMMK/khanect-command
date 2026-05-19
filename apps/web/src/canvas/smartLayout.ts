@@ -1,0 +1,234 @@
+import type { CanvasSceneJson } from "../api";
+
+export type CanvasLayoutDirection = "left-to-right" | "top-down";
+export type CanvasSmartOperation = CanvasLayoutDirection | "tidy";
+
+type ElementRecord = Record<string, unknown>;
+
+type Bounds = { x: number; y: number; width: number; height: number };
+
+type MovePlan = { element: ElementRecord; nextX: number; nextY: number; deltaX: number; deltaY: number };
+
+const START_X = 120;
+const START_Y = 120;
+const HORIZONTAL_GAP = 220;
+const VERTICAL_GAP = 150;
+const TIDY_GRID = 24;
+const generatedSources = new Set(["ai_scene", "mermaid", "canvas_artifact", "template"]);
+const shapeTypes = new Set(["rectangle", "ellipse", "diamond"]);
+
+export type CanvasSceneOperationResult = {
+  changed: boolean;
+  scene: CanvasSceneJson;
+  affectedCount: number;
+  message: string;
+};
+
+function isRecord(value: unknown): value is ElementRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function khanectData(element: ElementRecord): ElementRecord | null {
+  const customData = element.customData;
+  if (!isRecord(customData)) return null;
+  const khanect = customData.khanect;
+  return isRecord(khanect) ? khanect : null;
+}
+
+function generatedSource(element: ElementRecord): string | null {
+  const source = khanectData(element)?.source;
+  return typeof source === "string" && generatedSources.has(source) ? source : null;
+}
+
+function isGeneratedShape(element: ElementRecord): boolean {
+  return typeof element.id === "string" && shapeTypes.has(String(element.type)) && Boolean(generatedSource(element));
+}
+
+function boundsFor(element: ElementRecord): Bounds {
+  return {
+    x: asNumber(element.x),
+    y: asNumber(element.y),
+    width: Math.max(1, asNumber(element.width, 120)),
+    height: Math.max(1, asNumber(element.height, 72)),
+  };
+}
+
+function centerFor(element: ElementRecord): { x: number; y: number } {
+  const bounds = boundsFor(element);
+  return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+}
+
+function generatedKey(element: ElementRecord): string | null {
+  const khanect = khanectData(element);
+  const direct = khanect?.aiSceneId ?? khanect?.mermaidId ?? khanect?.templateNodeId;
+  if (typeof direct === "string") return direct;
+  return typeof element.id === "string" ? element.id.replace(/-label$/, "") : null;
+}
+
+function associatedShapeId(element: ElementRecord, shapes: ElementRecord[]): string | null {
+  if (typeof element.id !== "string") return null;
+  const containerId = element.containerId;
+  if (typeof containerId === "string" && shapes.some((shape) => shape.id === containerId)) return containerId;
+  const labelBase = element.id.replace(/-label$/, "");
+  const sameBase = shapes.find((shape) => typeof shape.id === "string" && (shape.id === labelBase || labelBase.startsWith(shape.id)));
+  if (sameBase && element.id.endsWith("-label")) return String(sameBase.id);
+  const key = generatedKey(element);
+  if (key) {
+    const sameKey = shapes.find((shape) => generatedKey(shape) === key);
+    if (sameKey) return String(sameKey.id);
+  }
+  const elementCenter = centerFor(element);
+  let nearest: { id: string; distance: number } | null = null;
+  for (const shape of shapes) {
+    if (typeof shape.id !== "string") continue;
+    const shapeCenter = centerFor(shape);
+    const distance = Math.hypot(elementCenter.x - shapeCenter.x, elementCenter.y - shapeCenter.y);
+    if (distance <= 140 && (!nearest || distance < nearest.distance)) nearest = { id: shape.id, distance };
+  }
+  return nearest?.id ?? null;
+}
+
+function bumpVersion(element: ElementRecord): number {
+  return typeof element.version === "number" ? element.version + 1 : 1;
+}
+
+function moveElement(element: ElementRecord, deltaX: number, deltaY: number): ElementRecord {
+  if (deltaX === 0 && deltaY === 0) return element;
+  return {
+    ...element,
+    x: asNumber(element.x) + deltaX,
+    y: asNumber(element.y) + deltaY,
+    version: bumpVersion(element),
+  };
+}
+
+function sortShapes(shapes: ElementRecord[], direction: CanvasLayoutDirection): ElementRecord[] {
+  return [...shapes].sort((a, b) => {
+    const ab = boundsFor(a);
+    const bb = boundsFor(b);
+    const primary = direction === "left-to-right" ? ab.x - bb.x : ab.y - bb.y;
+    if (primary !== 0) return primary;
+    const secondary = direction === "left-to-right" ? ab.y - bb.y : ab.x - bb.x;
+    if (secondary !== 0) return secondary;
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
+function layoutPlans(shapes: ElementRecord[], direction: CanvasLayoutDirection): MovePlan[] {
+  return sortShapes(shapes, direction).map((element, index) => {
+    const bounds = boundsFor(element);
+    const nextX = direction === "left-to-right" ? START_X + index * HORIZONTAL_GAP : START_X;
+    const nextY = direction === "top-down" ? START_Y + index * VERTICAL_GAP : START_Y;
+    return { element, nextX, nextY, deltaX: nextX - bounds.x, deltaY: nextY - bounds.y };
+  });
+}
+
+function tidyPlans(shapes: ElementRecord[]): MovePlan[] {
+  return sortShapes(shapes, "left-to-right").map((element, index) => {
+    const bounds = boundsFor(element);
+    const nextX = START_X + index * HORIZONTAL_GAP;
+    const snappedY = Math.round(bounds.y / TIDY_GRID) * TIDY_GRID;
+    const nextY = Math.max(START_Y, snappedY);
+    return { element, nextX, nextY, deltaX: nextX - bounds.x, deltaY: nextY - bounds.y };
+  });
+}
+
+function applyMovePlans(scene: CanvasSceneJson, plans: MovePlan[], operation: CanvasSmartOperation): CanvasSceneOperationResult {
+  const elements = Array.isArray(scene.elements) ? scene.elements : [];
+  const shapes = plans.map((plan) => plan.element);
+  const moveById = new Map(plans.filter((plan) => typeof plan.element.id === "string").map((plan) => [String(plan.element.id), plan]));
+  const movedGeneratedShapeIds = new Set(moveById.keys());
+  const labelMoves = new Map<string, MovePlan>();
+
+  for (const element of elements) {
+    if (!isRecord(element) || element.type !== "text" || !generatedSource(element)) continue;
+    const shapeId = associatedShapeId(element, shapes);
+    const plan = shapeId ? moveById.get(shapeId) : undefined;
+    if (plan && typeof element.id === "string") labelMoves.set(element.id, plan);
+  }
+
+  let changed = false;
+  const nextElements = elements.map((element) => {
+    if (!isRecord(element) || typeof element.id !== "string") return element;
+    const shapePlan = moveById.get(element.id);
+    if (shapePlan) {
+      const moved = moveElement(element, shapePlan.deltaX, shapePlan.deltaY);
+      changed ||= moved !== element;
+      return moved;
+    }
+    const labelPlan = labelMoves.get(element.id);
+    if (labelPlan) {
+      const moved = moveElement(element, labelPlan.deltaX, labelPlan.deltaY);
+      changed ||= moved !== element;
+      return moved;
+    }
+    if ((element.type === "arrow" || element.type === "line") && generatedSource(element)) {
+      const moved = moveConnector(element, movedGeneratedShapeIds, plans);
+      changed ||= moved !== element;
+      return moved;
+    }
+    return element;
+  });
+
+  const nextScene: CanvasSceneJson = {
+    ...scene,
+    type: scene.type ?? "excalidraw",
+    version: scene.version ?? 2,
+    elements: nextElements,
+    appState: isRecord(scene.appState) ? scene.appState : {},
+    files: isRecord(scene.files) ? scene.files : {},
+    khanect: {
+      ...(isRecord(scene.khanect) ? scene.khanect : {}),
+      smartLayout: { operation, affectedCount: plans.length, updatedAt: new Date(0).toISOString() },
+    },
+  };
+
+  const label = operation === "left-to-right" ? "left-to-right layout" : operation === "top-down" ? "top-down layout" : "tidy";
+  return {
+    changed,
+    scene: changed ? nextScene : scene,
+    affectedCount: plans.length,
+    message: changed ? `Applied ${label} to ${plans.length} generated object${plans.length === 1 ? "" : "s"}.` : `No position changes needed for ${label}.`,
+  };
+}
+
+function moveConnector(element: ElementRecord, movedShapeIds: Set<string>, plans: MovePlan[]): ElementRecord {
+  const khanect = khanectData(element);
+  const from = typeof khanect?.from === "string" ? khanect.from : typeof khanect?.fromId === "string" ? khanect.fromId : null;
+  const to = typeof khanect?.to === "string" ? khanect.to : typeof khanect?.toId === "string" ? khanect.toId : null;
+  const matchingPlans = plans.filter((plan) => {
+    const key = generatedKey(plan.element);
+    return (from && key === from) || (to && key === to) || (typeof plan.element.id === "string" && movedShapeIds.has(plan.element.id));
+  });
+  if (!matchingPlans.length) return element;
+  const deltaX = matchingPlans.reduce((sum, plan) => sum + plan.deltaX, 0) / matchingPlans.length;
+  const deltaY = matchingPlans.reduce((sum, plan) => sum + plan.deltaY, 0) / matchingPlans.length;
+  return moveElement(element, deltaX, deltaY);
+}
+
+function generatedShapes(scene: CanvasSceneJson): ElementRecord[] {
+  const elements = Array.isArray(scene.elements) ? scene.elements : [];
+  return elements.filter((element): element is ElementRecord => isRecord(element) && isGeneratedShape(element));
+}
+
+export function autoLayoutCanvasScene(scene: CanvasSceneJson | null | undefined, direction: CanvasLayoutDirection): CanvasSceneOperationResult {
+  const currentScene = scene ?? {};
+  const shapes = generatedShapes(currentScene);
+  if (!shapes.length) {
+    return { changed: false, scene: currentScene, affectedCount: 0, message: "No generated diagram objects found to auto-layout." };
+  }
+  return applyMovePlans(currentScene, layoutPlans(shapes, direction), direction);
+}
+
+export function tidyCanvasScene(scene: CanvasSceneJson | null | undefined): CanvasSceneOperationResult {
+  const currentScene = scene ?? {};
+  const shapes = generatedShapes(currentScene);
+  if (!shapes.length) {
+    return { changed: false, scene: currentScene, affectedCount: 0, message: "No generated diagram objects found to tidy." };
+  }
+  return applyMovePlans(currentScene, tidyPlans(shapes), "tidy");
+}

@@ -277,6 +277,56 @@ describe("KhanectCanvasWorkspace", () => {
     expect(scheduleSave).not.toHaveBeenCalled();
   });
 
+  it("runs smart layout controls through replace-scene and preserves metadata", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        scene_json: {
+          elements: [
+            { id: "manual-note", type: "text", x: 900, y: 800, text: "Manual" },
+            { id: "img", type: "image", x: 10, y: 20, fileId: "file-1", customData: { khanect: { source: "image_upload", fileName: "diagram.png" } } },
+            { id: "shape-b", type: "rectangle", x: 420, y: 260, width: 120, height: 72, customData: { khanect: { source: "ai_scene", aiSceneId: "b", evidenceRefs: [{ type: "transcript_segment", id: "seg-1" }] } } },
+            { id: "shape-a", type: "ellipse", x: 120, y: 80, width: 120, height: 72, customData: { khanect: { source: "ai_scene", aiSceneId: "a" } } },
+          ],
+          appState: { zoom: { value: 2 } },
+          files: { "file-1": { id: "file-1" } },
+          khanect: { evidence: { "seg-1": { id: "seg-1" } } },
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    await user.click(screen.getByRole("button", { name: "Left-to-right" }));
+
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "shape-a", x: 120, y: 120 }),
+        expect.objectContaining({ id: "shape-b", x: 340, y: 120, customData: expect.objectContaining({ khanect: expect.objectContaining({ evidenceRefs: [expect.objectContaining({ id: "seg-1" })] }) }) }),
+        expect.objectContaining({ id: "manual-note", x: 900, y: 800 }),
+        expect.objectContaining({ id: "img", x: 10, y: 20, customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "image_upload" }) }) }),
+      ]),
+      files: expect.objectContaining({ "file-1": expect.objectContaining({ id: "file-1" }) }),
+      khanect: expect.objectContaining({ evidence: expect.any(Object), smartLayout: expect.objectContaining({ operation: "left-to-right" }) }),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    expect(screen.getByText("Applied left-to-right layout to 2 generated objects.")).toBeInTheDocument();
+  });
+
+  it("shows smart layout no-op feedback without saving when generated objects are absent", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ scene: scene(), saveState: "saved", scheduleSave });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    await user.click(screen.getByRole("button", { name: "Tidy" }));
+
+    expect(scheduleSave).not.toHaveBeenCalled();
+    expect(screen.getByText("No generated diagram objects found to tidy.")).toBeInTheDocument();
+  });
+
   it("passes loaded scene into engine host and schedules debounced saves", async () => {
     const user = userEvent.setup();
     const scheduleSave = vi.fn();
