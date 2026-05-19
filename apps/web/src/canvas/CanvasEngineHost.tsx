@@ -12,7 +12,7 @@ import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/t
 import "@excalidraw/excalidraw/index.css";
 
 import { addImageFileToCanvas } from "./imageIngestion";
-import type { CanvasEngineHostProps, CanvasEngineStatus, CanvasToolId } from "./canvasTypes";
+import type { CanvasEngineHostProps, CanvasEngineStatus, CanvasSelectedElement, CanvasToolId } from "./canvasTypes";
 import type { CanvasSceneJson } from "../api";
 
 class CanvasEngineErrorBoundary extends React.Component<
@@ -75,6 +75,20 @@ function appStateForPersistence(appState: unknown) {
   return serializableAppState;
 }
 
+function selectedElementsForShell(elements: unknown, appState: unknown): CanvasSelectedElement[] {
+  if (!Array.isArray(elements) || !isRecord(appState) || !isRecord(appState.selectedElementIds)) return [];
+  const selectedIds = new Set(Object.keys(appState.selectedElementIds));
+  if (!selectedIds.size) return [];
+  return elements
+    .filter((element): element is Record<string, unknown> => isRecord(element) && typeof element.id === "string" && selectedIds.has(element.id))
+    .map((element) => ({
+      id: String(element.id),
+      type: typeof element.type === "string" ? element.type : undefined,
+      text: typeof element.text === "string" ? element.text : undefined,
+      customData: isRecord(element.customData) ? element.customData : undefined,
+    }));
+}
+
 function normalizeInitialScene(scene: CanvasSceneJson) {
   const elements = Array.isArray(scene.elements) ? scene.elements : [];
   const files = isRecord(scene.files) ? scene.files : {};
@@ -95,6 +109,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   onStatusChange,
   onSceneChange,
   onExportStatusChange,
+  onSelectionChange,
   initialScene,
   activeTool = "select",
   command,
@@ -138,8 +153,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         appState: appStateForPersistence(appState),
         files: isRecord(files) ? files : {},
       });
+      onSelectionChange?.(selectedElementsForShell(elements, appState));
     },
-    [onSceneChange],
+    [onSceneChange, onSelectionChange],
   );
 
   useEffect(() => {

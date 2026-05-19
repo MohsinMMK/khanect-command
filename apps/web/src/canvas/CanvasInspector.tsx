@@ -12,7 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-import type { CanvasMeetingContext, CanvasSaveState } from "./canvasTypes";
+import type { CanvasEvidenceRef, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement } from "./canvasTypes";
 
 type InspectorSection = {
   label: string;
@@ -53,16 +53,48 @@ const futureLinks = [
   { label: "Export jobs", icon: Activity03Icon },
 ];
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function evidenceRefsForElement(element: CanvasSelectedElement): CanvasEvidenceRef[] {
+  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
+  const refs = khanect && Array.isArray(khanect.evidenceRefs) ? khanect.evidenceRefs : [];
+  return refs.filter(isRecord).map((ref) => ({
+    type: typeof ref.type === "string" ? ref.type : "unknown",
+    id: typeof ref.id === "string" ? ref.id : undefined,
+    meetingId: typeof ref.meetingId === "string" ? ref.meetingId : undefined,
+    label: typeof ref.label === "string" ? ref.label : undefined,
+    snippet: typeof ref.snippet === "string" ? ref.snippet : undefined,
+    startMs: typeof ref.startMs === "number" ? ref.startMs : undefined,
+    endMs: typeof ref.endMs === "number" ? ref.endMs : undefined,
+    createdAt: typeof ref.createdAt === "string" ? ref.createdAt : undefined,
+    confidence: typeof ref.confidence === "number" ? ref.confidence : undefined,
+    status: typeof ref.status === "string" ? ref.status : undefined,
+  }));
+}
+
+function isGeneratedElement(element: CanvasSelectedElement): boolean {
+  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
+  return khanect?.source === "canvas_artifact" || khanect?.source === "ai_scene";
+}
+
 interface CanvasInspectorProps {
   meeting?: CanvasMeetingContext;
   saveState?: CanvasSaveState;
   version?: number;
   error?: string;
+  selectedElements?: CanvasSelectedElement[];
+  onOpenEvidence?: (ref: CanvasEvidenceRef) => void;
+  onRegenerateSelected?: () => void;
+  regenerationMessage?: string;
 }
 
-export function CanvasInspector({ meeting, saveState = "idle", version, error }: CanvasInspectorProps) {
+export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage }: CanvasInspectorProps) {
   const [open, setOpen] = useState(true);
   const inspectorSections = getInspectorSections(meeting, saveState, version, error);
+  const selectedRefs = selectedElements.flatMap(evidenceRefsForElement);
+  const generatedMissingEvidence = selectedElements.some((element) => isGeneratedElement(element) && evidenceRefsForElement(element).length === 0);
 
   return (
     <aside
@@ -92,8 +124,41 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error }:
         <CollapsibleContent className="min-h-0 flex-1 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
           <div className="flex h-full flex-col gap-4">
             <Badge variant="outline" className="w-fit border-zinc-700 font-mono text-[10px] text-zinc-300">
-              Phase 23 persistence
+              Phase 30 evidence links
             </Badge>
+
+            <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" aria-label="Selected evidence inspector section">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Selected object evidence</p>
+              <p className="mt-1 text-sm font-medium text-zinc-100">{selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
+              {selectedElements.length ? (
+                <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={onRegenerateSelected} disabled={!onRegenerateSelected}>
+                  Regenerate from linked context
+                </Button>
+              ) : null}
+              {regenerationMessage ? <p className="mt-2 rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-xs leading-5 text-zinc-300" role="status">{regenerationMessage}</p> : null}
+              {generatedMissingEvidence ? <p className="mt-2 rounded-lg border border-amber-700 bg-amber-950/40 p-2 text-xs leading-5 text-amber-200" role="status">Generated object has no linked evidence.</p> : null}
+              {selectedRefs.length ? (
+                <ul className="mt-3 flex flex-col gap-2">
+                  {selectedRefs.map((ref, index) => (
+                    <li key={`${ref.type}:${ref.id ?? index}`} className="rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-xs text-zinc-300">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="secondary" className="font-mono text-[10px]">{ref.type}</Badge>
+                        <span className="font-medium text-zinc-100">{ref.label || ref.id || "Source reference"}</span>
+                      </div>
+                      {ref.snippet ? <p className="mt-1 leading-5 text-zinc-400">{ref.snippet}</p> : null}
+                      {ref.id ? <p className="mt-1 font-mono text-[10px] text-zinc-500">{ref.id}</p> : null}
+                      {ref.type === "transcript_segment" && ref.id && onOpenEvidence ? (
+                        <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-zinc-700 bg-zinc-900 px-2 text-[11px] text-zinc-100 hover:bg-zinc-800" onClick={() => onOpenEvidence(ref)}>
+                          Open transcript source
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : !generatedMissingEvidence ? (
+                <p className="mt-2 text-xs leading-5 text-zinc-500">Select generated canvas objects to inspect linked meeting evidence.</p>
+              ) : null}
+            </section>
 
             <div className="flex flex-col gap-3">
               {inspectorSections.map((section) => (

@@ -72,6 +72,7 @@ function setPersistence(state: Partial<CanvasPersistenceState>) {
 describe("KhanectCanvasWorkspace", () => {
   beforeEach(() => {
     mockHost.latestProps = null;
+    window.sessionStorage.clear();
     setPersistence({});
   });
 
@@ -164,6 +165,116 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("Saved scene v4");
     expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("Beta Readiness");
     expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Meeting active");
+  });
+
+  it("shows selected object evidence and opens transcript source", async () => {
+    const user = userEvent.setup();
+    const onOpenMeetings = vi.fn();
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} onOpenMeetings={onOpenMeetings} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        {
+          id: "shape-1",
+          type: "rectangle",
+          customData: {
+            khanect: {
+              source: "canvas_artifact",
+              evidenceRefs: [
+                { type: "transcript_segment", id: "segment-1", meetingId: "meeting-1", label: "Priya", snippet: "Main blocker is onboarding.", status: "linked" },
+              ],
+            },
+          },
+        },
+      ]);
+    });
+
+    expect(screen.getByLabelText("Selected evidence inspector section")).toHaveTextContent("1 selected object");
+    expect(screen.getByLabelText("Selected evidence inspector section")).toHaveTextContent("Main blocker is onboarding.");
+
+    await user.click(screen.getByRole("button", { name: "Open transcript source" }));
+
+    expect(onOpenMeetings).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem("khanect.transcriptEvidenceTarget")).toContain("segment-1");
+  });
+
+  it("warns when generated selected objects lack linked evidence", () => {
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        { id: "shape-1", type: "rectangle", customData: { khanect: { source: "canvas_artifact" } } },
+      ]);
+    });
+
+    expect(screen.getByText("Generated object has no linked evidence.")).toBeInTheDocument();
+  });
+
+  it("regenerates selected generated object labels from linked evidence", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        scene_json: {
+          elements: [
+            { id: "shape-1", type: "rectangle", customData: { khanect: { source: "canvas_artifact" } } },
+            { id: "shape-1-label", type: "text", text: "Old label", originalText: "Old label", version: 1, customData: { khanect: { source: "canvas_artifact" } } },
+            { id: "manual-note", type: "text", text: "Manual note" },
+          ],
+          appState: {},
+          files: {},
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        {
+          id: "shape-1",
+          type: "rectangle",
+          customData: {
+            khanect: {
+              source: "canvas_artifact",
+              evidenceRefs: [
+                { type: "transcript_segment", id: "segment-1", meetingId: "meeting-1", label: "Priya", snippet: "Main blocker is onboarding.", status: "linked" },
+              ],
+            },
+          },
+        },
+      ]);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Regenerate from linked context" }));
+
+    expect(screen.getByText("Regenerated 1 selected object from linked context.")).toBeInTheDocument();
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "shape-1-label", text: "Evidence refresh: Main blocker is onboarding.", originalText: "Evidence refresh: Main blocker is onboarding.", version: 2 }),
+        expect.objectContaining({ id: "manual-note", text: "Manual note" }),
+      ]),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+  });
+
+  it("does not mutate scene when selected generated object has invalid linked context", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ scene: scene(), saveState: "saved", scheduleSave });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    act(() => {
+      mockHost.latestProps?.onSelectionChange?.([
+        { id: "shape-1", type: "rectangle", customData: { khanect: { source: "canvas_artifact", evidenceRefs: [{ type: "transcript_segment", status: "missing" }] } } },
+      ]);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Regenerate from linked context" }));
+
+    expect(screen.getByText("Selected generated objects have no valid linked context to regenerate from.")).toBeInTheDocument();
+    expect(scheduleSave).not.toHaveBeenCalled();
   });
 
   it("passes loaded scene into engine host and schedules debounced saves", async () => {

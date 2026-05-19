@@ -67,6 +67,36 @@ class CanvasSceneApiTests(TestCase):
         self.assertEqual(scene.status, CanvasScene.Status.READY)
         self.assertEqual(scene.last_error, "")
 
+    def test_patch_preserves_evidence_refs_in_scene_json(self):
+        scene = CanvasScene.objects.create(workspace=self.workspace, meeting=self.meeting)
+        payload = {
+            "version": scene.version,
+            "scene_json": {
+                "elements": [
+                    {
+                        "id": "generated-1",
+                        "type": "rectangle",
+                        "customData": {
+                            "khanect": {
+                                "source": "canvas_artifact",
+                                "evidenceRefs": [
+                                    {"type": "transcript_segment", "id": "segment-1", "meetingId": str(self.meeting.id), "label": "Alex", "snippet": "Decision made", "status": "linked"}
+                                ],
+                            }
+                        },
+                    }
+                ],
+                "khanect": {"evidence": {"version": 1, "refs": {"transcript_segment:segment-1": {"type": "transcript_segment", "id": "segment-1"}}, "generatedObjectIds": ["generated-1"]}},
+            },
+        }
+
+        response = self.patch_json(f"/api/canvas-scenes/{scene.id}/", payload)
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["scene_json"]["elements"][0]["customData"]["khanect"]["evidenceRefs"][0]["id"], "segment-1")
+        self.assertEqual(body["scene_json"]["khanect"]["evidence"]["version"], 1)
+
     def test_stale_patch_returns_conflict_with_latest_scene_payload(self):
         scene = CanvasScene.objects.create(
             workspace=self.workspace,

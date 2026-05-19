@@ -15,7 +15,7 @@ import { deriveMermaidSourceState } from "./mermaidSource";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
-import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -46,12 +46,42 @@ function exportLabel(status: CanvasExportStatus) {
   return "PNG/SVG export smoke ready";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function evidenceRefsForSelectedElement(element: CanvasSelectedElement): CanvasEvidenceRef[] {
+  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
+  const refs = khanect && Array.isArray(khanect.evidenceRefs) ? khanect.evidenceRefs : [];
+  return refs.filter(isRecord).map((ref) => ({
+    type: typeof ref.type === "string" ? ref.type : "unknown",
+    id: typeof ref.id === "string" ? ref.id : undefined,
+    meetingId: typeof ref.meetingId === "string" ? ref.meetingId : undefined,
+    label: typeof ref.label === "string" ? ref.label : undefined,
+    snippet: typeof ref.snippet === "string" ? ref.snippet : undefined,
+    status: typeof ref.status === "string" ? ref.status : undefined,
+  }));
+}
+
+function isGeneratedSelectedElement(element: CanvasSelectedElement): boolean {
+  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
+  return khanect?.source === "canvas_artifact" || khanect?.source === "ai_scene";
+}
+
+function boundedRegeneratedText(refs: CanvasEvidenceRef[]): string {
+  const snippet = refs.map((ref) => ref.snippet || ref.label || ref.id || "").find((value) => value.trim())?.trim() ?? "Linked evidence";
+  return `Evidence refresh: ${snippet.slice(0, 180)}`;
+}
+
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
+  const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
+  const [evidenceMessage, setEvidenceMessage] = useState("");
+  const [regenerationMessage, setRegenerationMessage] = useState("");
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryMessage, setLibraryMessage] = useState("");
@@ -96,6 +126,75 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestExport = (format: CanvasExportFormat) => {
     setExportRequest({ id: Date.now(), format });
+  };
+
+  const openEvidenceRef = (ref: CanvasEvidenceRef) => {
+    if (ref.type !== "transcript_segment" || !ref.id) {
+      setEvidenceMessage("Evidence source cannot be opened from Canvas yet.");
+      return;
+    }
+
+    try {
+      window.sessionStorage.setItem("khanect.transcriptEvidenceTarget", JSON.stringify({ meetingId: ref.meetingId ?? meeting?.id, segmentId: ref.id }));
+    } catch {
+      // Non-fatal: navigation still opens meetings; highlight may be unavailable.
+    }
+    setEvidenceMessage(`Opening transcript source ${ref.id}.`);
+    onOpenMeetings?.();
+  };
+
+  const requestRegenerateSelected = () => {
+    const currentScene = latestSceneRef.current ?? persistence.scene?.scene_json;
+    const sceneElements = Array.isArray(currentScene?.elements) ? currentScene.elements : [];
+    if (!currentScene || sceneElements.length === 0) {
+      setRegenerationMessage("Regeneration unavailable until canvas scene loads.");
+      return;
+    }
+
+    const targets = selectedElements.filter(isGeneratedSelectedElement).slice(0, 5);
+    if (targets.length === 0) {
+      setRegenerationMessage("Select generated canvas objects with linked evidence before regenerating.");
+      return;
+    }
+
+    const targetText = new Map<string, string>();
+    for (const target of targets) {
+      const refs = evidenceRefsForSelectedElement(target).filter((ref) => ref.status !== "missing" && (ref.snippet || ref.label || ref.id));
+      if (refs.length) targetText.set(target.id, boundedRegeneratedText(refs));
+    }
+
+    if (targetText.size === 0) {
+      setRegenerationMessage("Selected generated objects have no valid linked context to regenerate from.");
+      return;
+    }
+
+    let changed = false;
+    const targetIds = new Set(targetText.keys());
+    const nextElements = sceneElements.map((element) => {
+      if (!isRecord(element) || typeof element.id !== "string") return element;
+      const text = targetText.get(element.id) ?? targetText.get(element.id.replace(/-label$/, ""));
+      const siblingText = targetText.get(`${element.id.replace(/-label$/, "")}`);
+      const replacement = text ?? (targetIds.has(element.id.replace(/-label$/, "")) ? siblingText : undefined);
+      if (!replacement || element.type !== "text") return element;
+      changed = true;
+      return {
+        ...element,
+        text: replacement,
+        originalText: replacement,
+        version: typeof element.version === "number" ? element.version + 1 : 1,
+      };
+    });
+
+    if (!changed) {
+      setRegenerationMessage("Linked context found, but selected objects have no editable text labels to update.");
+      return;
+    }
+
+    const nextScene = { ...currentScene, elements: nextElements };
+    latestSceneRef.current = nextScene;
+    setRegenerationMessage(`Regenerated ${targetText.size} selected object${targetText.size === 1 ? "" : "s"} from linked context.`);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
   };
 
   const requestImageAdd = (files: FileList | File[] | null | undefined, source: "upload" | "paste" | "drop") => {
@@ -345,6 +444,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   latestSceneRef.current = nextScene;
                   persistence.scheduleSave(nextScene);
                 }}
+                onSelectionChange={setSelectedElements}
                 onStatusChange={setEngineStatus}
                 className="h-full min-h-[560px]"
               />
@@ -361,7 +461,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <div className="sr-only" role="status">Server has canvas scene version {persistence.conflictScene.version}; local edits were not overwritten.</div>
           ) : null}
 
-          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} />
+          {evidenceMessage ? <div className="sr-only" role="status">{evidenceMessage}</div> : null}
+
+          <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} />
         </section>
       </div>
     </main>

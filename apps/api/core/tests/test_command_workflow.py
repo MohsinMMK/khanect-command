@@ -136,6 +136,13 @@ class CommandWorkflowTests(TestCase):
         self.assertEqual(artifact.status, "ready")
         self.assertIn("canvas_scene_id", content)
         self.assertTrue(artifact.canvas_scenes.filter(id=content["canvas_scene_id"]).exists())
+        scene_json = content["scene_json"]
+        evidence = scene_json["khanect"]["evidence"]
+        self.assertEqual(evidence["version"], 1)
+        self.assertEqual(len(evidence["refs"]), 2)
+        generated_rectangle = scene_json["elements"][0]
+        self.assertEqual(generated_rectangle["customData"]["khanect"]["evidenceRefs"][0]["type"], "transcript_segment")
+        self.assertEqual(generated_rectangle["customData"]["khanect"]["evidenceRefs"][0]["label"], "A")
         self.assertTrue(OutboxEvent.objects.filter(event_type="artifact.processing", payload__artifact_id=str(artifact.id)).exists())
         ready = OutboxEvent.objects.get(event_type="artifact.ready", payload__artifact_id=str(artifact.id))
         self.assertEqual(ready.payload["canvas_scene"], content["canvas_scene_id"])

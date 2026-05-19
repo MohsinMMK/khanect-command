@@ -46,10 +46,10 @@
 
 ### Evidence and Regeneration
 
-- [ ] **EVID-01**: AI-created canvas objects can link to transcript segments, agenda chunks, decisions, action items, or research results.
-- [ ] **EVID-02**: User can select a canvas object and see its evidence/source references.
-- [ ] **EVID-03**: User can regenerate a selected object or region using linked meeting context.
-- [ ] **EVID-04**: UI warns when generated objects lack evidence.
+- [x] **EVID-01**: AI-created canvas objects can link to transcript segments, agenda chunks, decisions, action items, or research results.
+- [x] **EVID-02**: User can select a canvas object and see its evidence/source references.
+- [x] **EVID-03**: User can regenerate a selected object or region using linked meeting context.
+- [x] **EVID-04**: UI warns when generated objects lack evidence.
 
 ### Diagram Power Tools
 
@@ -102,7 +102,7 @@
 | MEDI | Phase 27 | Complete |
 | LIBR | Phase 28 | Complete |
 | STTC | Phase 29 | Complete |
-| EVID | Phase 30 | Pending |
+| EVID | Phase 30 | Complete |
 | DIAG | Phase 28 / 31 | Partial — DIAG-05 shape/icon libraries complete; DIAG-01/02/03/04 pending |
 | REVW | Phase 32 | Pending |
 | EXPT | Phase 33 | Pending |
@@ -111,4 +111,4 @@
 
 ---
 *Requirements defined: 2026-05-18*  
-*Last updated: 2026-05-19 after Phase 29 STT Command to Canvas verification*
+*Last updated: 2026-05-19 after Phase 30 Transcript Evidence Links verification*
