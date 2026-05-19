@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** M
 
@@ -23,14 +23,14 @@
 ### Step 1: Design evidence/ref + regeneration flow
 **Status:** 🟨 In Progress
 
-- [ ] Evidence ref schema for scene objects and scene metadata defined
-- [ ] Generated-object evidence attachment path from Phase 29 bounded context defined
-- [ ] Selected-object evidence UI and missing-evidence warning behavior defined
-- [ ] Evidence jump/highlight behavior using existing UI patterns defined
-- [ ] Bounded deterministic selected object/region regeneration flow defined
-- [ ] Risks/approach recorded in this STATUS.md
-- [ ] Targeted baseline tests run before changes
-- [ ] R001 revision: concrete Step 1 design artifact records versioned evidence schema, EVID-01 ref types, attachment path, UI/navigation behavior, bounded regeneration rules, backward compatibility, and risks
+- [x] Evidence ref schema for scene objects and scene metadata defined
+- [x] Generated-object evidence attachment path from Phase 29 bounded context defined
+- [x] Selected-object evidence UI and missing-evidence warning behavior defined
+- [x] Evidence jump/highlight behavior using existing UI patterns defined
+- [x] Bounded deterministic selected object/region regeneration flow defined
+- [x] Risks/approach recorded in this STATUS.md
+- [x] Targeted baseline tests run before changes
+- [x] R001 revision: concrete Step 1 design artifact records versioned evidence schema, EVID-01 ref types, attachment path, UI/navigation behavior, bounded regeneration rules, backward compatibility, and risks
 
 ---
 
@@ -92,7 +92,10 @@
 - Phase 29 flow notes: canvas artifacts enqueue `JobRun.input.bounded_context.transcript_segments` from last 5 transcript segments; deterministic `build_canvas_scene_artifact()` creates editable Excalidraw scene, currently storing `sourceSegment` per generated rectangle/text and `khanect.canvasArtifact.boundedContextSegments` scene metadata.
 - Transcript/meeting UI notes: MeetingDashboard owns segments snapshot and displays TranscriptPanel articles keyed by segment id, but Canvas workspace only receives id/title/status through CanvasMeetingContext. Existing navigation affordance from Canvas is `onOpenMeetings`; no direct transcript highlight prop exists yet.
 - R001 suggestion: compact schema should prefer object-level `customData.khanect.evidenceRefs[]` plus scene-level `khanect.evidence` index/version to preserve persistence without duplicating large transcript text.
+- Step 1 approach/risk record: implement compact `evidenceRefs[]` on generated object customData and `khanect.evidence.version=1` scene index; preserve legacy `sourceSegment`; route transcript evidence to Meetings with optional highlight; regenerate only selected generated objects with bounded local snippets. Risks: stale/deleted refs, old scenes lacking evidence, mixed manual/generated selections, unsupported non-transcript jump targets, and over-mutating scene during regeneration. Mitigations: visible warnings, no-op on invalid context, backward-compatible legacy reads, and targeted tests.
+- Step 1 baseline tests: after `npm ci`, `cd apps/web && npm run test -- src/canvas/CanvasEngineHost.test.tsx src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/aiSceneToCanvas.test.ts` passed: 3 files, 36 tests; jsdom navigation warnings only.
 
 | 2026-05-19 18:07 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 18:07 | Step 0 started | Preflight |
 | 2026-05-19 18:09 | Review R001 | plan Step 1: REVISE |
+| 2026-05-19 18:13 | Review R002 | plan Step 1: APPROVE |
