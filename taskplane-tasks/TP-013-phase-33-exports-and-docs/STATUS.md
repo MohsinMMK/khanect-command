@@ -23,15 +23,15 @@
 ### Step 1: Design frames, exports, Markdown, and sync warnings
 **Status:** 🟨 In Progress
 
-- [ ] Frame metadata schema and named-frame UI controls defined
-- [ ] Presentation/slides export strategy and honest PPTX limitation if needed defined
-- [ ] PNG/SVG export strategy defined
-- [ ] Markdown export content defined: diagram, decisions, action items, sources, evidence, review widgets
-- [ ] Mermaid/source sync supported paths and unsupported-warning behavior defined
-- [ ] Preservation rules and no-fake-success policy defined
-- [ ] Risks/approach recorded in this STATUS.md
-- [ ] Targeted baseline tests run before changes
-- [ ] R001 revision: concrete Step 1 design decisions and baseline results recorded in STATUS.md or phase artifact
+- [x] Frame metadata schema and named-frame UI controls defined
+- [x] Presentation/slides export strategy and honest PPTX limitation if needed defined
+- [x] PNG/SVG export strategy defined
+- [x] Markdown export content defined: diagram, decisions, action items, sources, evidence, review widgets
+- [x] Mermaid/source sync supported paths and unsupported-warning behavior defined
+- [x] Preservation rules and no-fake-success policy defined
+- [x] Risks/approach recorded in this STATUS.md
+- [x] Targeted baseline tests run before changes
+- [x] R001 revision: concrete Step 1 design decisions and baseline results recorded in STATUS.md or phase artifact
 
 ---
 
