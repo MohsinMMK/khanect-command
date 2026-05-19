@@ -1,8 +1,8 @@
 # TP-012: Phase 32 Review Widgets — Status
 
-**Current Step:** Step 0: Preflight
-**Status:** 🟡 In Progress
-**Last Updated:** 2026-05-19
+**Current Step:** Step 5: Documentation and delivery
+**Status:** ✅ Complete
+**Last Updated:** 2026-05-20
 **Review Level:** 2
 **Review Counter:** 5
 **Iteration:** 1
@@ -11,7 +11,7 @@
 ---
 
 ### Step 0: Preflight
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Required docs/task files exist
 - [x] Current inspector, selection, scene metadata, template, and layout/tidy behavior understood
@@ -20,7 +20,7 @@
 ---
 
 ### Step 1: Design review widgets and metadata
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
 - [x] Review metadata schema for comments, annotations, votes/priority, sticky categories, and section widgets defined
 - [x] UI controls for sticky notes, section widgets, selected-object comments/annotations, and votes/priority defined
@@ -67,7 +67,7 @@
 ---
 
 ### Step 5: Documentation and delivery
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
 - [x] `32-VERIFICATION.md` created
 - [x] `REQUIREMENTS.md` updated only for verified requirements
