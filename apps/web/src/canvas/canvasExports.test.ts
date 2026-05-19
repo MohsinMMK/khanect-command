@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildNamedFrameScene, buildSlidesMarkdown, listCanvasFrames } from "./canvasExports";
+import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, listCanvasFrames } from "./canvasExports";
 import type { CanvasSceneJson } from "../api";
 
 describe("canvasExports", () => {
@@ -24,6 +24,35 @@ describe("canvasExports", () => {
     expect(next.appState).toEqual(expect.objectContaining({ zoom: { value: 2 }, gridModeEnabled: true }));
     expect(next.files).toEqual(expect.objectContaining({ file1: { id: "file1" } }));
     expect(next.khanect).toEqual(expect.objectContaining({ evidence: expect.any(Object), reviewWidgets: expect.any(Object), exports: expect.objectContaining({ frames: expect.any(Array) }) }));
+  });
+
+  it("builds technical Markdown with diagram, decisions, actions, review, source, and evidence", () => {
+    const markdown = buildTechnicalMarkdown({
+      meeting: { id: "meeting-1", title: "Beta Readiness" },
+      sourceType: "mermaid",
+      sourceText: "flowchart TD\nA-->B",
+      version: 7,
+      scene: {
+        elements: [
+          { id: "decision", type: "text", text: "Decision: launch beta", customData: { khanect: { review: { stickyCategory: "decision", comments: [{ text: "Approved by team" }], votes: 2, priority: "high" }, evidenceRefs: [{ type: "decision", id: "dec-1", label: "Launch" }] } } },
+          { id: "action", type: "text", text: "Action: notify users", customData: { khanect: { review: { stickyCategory: "action" }, evidenceRefs: [{ type: "action_item", id: "act-1", label: "Notify" }] } } },
+        ],
+        appState: {},
+        files: { file1: { id: "file1" } },
+        khanect: { mermaid: { source: "flowchart TD\nA-->B" } },
+      },
+    });
+
+    expect(markdown.filename).toMatch(/khanect-canvas-technical-.*\.md/);
+    expect(markdown.markdown).toContain("## Diagram summary");
+    expect(markdown.markdown).toContain("Source sync warning");
+    expect(markdown.markdown).toContain("```mermaid");
+    expect(markdown.markdown).toContain("Decision: launch beta");
+    expect(markdown.markdown).toContain("Action: notify users");
+    expect(markdown.markdown).toContain("Approved by team");
+    expect(markdown.markdown).toContain("decision:dec-1:Launch");
+    expect(markdown.markdown).toContain("action_item:act-1:Notify");
+    expect(markdown.markdown).toContain("Export is local/read-only");
   });
 
   it("builds honest slides-ready Markdown and refuses missing frames", () => {

@@ -175,6 +175,31 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getAllByText(/PPTX binary is not available/).length).toBeGreaterThan(0);
   });
 
+  it("exports technical Markdown with sync warnings", async () => {
+    const user = userEvent.setup();
+    setPersistence({
+      scene: scene({
+        source_type: "mermaid",
+        source_text: "flowchart TD\nA-->B",
+        scene_json: {
+          elements: [{ id: "decision", type: "text", text: "Decision: launch beta", customData: { khanect: { review: { stickyCategory: "decision" }, evidenceRefs: [{ type: "decision", id: "dec-1", label: "Launch" }] } } }],
+          appState: {},
+          files: {},
+          khanect: { mermaid: { source: "flowchart TD\nA-->B" } },
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+    });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+
+    expect(screen.getByText(/Source sync warning: rendering Mermaid into canvas is supported/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Export Markdown" }));
+
+    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    expect(screen.getAllByText("Technical Markdown export started. Source sync warnings included where needed.").length).toBeGreaterThan(0);
+  });
+
   it("shows honest slides export unavailable state when no frames exist", async () => {
     const user = userEvent.setup();
     setPersistence({ scene: scene(), saveState: "saved" });
@@ -216,6 +241,7 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("PNG");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("SVG");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("Slides");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("MD");
   });
 
   it("renders collapsible inspector persistence state", () => {

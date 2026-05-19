@@ -18,7 +18,7 @@ import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
 import type { CanvasReviewPriority, SectionWidgetType } from "./reviewWidgets";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
-import { buildNamedFrameScene, buildSlidesMarkdown, triggerTextDownload } from "./canvasExports";
+import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, triggerTextDownload } from "./canvasExports";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
 import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
@@ -153,7 +153,13 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     }
 
     if (format === "markdown") {
-      setExportStatus({ state: "unavailable", format, message: "Technical Markdown export arrives in Phase 33 Step 3." });
+      try {
+        const result = buildTechnicalMarkdown({ scene: latestSceneRef.current ?? persistence.scene?.scene_json, meeting, sourceType: persistence.scene?.source_type, sourceText: persistence.scene?.source_text, version: persistence.scene?.version });
+        triggerTextDownload(result.markdown, result.filename);
+        setExportStatus({ state: "success", format, message: "Technical Markdown export started. Source sync warnings included where needed." });
+      } catch (error) {
+        setExportStatus({ state: "error", format, message: error instanceof Error ? error.message : "Technical Markdown export failed." });
+      }
       return;
     }
 
@@ -503,6 +509,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame export actions">
                 <Button type="button" size="sm" variant="outline" onClick={requestNamedFrame} disabled={!canRenderEngine}>Add named frame</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine}>Export slides</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}>Export Markdown</Button>
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
               {frameMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
@@ -607,6 +614,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <h2 className="font-heading text-sm font-semibold">Original Mermaid fallback</h2>
               <p className="mt-1 text-xs text-zinc-600">{mermaidSource.message}</p>
               <p className="mt-1 text-xs text-zinc-500">Supported now: flowchart/graph TD, TB, LR, RL, BT with simple nodes, labels, and arrows. Unsupported syntax fails or is reported without changing the saved scene.</p>
+              <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">Source sync warning: rendering Mermaid into canvas is supported for simple diagrams; reverse sync from arbitrary canvas edits back to Mermaid is unsupported.</p>
               {mermaidSource.source ? (
                 <>
                   <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>

@@ -142,6 +142,9 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
         <Button type="button" variant="outline" size="sm" onClick={() => onExport("slides")} className="min-w-24 border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800 lg:min-w-0">
           Slides
         </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onExport("markdown")} className="min-w-24 border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800 lg:min-w-0">
+          MD
+        </Button>
       </div>
 
       <div className="hidden rounded-xl border border-zinc-800 bg-zinc-900 p-2 lg:mt-auto lg:block">

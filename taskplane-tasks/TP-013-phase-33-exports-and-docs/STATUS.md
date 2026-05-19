@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 1
 **Size:** M
 
@@ -50,11 +50,11 @@
 ### Step 3: Implement Markdown export and diagram-as-code sync warnings
 **Status:** 🟨 In Progress
 
-- [ ] Markdown export includes diagram summary
-- [ ] Markdown export includes decisions, action items, review widgets, and sources/evidence refs
-- [ ] Mermaid/source sync shows supported updates where safe
-- [ ] Unsupported sync cases show visible warning, not silent failure
-- [ ] Existing evidence/review/layout/template metadata preserved
+- [x] Markdown export includes diagram summary
+- [x] Markdown export includes decisions, action items, review widgets, and sources/evidence refs
+- [x] Mermaid/source sync shows supported updates where safe
+- [x] Unsupported sync cases show visible warning, not silent failure
+- [x] Existing evidence/review/layout/template metadata preserved
 
 ---
 
@@ -102,3 +102,4 @@
 | 2026-05-19 19:33 | Review R003 | code Step 1: APPROVE |
 | 2026-05-19 19:34 | Review R004 | plan Step 2: APPROVE |
 | 2026-05-19 19:40 | Review R005 | code Step 2: APPROVE |
+| 2026-05-19 19:41 | Review R006 | plan Step 3: APPROVE |

@@ -214,6 +214,106 @@ export function buildSlidesMarkdown(scene: CanvasSceneJson | null | undefined, m
   };
 }
 
+function countByType(elements: ElementRecord[]): Record<string, number> {
+  return elements.reduce<Record<string, number>>((counts, element) => {
+    const type = typeof element.type === "string" ? element.type : "unknown";
+    counts[type] = (counts[type] ?? 0) + 1;
+    return counts;
+  }, {});
+}
+
+function sourceText(scene: CanvasSceneJson | null | undefined): string {
+  const khanect = isRecord(scene?.khanect) ? scene.khanect : {};
+  const mermaid = isRecord(khanect.mermaid) ? khanect.mermaid : {};
+  return typeof mermaid.source === "string" ? mermaid.source.trim() : "";
+}
+
+function reviewData(element: ElementRecord): ElementRecord {
+  const review = khanectData(element).review;
+  return isRecord(review) ? review : {};
+}
+
+function elementText(element: ElementRecord): string {
+  return typeof element.text === "string" ? safeText(element.text) : "";
+}
+
+function reviewTextLines(elements: ElementRecord[], category: string): string[] {
+  return elements
+    .filter((element) => reviewData(element).stickyCategory === category || reviewData(element).sectionType === category)
+    .map(elementText)
+    .filter(Boolean);
+}
+
+export function buildTechnicalMarkdown(args: { scene: CanvasSceneJson | null | undefined; meeting?: CanvasMeetingContext; sourceType?: string; sourceText?: string; version?: number }): { filename: string; markdown: string } {
+  const elements = (Array.isArray(args.scene?.elements) ? args.scene.elements : []).filter(isRecord);
+  const frames = listCanvasFrames(args.scene);
+  const counts = countByType(elements);
+  const files = isRecord(args.scene?.files) ? Object.keys(args.scene.files).length : 0;
+  const source = (args.sourceText?.trim() || sourceText(args.scene));
+  const evidenceLines = elements.flatMap((element) => evidenceSummary(element).map((summary) => `- ${summary}`));
+  const reviewLines = elements.flatMap((element) => {
+    const review = reviewData(element);
+    const lines: string[] = [];
+    const text = elementText(element);
+    if (Array.isArray(review.comments)) lines.push(...review.comments.filter(isRecord).map((comment) => `- Comment${text ? ` on “${text}”` : ""}: ${safeText(String(comment.text ?? ""))}`));
+    if (Array.isArray(review.annotations)) lines.push(...review.annotations.filter(isRecord).map((annotation) => `- Annotation${text ? ` on “${text}”` : ""}: ${safeText(String(annotation.text ?? ""))}`));
+    if (typeof review.votes === "number" || typeof review.priority === "string") lines.push(`- Review signal${text ? ` on “${text}”` : ""}: votes=${review.votes ?? 0}, priority=${review.priority ?? "unset"}`);
+    return lines;
+  });
+  const decisionLines = [...reviewTextLines(elements, "decision"), ...evidenceLines.filter((line) => line.includes("decision"))];
+  const actionLines = [...reviewTextLines(elements, "action"), ...reviewTextLines(elements, "action_items"), ...evidenceLines.filter((line) => line.includes("action_item"))];
+  const sourceWarning = source ? "Source sync warning: Mermaid/source text may be stale after manual canvas edits; reverse sync from arbitrary canvas edits is unsupported." : "No Mermaid/source text is attached.";
+  const lines = [
+    "# Khanect Canvas Technical Export",
+    "",
+    `Meeting: ${args.meeting?.title ?? "Standalone canvas"}`,
+    args.meeting?.id ? `Meeting ID: ${args.meeting.id}` : "Meeting ID: n/a",
+    args.version ? `Scene version: ${args.version}` : "Scene version: n/a",
+    "",
+    "## Diagram summary",
+    "",
+    `- Elements: ${elements.length}`,
+    `- Element types: ${Object.entries(counts).map(([type, count]) => `${type}=${count}`).join(", ") || "none"}`,
+    `- Named frames: ${frames.map((frame) => frame.name).join(", ") || "none"}`,
+    `- Files: ${files}`,
+    `- Source type: ${args.sourceType ?? "unknown"}`,
+    "",
+    "## Mermaid/source",
+    "",
+    sourceWarning,
+    source ? "" : undefined,
+    source ? "```mermaid" : undefined,
+    source || undefined,
+    source ? "```" : undefined,
+    "",
+    "## Decisions",
+    "",
+    ...(decisionLines.length ? decisionLines.map((line) => line.startsWith("-") ? line : `- ${line}`) : ["- No decision metadata found."]),
+    "",
+    "## Action items",
+    "",
+    ...(actionLines.length ? actionLines.map((line) => line.startsWith("-") ? line : `- ${line}`) : ["- No action item metadata found."]),
+    "",
+    "## Review widgets",
+    "",
+    ...(reviewLines.length ? reviewLines : ["- No comments, annotations, votes, or priorities found."]),
+    "",
+    "## Sources and evidence",
+    "",
+    ...(evidenceLines.length ? evidenceLines : ["- No evidence refs found."]),
+    "",
+    "## Export integrity",
+    "",
+    "- Export is local/read-only and does not mutate scene JSON.",
+    "- Existing evidence, review, layout, template, library, image, Mermaid, appState, and files metadata are preserved by export helpers.",
+  ].filter((line): line is string => typeof line === "string");
+
+  return {
+    filename: `khanect-canvas-technical-${new Date().toISOString().slice(0, 10)}.md`,
+    markdown: lines.join("\n"),
+  };
+}
+
 export function triggerTextDownload(text: string, filename: string, type = "text/markdown") {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
