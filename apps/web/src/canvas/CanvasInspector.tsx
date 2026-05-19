@@ -86,9 +86,11 @@ interface CanvasInspectorProps {
   error?: string;
   selectedElements?: CanvasSelectedElement[];
   onOpenEvidence?: (ref: CanvasEvidenceRef) => void;
+  onRegenerateSelected?: () => void;
+  regenerationMessage?: string;
 }
 
-export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence }: CanvasInspectorProps) {
+export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage }: CanvasInspectorProps) {
   const [open, setOpen] = useState(true);
   const inspectorSections = getInspectorSections(meeting, saveState, version, error);
   const selectedRefs = selectedElements.flatMap(evidenceRefsForElement);
@@ -128,6 +130,12 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
             <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" aria-label="Selected evidence inspector section">
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Selected object evidence</p>
               <p className="mt-1 text-sm font-medium text-zinc-100">{selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
+              {selectedElements.length ? (
+                <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={onRegenerateSelected} disabled={!onRegenerateSelected}>
+                  Regenerate from linked context
+                </Button>
+              ) : null}
+              {regenerationMessage ? <p className="mt-2 rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-xs leading-5 text-zinc-300" role="status">{regenerationMessage}</p> : null}
               {generatedMissingEvidence ? <p className="mt-2 rounded-lg border border-amber-700 bg-amber-950/40 p-2 text-xs leading-5 text-amber-200" role="status">Generated object has no linked evidence.</p> : null}
               {selectedRefs.length ? (
                 <ul className="mt-3 flex flex-col gap-2">

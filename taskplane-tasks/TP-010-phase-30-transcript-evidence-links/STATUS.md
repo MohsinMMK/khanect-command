@@ -1,10 +1,10 @@
 # TP-010: Phase 30 Transcript Evidence Links — Status
 
-**Current Step:** Step 2: Implement evidence refs and selected-object UI
+**Current Step:** Step 3: Implement bounded regeneration using linked context
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 3
 **Size:** M
 
@@ -46,12 +46,12 @@
 ---
 
 ### Step 3: Implement bounded regeneration using linked context
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Selected object/region regeneration uses linked evidence/context
-- [ ] Regeneration keeps safe canvas schema and existing editable behavior
-- [ ] Missing/invalid context degrades honestly with visible error/warning
-- [ ] Existing Phase 29 canvas artifact flow remains intact
+- [x] Selected object/region regeneration uses linked evidence/context
+- [x] Regeneration keeps safe canvas schema and existing editable behavior
+- [x] Missing/invalid context degrades honestly with visible error/warning
+- [x] Existing Phase 29 canvas artifact flow remains intact
 
 ---
 
@@ -109,3 +109,4 @@
 | 2026-05-19 18:19 | Worker iter 2 | done in 74s, tools: 13 |
 | 2026-05-19 18:19 | Soft progress | Iteration 2: 0 new checkboxes but uncommitted source changes detected — not counting as stall |
 | 2026-05-19 18:25 | Review R005 | code Step 2: APPROVE |
+| 2026-05-19 18:26 | Review R006 | plan Step 3: APPROVE |
