@@ -154,6 +154,17 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       return;
     }
 
+    if (command.type === "replace-scene") {
+      const nextScene = normalizeInitialScene(command.scene);
+      excalidrawAPI.updateScene({
+        elements: nextScene.elements as never,
+        appState: nextScene.appState as never,
+        collaborators: new Map(),
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+      return;
+    }
+
     const selectedIds = excalidrawAPI.getAppState().selectedElementIds;
     const selectedIdSet = new Set(Object.keys(selectedIds));
 

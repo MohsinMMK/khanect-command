@@ -50,8 +50,8 @@
 - [x] Mermaid-generated and manually added objects coexist in the same saved scene
 - [x] Invalid Mermaid fails without mutating/corrupting the saved scene
 - [x] Unsupported Mermaid syntax documented or shown honestly
-- [ ] Merge rendered Mermaid elements with existing manual scene data instead of replacing manual objects
-- [ ] Ensure rendered Mermaid scene becomes visible/editable immediately after render action
+- [x] Merge rendered Mermaid elements with existing manual scene data instead of replacing manual objects
+- [x] Ensure rendered Mermaid scene becomes visible/editable immediately after render action
 
 ---
 

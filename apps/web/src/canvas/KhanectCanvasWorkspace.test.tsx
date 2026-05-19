@@ -165,10 +165,15 @@ describe("KhanectCanvasWorkspace", () => {
 
     expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
       elements: expect.arrayContaining([
+        expect.objectContaining({ id: "manual-note" }),
         expect.objectContaining({ type: "rectangle" }),
         expect.objectContaining({ type: "arrow" }),
         expect.objectContaining({ type: "text", text: "Start" }),
       ]),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({
+      type: "replace-scene",
+      scene: expect.objectContaining({ elements: expect.arrayContaining([expect.objectContaining({ id: "manual-note" }), expect.objectContaining({ type: "arrow" })]) }),
     }));
     expect(screen.getByRole("status")).toHaveTextContent("Rendered 2 nodes and 1 connectors");
   });

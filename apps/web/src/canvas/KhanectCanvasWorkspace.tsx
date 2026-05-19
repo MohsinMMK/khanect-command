@@ -9,9 +9,9 @@ import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { deriveMermaidSourceState } from "./mermaidSource";
-import { convertMermaidToCanvasScene } from "./mermaidToCanvas";
+import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
-import type { CanvasEngineCommand, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -45,7 +45,7 @@ function exportLabel(status: CanvasExportStatus) {
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
-  const [command, setCommand] = useState<{ id: number; type: CanvasEngineCommand } | null>(null);
+  const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
@@ -82,10 +82,12 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
+    const mergedScene = mergeMermaidSceneIntoCanvas(persistence.scene?.scene_json, result.scene);
     setMermaidRenderMessage(
       `Rendered ${result.nodeCount} nodes and ${result.edgeCount} connectors into editable canvas objects.${result.warnings.length ? ` ${result.warnings.length} unsupported line(s) skipped.` : ""}`,
     );
-    persistence.scheduleSave(result.scene);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
+    persistence.scheduleSave(mergedScene);
   };
 
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertMermaidToCanvasScene } from "./mermaidToCanvas";
+import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 
 describe("convertMermaidToCanvasScene", () => {
   it("renders supported flowchart nodes as editable canvas objects", () => {
@@ -33,6 +33,30 @@ describe("convertMermaidToCanvasScene", () => {
         expect.objectContaining({ type: "text", text: "yes" }),
       ]),
     );
+  });
+
+  it("merges generated Mermaid elements with existing manual scene data", () => {
+    const result = convertMermaidToCanvasScene("flowchart TD\n  A --> B");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const merged = mergeMermaidSceneIntoCanvas(
+      {
+        elements: [
+          { id: "manual-note", type: "text", text: "Manual note" },
+          { id: "old-mermaid", type: "rectangle", customData: { khanect: { source: "mermaid" } } },
+        ],
+        appState: { zoom: { value: 2 } },
+        files: { manual: { id: "manual" } },
+      },
+      result.scene,
+    );
+
+    expect(merged.elements).toEqual(expect.arrayContaining([expect.objectContaining({ id: "manual-note" })]));
+    expect(merged.elements).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "old-mermaid" })]));
+    expect(merged.files).toEqual(expect.objectContaining({ manual: { id: "manual" } }));
+    expect(merged.appState).toEqual(expect.objectContaining({ zoom: { value: 2 } }));
   });
 
   it("fails unsupported syntax honestly without a scene", () => {

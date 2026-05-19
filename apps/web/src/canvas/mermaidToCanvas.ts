@@ -4,6 +4,10 @@ export type MermaidConversionResult =
   | { ok: true; scene: CanvasSceneJson; nodeCount: number; edgeCount: number; warnings: string[] }
   | { ok: false; error: string; warnings: string[] };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 type Direction = "TD" | "TB" | "LR" | "RL" | "BT";
 type NodeShape = "rectangle" | "ellipse" | "diamond";
 
@@ -123,6 +127,14 @@ function parseFlowchart(source: string): ParsedFlowchart {
 
 function elementId(prefix: string, index: number, suffix = "") {
   return `khanect-mermaid-${prefix}-${index}${suffix}`;
+}
+
+export function isMermaidGeneratedElement(element: unknown): boolean {
+  if (!isRecord(element)) return false;
+  const customData = element.customData;
+  if (!isRecord(customData)) return false;
+  const khanect = customData.khanect;
+  return isRecord(khanect) && khanect.source === "mermaid";
 }
 
 function baseElement(id: string, x: number, y: number, extra: ElementRecord = {}): ElementRecord {
@@ -288,4 +300,22 @@ export function convertMermaidToCanvasScene(source: string): MermaidConversionRe
       warnings: [],
     };
   }
+}
+
+export function mergeMermaidSceneIntoCanvas(currentScene: CanvasSceneJson | null | undefined, mermaidScene: CanvasSceneJson): CanvasSceneJson {
+  const currentElements = Array.isArray(currentScene?.elements) ? currentScene.elements : [];
+  const mermaidElements = Array.isArray(mermaidScene.elements) ? mermaidScene.elements : [];
+  const manualElements = currentElements.filter((element) => !isMermaidGeneratedElement(element));
+  const currentFiles = isRecord(currentScene?.files) ? currentScene.files : {};
+  const mermaidFiles = isRecord(mermaidScene.files) ? mermaidScene.files : {};
+  const currentAppState = isRecord(currentScene?.appState) ? currentScene.appState : {};
+  const mermaidAppState = isRecord(mermaidScene.appState) ? mermaidScene.appState : {};
+
+  return {
+    ...(currentScene ?? {}),
+    ...mermaidScene,
+    elements: [...manualElements, ...mermaidElements],
+    appState: { ...mermaidAppState, ...currentAppState },
+    files: { ...mermaidFiles, ...currentFiles },
+  };
 }
