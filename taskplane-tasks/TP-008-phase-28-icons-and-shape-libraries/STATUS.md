@@ -54,11 +54,11 @@
 ### Step 4: Testing and QA
 **Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] QA validates UI insert/search, AI known icon, AI missing fallback, persistence/export
-- [ ] Evidence saved under `.planning/phases/28-icons-and-shape-libraries/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] QA validates UI insert/search, AI known icon, AI missing fallback, persistence/export
+- [x] Evidence saved under `.planning/phases/28-icons-and-shape-libraries/artifacts/`
 
 ---
 
