@@ -157,6 +157,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
 
     if (command.type === "replace-scene") {
       const nextScene = normalizeInitialScene(command.scene);
+      if (isRecord(nextScene.files)) {
+        excalidrawAPI.addFiles(Object.values(nextScene.files) as never);
+      }
       excalidrawAPI.updateScene({
         elements: nextScene.elements as never,
         appState: nextScene.appState as never,

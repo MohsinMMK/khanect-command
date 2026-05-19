@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 1
 **Size:** M
 
@@ -48,10 +48,10 @@
 ### Step 3: Persistence and export behavior
 **Status:** 🟨 In Progress
 
-- [ ] Image file metadata linked to scene elements
-- [ ] Image elements persist after refresh
-- [ ] PNG/SVG export includes images or reports honest unsupported state
-- [ ] Manual, Mermaid, and AI generated scene data preserved
+- [x] Image file metadata linked to scene elements
+- [x] Image elements persist after refresh
+- [x] PNG/SVG export includes images or reports honest unsupported state
+- [x] Manual, Mermaid, and AI generated scene data preserved
 
 ---
 
@@ -97,6 +97,10 @@
 - Step 2 paste/drop implementation: capture-phase paste and drop handlers accept image files from clipboard/dataTransfer and route them through same validated engine command. Unsupported URL/HTML clipboard and non-image drop cases are not fetched; UI states "URLs unsupported".
 - Step 2 validation implementation: `imageIngestion.ts` validates accepted MIME types, 5 MiB max size, decoded dimensions up to 4096x4096/16MP, and corrupt read/decode failures before `addFiles`/`updateScene`.
 - Step 2 recoverable errors: invalid/corrupt image results return `{ ok: false }`, host shows Excalidraw toast, tests assert `addFiles`/`updateScene` are not called for invalid dimension errors; workspace paste/drop non-image cases leave command unchanged.
+- Step 3 metadata linkage: image elements include `fileId` plus `customData.khanect` metadata (`source`, filename, MIME, size, natural dimensions, added timestamp); binary `files[fileId]` stores data URL/mime/created timestamp and returned scene includes both element and file entry.
+- Step 3 refresh persistence: `CanvasEngineHost` initial scene normalization preserves `files`; replace-scene now re-adds scene files through `excalidrawAPI.addFiles`; tests assert initial scene files are passed into Excalidraw.
+- Step 3 export behavior: existing PNG/SVG export uses `excalidrawAPI.getFiles()` and passes files to `exportToBlob`/`exportToSvg`; added tests assert image file entries are included in both export helper calls. Export failures remain honest via existing error status.
+- Step 3 mixed-scene preservation: image insertion appends to current elements/files, Mermaid/AI merge functions already preserve current `files`, and replace-scene now rehydrates files so manual, Mermaid, AI, and image scene data coexist.
 
 | 2026-05-19 09:28 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 09:28 | Step 0 started | Preflight |
@@ -105,3 +109,4 @@
 | 2026-05-19 09:34 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-19 09:40 | Review R004 | code Step 2: REVISE |
 | 2026-05-19 09:43 | Review R005 | code Step 2: APPROVE |
+| 2026-05-19 09:44 | Review R006 | plan Step 3: APPROVE |
