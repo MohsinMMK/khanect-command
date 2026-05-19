@@ -124,6 +124,7 @@ class GeneratedArtifact(TimestampedModel):
         MERMAID = "mermaid", "Mermaid"
         CHART = "chart", "Chart JSON"
         PPTX = "pptx", "PowerPoint"
+        CANVAS = "canvas", "Khanect Canvas"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)

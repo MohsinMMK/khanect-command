@@ -33,10 +33,10 @@
 ### Step 2: Implement routing and job creation
 **Status:** 🟨 In Progress
 
-- [ ] Typed commands can create canvas artifact jobs
-- [ ] Transcript-derived commands route to canvas jobs where supported
-- [ ] Job uses bounded meeting context
-- [ ] Provider/degraded failures are recoverable and stored honestly
+- [x] Typed commands can create canvas artifact jobs
+- [x] Transcript-derived commands route to canvas jobs where supported
+- [x] Job uses bounded meeting context
+- [x] Provider/degraded failures are recoverable and stored honestly
 
 ---
 
@@ -92,6 +92,11 @@
 - Step 1 lifecycle: add canvas artifact kind/job using `GeneratedArtifact` status queued -> processing -> ready/failed, include bounded recent transcript context in `JobRun.input`, generate deterministic safe AI-scene JSON locally (no live provider required), create/link `CanvasScene` when ready, emit `artifact.queued/processing/ready/failed` payloads with scene/error details, and keep failures recoverable via failed artifact/job state plus honest UI messages.
 - Step 1 risks/approach: avoid broad transcript auto-trigger spam by requiring explicit assistant/command phrasing in STT text; avoid schema drift by reusing current `CanvasScene.scene_json` format and frontend AI-scene converter constraints; avoid provider dependency by deterministic local template first; avoid UI dishonesty by showing artifact/job status and error text rather than optimistic canvas opens.
 - Step 1 baseline: backend targeted tests passed with local env `POSTGRES_HOST=localhost CELERY_BROKER_URL=memory:// CELERY_RESULT_BACKEND=cache+memory:// --keepdb` for `test_command_workflow`, `test_canvas_scenes`, `test_meeting_dashboard` (16 tests). Initial backend run failed on unresolved `db`/`redis` host until local env vars set. Frontend targeted baseline passed after `npm ci`: `CommandPanel`, `ArtifactPanel`, `MeetingDashboard`, `KhanectCanvasWorkspace`, `aiSceneToCanvas`, `mermaidToCanvas` (6 files, 55 tests).
+- Step 2 typed canvas: `classify_command` now detects explicit draw/map/visualize canvas intent, adds `GeneratedArtifact.Kind.CANVAS`, queues `artifact.canvas` jobs, and targeted command tests cover typed “draw architecture from this discussion”.
+- Step 2 transcript route: `create_transcript_segment` now calls strict `is_transcript_canvas_command` and creates one source=`transcript` command for explicit canvas STT text; targeted test verifies explicit “Khanect please draw architecture…” routes while generic architecture discussion does not.
+- Step 2 bounded context: canvas artifact jobs store at most 5 recent transcript snippets in `JobRun.input.bounded_context`; deterministic scene generation also embeds bounded source segment IDs in `scene_json.khanect.canvasArtifact`.
+- Step 2 recoverability: canvas generation is local deterministic (no live provider required), emits `artifact.processing`, links `CanvasScene` on ready, and uses existing `generate_artifact` failed path to persist artifact `failed`, job failed/dead-letter, error text, and `artifact.failed` event.
+- Step 2 targeted verification: backend `test_command_workflow`, `test_canvas_scenes`, `test_meeting_dashboard` passed (18 tests) with local Postgres/memory Celery; `python manage.py check` passed; web `ArtifactPanel` + `CommandPanel` tests passed (2 files, 12 tests).
 
 | 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 11:21 | Step 0 started | Preflight |

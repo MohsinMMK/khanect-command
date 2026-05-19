@@ -11,18 +11,20 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx'];
+const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx', 'canvas'];
 
 const kindLabels: Record<GeneratedArtifact['kind'], string> = {
   mermaid: 'Mermaid diagram',
   chart: 'Chart JSON',
   pptx: 'PPTX outline',
+  canvas: 'Khanect Canvas scene',
 };
 
 const kindGuidance: Record<GeneratedArtifact['kind'], string> = {
   mermaid: 'Preview renders source text. Copy into Mermaid Live Editor or docs that support Mermaid.',
   chart: 'Preview renders JSON. Copy it into chart tooling or download JSON for handoff.',
   pptx: 'Preview renders slide outline JSON. Download the PPTX when server generation finishes.',
+  canvas: 'Creates an editable Khanect Canvas scene from bounded meeting context.',
 };
 
 type Props = {

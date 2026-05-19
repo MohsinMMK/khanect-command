@@ -341,6 +341,10 @@ def create_transcript_segment(**data) -> TranscriptSegment:
     count = TranscriptSegment.objects.filter(workspace=segment.workspace, meeting=segment.meeting).count()
     if count % settings.SUMMARY_TRIGGER_SEGMENT_COUNT == 0:
         request_summary_update(workspace=segment.workspace, meeting=segment.meeting, trigger="transcript_threshold", transcript_segment=segment)
+    from .commands import is_transcript_canvas_command
+
+    if is_transcript_canvas_command(segment.text) and not MeetingCommand.objects.filter(workspace=segment.workspace, meeting=segment.meeting, transcript_segment=segment, source="transcript").exists():
+        request_meeting_command(workspace=segment.workspace, meeting=segment.meeting, command_text=segment.text, transcript_segment=segment, source="transcript")
     return segment
 
 
@@ -490,12 +494,33 @@ def create_action_item(**data) -> ActionItem:
     return item
 
 
+def bounded_artifact_context(artifact: GeneratedArtifact, *, limit: int = 5) -> dict[str, Any]:
+    segments = list(TranscriptSegment.objects.filter(workspace=artifact.workspace, meeting=artifact.meeting).order_by("-created_at")[:limit])
+    segments.reverse()
+    return {
+        "transcript_segments": [
+            {
+                "id": str(segment.id),
+                "speaker": segment.speaker,
+                "text": segment.text[:500],
+                "created_at": segment.created_at.isoformat(),
+            }
+            for segment in segments
+        ],
+        "segment_count": len(segments),
+        "limit": limit,
+    }
+
+
 def request_artifact(artifact: GeneratedArtifact) -> JobRun:
+    job_input = {"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id)}
+    if artifact.kind == GeneratedArtifact.Kind.CANVAS:
+        job_input["bounded_context"] = bounded_artifact_context(artifact)
     job = JobRun.objects.create(
         workspace=artifact.workspace,
         job_type=f"artifact.{artifact.kind}",
         provider="local-template",
-        input={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id)},
+        input=job_input,
     )
     artifact.status = "queued"
     artifact.save(update_fields=["status", "updated_at"])
@@ -504,7 +529,7 @@ def request_artifact(artifact: GeneratedArtifact) -> JobRun:
         aggregate_type="artifact",
         aggregate_id=str(artifact.id),
         event_type="artifact.queued",
-        payload={"artifact_id": str(artifact.id), "job_id": str(job.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind},
+        payload={"artifact_id": str(artifact.id), "job_id": str(job.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "status": artifact.status},
     )
     from .tasks import generate_artifact
 

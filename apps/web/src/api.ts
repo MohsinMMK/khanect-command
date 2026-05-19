@@ -95,7 +95,7 @@ export type GeneratedArtifact = {
   id: string;
   workspace: string;
   meeting: string;
-  kind: 'mermaid' | 'chart' | 'pptx';
+  kind: 'mermaid' | 'chart' | 'pptx' | 'canvas';
   title: string;
   status: string;
   content_json: Record<string, unknown>;

@@ -7,8 +7,8 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
 from core.models import GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingSummary, OutboxEvent, TranscriptSegment, Workspace
-from core.services import request_meeting_command
-from core.tasks import process_meeting_command
+from core.services import create_transcript_segment, request_meeting_command
+from core.tasks import generate_artifact, process_meeting_command
 
 
 class CommandWorkflowTests(TestCase):
@@ -112,6 +112,45 @@ class CommandWorkflowTests(TestCase):
         self.assertEqual(artifact.status, MeetingCommand.Status.COMPLETED)
         self.assertTrue(GeneratedArtifact.objects.filter(id=artifact.result["artifact_id"]).exists())
         artifact_delay.assert_called_once()
+
+    def test_canvas_command_creates_bounded_canvas_artifact_job_and_scene(self):
+        TranscriptSegment.objects.create(workspace=self.workspace, meeting=self.meeting, speaker="A", text="API sends jobs to worker queue")
+        TranscriptSegment.objects.create(workspace=self.workspace, meeting=self.meeting, speaker="B", text="Worker writes artifacts back to canvas")
+        with patch("core.tasks.process_meeting_command.apply_async"):
+            command = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="draw architecture from this discussion", source="typed")
+
+        with patch("core.tasks.generate_artifact.delay") as artifact_delay:
+            process_meeting_command(str(command.id), str(command.job_id))
+
+        command.refresh_from_db()
+        artifact = GeneratedArtifact.objects.get(id=command.result["artifact_id"])
+        job = JobRun.objects.get(input__artifact_id=str(artifact.id))
+        self.assertEqual(artifact.kind, GeneratedArtifact.Kind.CANVAS)
+        self.assertEqual(command.command_type, MeetingCommand.CommandType.ARTIFACT_REQUEST)
+        self.assertEqual(command.result["kind"], GeneratedArtifact.Kind.CANVAS)
+        self.assertEqual(job.input["bounded_context"]["segment_count"], 2)
+        artifact_delay.assert_called_once()
+
+        content = generate_artifact(str(artifact.id), str(job.id))
+        artifact.refresh_from_db()
+        self.assertEqual(artifact.status, "ready")
+        self.assertIn("canvas_scene_id", content)
+        self.assertTrue(artifact.canvas_scenes.filter(id=content["canvas_scene_id"]).exists())
+        self.assertTrue(OutboxEvent.objects.filter(event_type="artifact.processing", payload__artifact_id=str(artifact.id)).exists())
+        ready = OutboxEvent.objects.get(event_type="artifact.ready", payload__artifact_id=str(artifact.id))
+        self.assertEqual(ready.payload["canvas_scene"], content["canvas_scene_id"])
+
+    def test_transcript_canvas_command_auto_routes_once_with_strict_source(self):
+        with patch("core.tasks.process_meeting_command.apply_async") as apply_async:
+            with self.captureOnCommitCallbacks(execute=True):
+                segment = create_transcript_segment(workspace=self.workspace, meeting=self.meeting, speaker="User", text="Khanect please draw architecture from this discussion", source="audio_chunk")
+                create_transcript_segment(workspace=self.workspace, meeting=self.meeting, speaker="User", text="We discussed architecture diagrams today", source="audio_chunk")
+
+        command = MeetingCommand.objects.get(transcript_segment=segment)
+        self.assertEqual(command.source, "transcript")
+        self.assertEqual(command.command_text, segment.text)
+        self.assertEqual(MeetingCommand.objects.filter(source="transcript").count(), 1)
+        apply_async.assert_called_once_with(args=[str(command.id), str(command.job_id)], queue="llm")
 
     def test_process_unsupported_command_is_honest_and_idempotent(self):
         with patch("core.tasks.process_meeting_command.apply_async"):
