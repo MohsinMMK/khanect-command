@@ -1,27 +1,27 @@
 # TP-010: Phase 30 Transcript Evidence Links — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 1: Design evidence/ref + regeneration flow
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required docs/task files exist
-- [ ] Current canvas scene object schema and selection state understood
-- [ ] Phase 29 canvas artifact generation and bounded context flow understood
-- [ ] Current transcript/meeting context UI affordances understood
+- [x] Required docs/task files exist
+- [x] Current canvas scene object schema and selection state understood
+- [x] Phase 29 canvas artifact generation and bounded context flow understood
+- [x] Current transcript/meeting context UI affordances understood
 
 ---
 
 ### Step 1: Design evidence/ref + regeneration flow
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Evidence ref schema for scene objects and scene metadata defined
 - [ ] Generated-object evidence attachment path from Phase 29 bounded context defined
@@ -87,3 +87,9 @@
 ## Discoveries
 
 - Phase 30 starts after TP-009 Phase 29 completion. Generated canvas artifacts can already use bounded transcript context and open editable scenes.
+- Preflight schema notes: CanvasScene.scene_json is open JSON and web CanvasSceneJson is Record<string, unknown>; objects already carry `customData.khanect.source` (`ai_scene`, `canvas_artifact`, `library`, etc.). Selection currently lives inside Excalidraw appState selectedElementIds and is only used in CanvasEngineHost for delete-selected; no selected-object callback exists yet.
+- Phase 29 flow notes: canvas artifacts enqueue `JobRun.input.bounded_context.transcript_segments` from last 5 transcript segments; deterministic `build_canvas_scene_artifact()` creates editable Excalidraw scene, currently storing `sourceSegment` per generated rectangle/text and `khanect.canvasArtifact.boundedContextSegments` scene metadata.
+- Transcript/meeting UI notes: MeetingDashboard owns segments snapshot and displays TranscriptPanel articles keyed by segment id, but Canvas workspace only receives id/title/status through CanvasMeetingContext. Existing navigation affordance from Canvas is `onOpenMeetings`; no direct transcript highlight prop exists yet.
+
+| 2026-05-19 18:07 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-19 18:07 | Step 0 started | Preflight |
