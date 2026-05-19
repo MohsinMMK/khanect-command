@@ -1,6 +1,6 @@
 # TP-008: Phase 28 Icons and Shape Libraries — Status
 
-**Current Step:** Step 1: Design library catalog and insertion model
+**Current Step:** Step 2: Implement user library UI
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -31,7 +31,7 @@
 ---
 
 ### Step 2: Implement user library UI
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Searchable/browsable Khanect technical library UI added
 - [ ] Insertion path for icons/shapes added
