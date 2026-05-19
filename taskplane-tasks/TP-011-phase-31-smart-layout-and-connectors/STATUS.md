@@ -1,10 +1,10 @@
 # TP-011: Phase 31 Smart Layout and Connectors — Status
 
-**Current Step:** Step 2: Implement layout and tidy operations
+**Current Step:** Step 3: Implement connectors and templates
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** M
 
@@ -34,7 +34,7 @@
 ---
 
 ### Step 2: Implement layout and tidy operations
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] User-facing layout/tidy controls are wired through workspace command flow with safe status/no-op feedback
 - [x] User can run auto-layout left-to-right on generated diagrams
@@ -46,7 +46,7 @@
 ---
 
 ### Step 3: Implement connectors and templates
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Connectors attach to shapes and remain attached when shapes move where supported
 - [ ] Templates exist for architecture, flowchart, swimlane, roadmap, decision tree, and action board
