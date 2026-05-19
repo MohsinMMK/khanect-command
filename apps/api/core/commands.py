@@ -42,7 +42,7 @@ def is_transcript_canvas_command(text: str) -> bool:
     normalized = " ".join(text.lower().split())
     if not _is_canvas_intent(normalized):
         return False
-    command_markers = ["khanect", "assistant", "ai", "please", "can you", "let's", "lets", "draw", "sketch", "map", "visualize"]
+    command_markers = ["khanect", "assistant", "ai", "please", "can you", "let's", "lets"]
     return any(marker in normalized for marker in command_markers)
 
 

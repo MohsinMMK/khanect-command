@@ -145,6 +145,7 @@ class CommandWorkflowTests(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 segment = create_transcript_segment(workspace=self.workspace, meeting=self.meeting, speaker="User", text="Khanect please draw architecture from this discussion", source="audio_chunk")
                 create_transcript_segment(workspace=self.workspace, meeting=self.meeting, speaker="User", text="We discussed architecture diagrams today", source="audio_chunk")
+                create_transcript_segment(workspace=self.workspace, meeting=self.meeting, speaker="User", text="We should draw the architecture diagram later", source="audio_chunk")
 
         command = MeetingCommand.objects.get(transcript_segment=segment)
         self.assertEqual(command.source, "transcript")

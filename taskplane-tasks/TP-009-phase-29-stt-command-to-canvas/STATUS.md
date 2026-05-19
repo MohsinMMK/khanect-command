@@ -37,7 +37,7 @@
 - [x] Transcript-derived commands route to canvas jobs where supported
 - [x] Job uses bounded meeting context
 - [x] Provider/degraded failures are recoverable and stored honestly
-- [ ] R003: tighten transcript canvas auto-routing to require assistant/request invocation markers and add negative draw/map discussion test
+- [x] R003: tighten transcript canvas auto-routing to require assistant/request invocation markers and add negative draw/map discussion test
 
 ---
 
@@ -100,6 +100,7 @@
 - Step 2 recoverability: canvas generation is local deterministic (no live provider required), emits `artifact.processing`, links `CanvasScene` on ready, and uses existing `generate_artifact` failed path to persist artifact `failed`, job failed/dead-letter, error text, and `artifact.failed` event.
 - Step 2 targeted verification: backend `test_command_workflow`, `test_canvas_scenes`, `test_meeting_dashboard` passed (18 tests) with local Postgres/memory Celery; `python manage.py check` passed; web `ArtifactPanel` + `CommandPanel` tests passed (2 files, 12 tests).
 - R003 suggestion noted: consider adding `canvas_scene_id` to canvas artifact job output; advisory unless needed by later UI.
+- R003 fix: transcript auto-routing now only accepts invocation/request markers (`khanect`, `assistant`, `ai`, `please`, `can you`, `let's/lets`); negative test covers “We should draw the architecture diagram later” and targeted command tests pass (8 tests).
 
 | 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 11:21 | Step 0 started | Preflight |
