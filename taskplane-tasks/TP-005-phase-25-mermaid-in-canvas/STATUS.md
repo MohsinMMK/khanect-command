@@ -68,13 +68,13 @@
 ---
 
 ### Step 5: Documentation and delivery
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] `.planning/phases/25-mermaid-in-canvas/25-VERIFICATION.md` created with command results and browser QA evidence
-- [ ] `.planning/REQUIREMENTS.md` updated only for fully verified requirements
-- [ ] `.planning/ROADMAP.md` updated only if Phase 25 fully verified
-- [ ] `.planning/STATE.md` updated with accurate current/next phase
-- [ ] All steps complete before `.DONE` creation
+- [x] `.planning/phases/25-mermaid-in-canvas/25-VERIFICATION.md` created with command results and browser QA evidence
+- [x] `.planning/REQUIREMENTS.md` updated only for fully verified requirements
+- [x] `.planning/ROADMAP.md` updated only if Phase 25 fully verified
+- [x] `.planning/STATE.md` updated with accurate current/next phase
+- [x] All steps complete before `.DONE` creation
 
 ---
 
