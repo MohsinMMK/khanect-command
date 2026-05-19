@@ -49,8 +49,8 @@
 **Status:** 🟨 In Progress
 
 - [x] Connectors attach to shapes and remain attached when shapes move where supported
-- [ ] Template endpoint shapes include reverse boundElements arrow refs
-- [ ] Layout/tidy recomputes connector geometry from endpoint plans instead of drifting arrows
+- [x] Template endpoint shapes include reverse boundElements arrow refs
+- [x] Layout/tidy recomputes connector geometry from endpoint plans instead of drifting arrows
 - [x] Templates exist for architecture, flowchart, swimlane, roadmap, decision tree, and action board
 - [x] Template insertion creates editable objects/connectors and preserves schema safety
 - [x] Phase 28 shape/icon library remains usable

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildTemplateScene } from "./canvasTemplates";
 import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 
 const evidenceRefs = [{ type: "transcript_segment", id: "seg-1", snippet: "Keep me" }];
@@ -55,6 +56,26 @@ describe("smart layout scene operations", () => {
       expect.objectContaining({ id: "node-b", x: 340, y: 264 }),
       expect.objectContaining({ id: "node-b-label", x: 352, y: 286 }),
     ]));
+  });
+
+  it("recomputes template connector geometry after endpoint layout moves", () => {
+    const templated = buildTemplateScene("flowchart", null);
+    const result = autoLayoutCanvasScene(templated, "top-down");
+    const elements = result.scene.elements as Record<string, unknown>[];
+    const arrow = elements.find((element) => element.type === "arrow" && JSON.stringify(element.customData).includes('"from":"start"'));
+    const startId = (arrow?.startBinding as Record<string, unknown> | undefined)?.elementId;
+    const endId = (arrow?.endBinding as Record<string, unknown> | undefined)?.elementId;
+    const start = elements.find((element) => element.id === startId);
+    const end = elements.find((element) => element.id === endId);
+
+    expect(arrow).toBeTruthy();
+    expect(start).toBeTruthy();
+    expect(end).toBeTruthy();
+    expect(arrow?.x).toBe(Number(start?.x) + Number(start?.width) / 2);
+    expect(arrow?.y).toBe(Number(start?.y) + Number(start?.height) / 2);
+    expect(arrow?.width).toBe(Number(end?.x) + Number(end?.width) / 2 - Number(arrow?.x));
+    expect(arrow?.height).toBe(Number(end?.y) + Number(end?.height) / 2 - Number(arrow?.y));
+    expect(arrow?.points).toEqual([[0, 0], [arrow?.width, arrow?.height]]);
   });
 
   it("returns safe no-op when no generated diagram objects exist", () => {

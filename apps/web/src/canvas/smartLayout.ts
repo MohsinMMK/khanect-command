@@ -234,18 +234,48 @@ function applyMovePlans(scene: CanvasSceneJson, plans: MovePlan[], operation: Ca
   };
 }
 
-function moveConnector(element: ElementRecord, movedShapeIds: Set<string>, plans: MovePlan[]): ElementRecord {
+function bindingElementId(binding: unknown): string | null {
+  return isRecord(binding) && typeof binding.elementId === "string" ? binding.elementId : null;
+}
+
+function movedCenter(plan: MovePlan): { x: number; y: number } {
+  const current = centerFor(plan.element);
+  return { x: current.x + plan.deltaX, y: current.y + plan.deltaY };
+}
+
+function findEndpointPlan(endpointKey: string | null, bindingId: string | null, plans: MovePlan[]): MovePlan | null {
+  if (bindingId) {
+    const byBinding = plans.find((plan) => plan.element.id === bindingId);
+    if (byBinding) return byBinding;
+  }
+  if (!endpointKey) return null;
+  return plans.find((plan) => generatedKey(plan.element) === endpointKey || plan.element.id === endpointKey) ?? null;
+}
+
+function moveConnector(element: ElementRecord, _movedShapeIds: Set<string>, plans: MovePlan[]): ElementRecord {
   const khanect = khanectData(element);
   const from = typeof khanect?.from === "string" ? khanect.from : typeof khanect?.fromId === "string" ? khanect.fromId : null;
   const to = typeof khanect?.to === "string" ? khanect.to : typeof khanect?.toId === "string" ? khanect.toId : null;
-  const matchingPlans = plans.filter((plan) => {
-    const key = generatedKey(plan.element);
-    return (from && key === from) || (to && key === to) || (typeof plan.element.id === "string" && movedShapeIds.has(plan.element.id));
-  });
-  if (!matchingPlans.length) return element;
-  const deltaX = matchingPlans.reduce((sum, plan) => sum + plan.deltaX, 0) / matchingPlans.length;
-  const deltaY = matchingPlans.reduce((sum, plan) => sum + plan.deltaY, 0) / matchingPlans.length;
-  return moveElement(element, deltaX, deltaY);
+  const startPlan = findEndpointPlan(from, bindingElementId(element.startBinding), plans);
+  const endPlan = findEndpointPlan(to, bindingElementId(element.endBinding), plans);
+  if (!startPlan && !endPlan) return element;
+
+  const currentStart = { x: asNumber(element.x), y: asNumber(element.y) };
+  const currentEnd = { x: currentStart.x + asNumber(element.width), y: currentStart.y + asNumber(element.height) };
+  const nextStart = startPlan ? movedCenter(startPlan) : currentStart;
+  const nextEnd = endPlan ? movedCenter(endPlan) : currentEnd;
+  const nextWidth = nextEnd.x - nextStart.x;
+  const nextHeight = nextEnd.y - nextStart.y;
+
+  return {
+    ...element,
+    x: nextStart.x,
+    y: nextStart.y,
+    width: nextWidth,
+    height: nextHeight,
+    points: [[0, 0], [nextWidth, nextHeight]],
+    version: bumpVersion(element),
+  };
 }
 
 function generatedShapes(scene: CanvasSceneJson): ElementRecord[] {

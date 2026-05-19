@@ -216,20 +216,37 @@ function createTemplateElements(template: TemplateDefinition, xOffset: number, y
     elements.push(textElement(`${id}-label`, template, node.id, node.label, x + 12, y + Math.max(10, (height - 32) / 2), Math.max(40, width - 24)));
   }
 
+  const connectorElements: ElementRecord[] = [];
+  const boundArrowIdsByNode = new Map<string, string[]>();
+
   for (const connector of template.connectors) {
     const from = shapes.get(connector.from);
     const to = shapes.get(connector.to);
     if (!from || !to) continue;
     const arrow = buildConnectedArrow(`${prefix}-${connector.id}`, from, to, { source: "template", templateId: template.id, from: connector.from, to: connector.to });
-    elements.push(arrow);
+    if (typeof arrow.id === "string") {
+      boundArrowIdsByNode.set(connector.from, [...(boundArrowIdsByNode.get(connector.from) ?? []), arrow.id]);
+      boundArrowIdsByNode.set(connector.to, [...(boundArrowIdsByNode.get(connector.to) ?? []), arrow.id]);
+    }
+    connectorElements.push(arrow);
     if (connector.label) {
       const x = Number(arrow.x ?? 0) + Number(arrow.width ?? 0) / 2 - 35;
       const y = Number(arrow.y ?? 0) + Number(arrow.height ?? 0) / 2 - 14;
-      elements.push(textElement(`${prefix}-${connector.id}-label`, template, connector.id, connector.label, x, y, 70, 28));
+      connectorElements.push(textElement(`${prefix}-${connector.id}-label`, template, connector.id, connector.label, x, y, 70, 28));
     }
   }
 
-  return elements;
+  return elements.map((element) => {
+    const khanect = typeof element.customData === "object" && element.customData !== null && "khanect" in element.customData && typeof element.customData.khanect === "object" && element.customData.khanect !== null ? element.customData.khanect as ElementRecord : null;
+    const nodeId = typeof khanect?.templateNodeId === "string" ? khanect.templateNodeId : null;
+    const arrowIds = nodeId ? boundArrowIdsByNode.get(nodeId) : undefined;
+    if (!arrowIds?.length || !["rectangle", "ellipse", "diamond"].includes(String(element.type))) return element;
+    const existing = Array.isArray(element.boundElements) ? element.boundElements.filter((item) => typeof item === "object" && item !== null) : [];
+    return {
+      ...element,
+      boundElements: [...existing, ...arrowIds.map((id) => ({ id, type: "arrow" }))],
+    };
+  }).concat(connectorElements);
 }
 
 export function buildTemplateScene(templateId: CanvasTemplateId, currentScene: CanvasSceneJson | null | undefined, x = 0, y = 0): CanvasSceneJson {
