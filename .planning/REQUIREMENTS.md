@@ -9,7 +9,7 @@
 
 - [x] **CANV-01**: User can open a Khanect Canvas surface from a meeting without leaving the meeting workflow.
 - [x] **CANV-02**: User sees Khanect-branded canvas chrome with meeting-aware panels instead of generic embedded-tool branding.
-- [ ] **CANV-03**: User can create and edit basic diagram objects: shapes, text, arrows, lines, freehand marks, and eraser actions.
+- [x] **CANV-03**: User can create and edit basic diagram objects: shapes, text, arrows, lines, freehand marks, and eraser actions.
 - [x] **CANV-04**: User can save, reload, and refresh a canvas scene without losing objects.
 - [x] **CANV-05**: User sees honest save state: saving, saved, failed, and conflict/error.
 
@@ -96,7 +96,7 @@
 
 | Requirement Area | Planned Phase | Status |
 |---|---|---|
-| CANV | Phase 22-24 | Pending |
+| CANV | Phase 22-24 | Complete |
 | ARTC | Phase 23-24 | Pending |
 | MIXD | Phase 25-26 | Pending |
 | MEDI | Phase 27 | Pending |
