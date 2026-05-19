@@ -24,9 +24,9 @@
 
 - [x] **MIXD-01**: Mermaid source can be stored beside the canvas scene.
 - [x] **MIXD-02**: User can render supported Mermaid diagrams into editable canvas objects.
-- [ ] **MIXD-03**: AI can generate structured canvas objects directly, not only Mermaid text.
-- [ ] **MIXD-04**: Mermaid-generated objects and AI-generated objects can coexist in the same editable canvas.
-- [ ] **MIXD-05**: Invalid Mermaid or invalid AI scene JSON fails safely without corrupting the saved scene.
+- [x] **MIXD-03**: AI can generate structured canvas objects directly, not only Mermaid text.
+- [x] **MIXD-04**: Mermaid-generated objects and AI-generated objects can coexist in the same editable canvas.
+- [x] **MIXD-05**: Invalid Mermaid or invalid AI scene JSON fails safely without corrupting the saved scene.
 
 ### Media and Libraries
 

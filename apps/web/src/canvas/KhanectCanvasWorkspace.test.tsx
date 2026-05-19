@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KhanectCanvasWorkspace } from "./KhanectCanvasWorkspace";
@@ -194,6 +194,105 @@ describe("KhanectCanvasWorkspace", () => {
     expect(scheduleSave).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("Mermaid render failed safely");
     expect(screen.getByText(/Supported now: flowchart\/graph TD/)).toBeInTheDocument();
+  });
+
+  it("shows invalid AI scene safe failure without replacing or saving", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ scene: scene(), saveState: "saved", scheduleSave });
+
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    const initialCommand = mockHost.latestProps?.command;
+    fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: "{ bad json" } });
+    await user.click(screen.getByRole("button", { name: "Render AI scene JSON" }));
+
+    expect(scheduleSave).not.toHaveBeenCalled();
+    expect(mockHost.latestProps?.command).toBe(initialCommand);
+    expect(screen.getByRole("status")).toHaveTextContent("AI scene failed safely");
+  });
+
+  it("renders AI scene JSON with manual and Mermaid objects into reload-safe payload", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        source_type: "mermaid",
+        source_text: "flowchart TD\n  A[Start] --> B[Done]",
+        scene_json: {
+          elements: [
+            { id: "manual-note", type: "text", text: "Manual note" },
+            { id: "mermaid-node", type: "rectangle", customData: { khanect: { source: "mermaid" } } },
+          ],
+          appState: { zoom: { value: 2 } },
+          files: {},
+          khanect: { mermaid: { source: "flowchart TD\n  A[Start] --> B[Done]" } },
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: JSON.stringify({ title: "AI plan", elements: [{ id: "owner", type: "ellipse", x: 420, y: 120, text: "Owner" }] }) } });
+    await user.click(screen.getByRole("button", { name: "Render AI scene JSON" }));
+
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "manual-note" }),
+        expect.objectContaining({ id: "mermaid-node" }),
+        expect.objectContaining({ id: "khanect-ai-owner", customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "ai_scene" }) }) }),
+      ]),
+      khanect: expect.objectContaining({ mermaid: expect.any(Object), aiScene: expect.objectContaining({ title: "AI plan" }) }),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Rendered 1 AI scene objects from AI plan");
+  });
+
+  it("preserves pending manual edit when AI scene renders before save completes", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ scene: scene(), saveState: "saving", scheduleSave });
+
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    act(() => {
+      mockHost.latestProps?.onSceneChange?.({ elements: [{ id: "pending-manual", type: "text", text: "Unsaved" }], appState: {}, files: {} });
+    });
+    fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: JSON.stringify({ title: "AI plan", elements: [{ id: "owner", type: "ellipse", x: 420, y: 120, text: "Owner" }] }) } });
+    await user.click(screen.getByRole("button", { name: "Render AI scene JSON" }));
+
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "pending-manual" }),
+        expect.objectContaining({ id: "khanect-ai-owner" }),
+      ]),
+    }));
+  });
+
+  it("preserves pending Mermaid render when AI scene renders before save completes", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({ source_type: "mermaid", source_text: "flowchart TD\n  A[Start] --> B[Done]" }),
+      saveState: "saving",
+      scheduleSave,
+    });
+
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    await user.click(screen.getByRole("button", { name: "Render supported Mermaid" }));
+    fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: JSON.stringify({ title: "AI plan", elements: [{ id: "owner", type: "ellipse", x: 420, y: 120, text: "Owner" }] }) } });
+    await user.click(screen.getByRole("button", { name: "Render AI scene JSON" }));
+
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ type: "arrow" }),
+        expect.objectContaining({ id: "khanect-ai-owner" }),
+      ]),
+      khanect: expect.objectContaining({ mermaid: expect.any(Object), aiScene: expect.any(Object) }),
+    }));
   });
 
   it("shows loading, failed, and conflict save states honestly", () => {
