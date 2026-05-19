@@ -1,6 +1,6 @@
 # TP-007: Phase 27 Images in Canvas — Status
 
-**Current Step:** Step 2: Implement image ingestion and validation
+**Current Step:** Step 3: Persistence and export behavior
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -46,7 +46,7 @@
 ---
 
 ### Step 3: Persistence and export behavior
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Image file metadata linked to scene elements
 - [ ] Image elements persist after refresh
