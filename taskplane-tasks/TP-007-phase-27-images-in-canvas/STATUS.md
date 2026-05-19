@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -27,6 +27,10 @@
 - [ ] Validation policy for type, size, and dimensions defined
 - [ ] Approach/risks recorded in this STATUS.md
 - [ ] Targeted existing canvas tests run before changes
+- [ ] R001 baseline/design outputs addressed before implementation: command/result, support matrix, validation policy, API findings, risks
+
+**Step 1 Notes:**
+- R001 suggestion: keep Step 1 design-only; avoid implementation until baseline tests and policy decisions are recorded.
 
 ---
 
@@ -86,3 +90,4 @@
 
 | 2026-05-19 09:28 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 09:28 | Step 0 started | Preflight |
+| 2026-05-19 09:29 | Review R001 | plan Step 1: REVISE |
