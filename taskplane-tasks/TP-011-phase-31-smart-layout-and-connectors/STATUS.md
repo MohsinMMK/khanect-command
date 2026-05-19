@@ -72,11 +72,11 @@
 ### Step 5: Documentation and delivery
 **Status:** 🟨 In Progress
 
-- [ ] `31-VERIFICATION.md` created
-- [ ] `REQUIREMENTS.md` updated only for verified requirements
-- [ ] `ROADMAP.md` updated only if Phase 31 verified
-- [ ] `STATE.md` current/next phase updated
-- [ ] `.DONE` only after all complete
+- [x] `31-VERIFICATION.md` created
+- [x] `REQUIREMENTS.md` updated only for verified requirements
+- [x] `ROADMAP.md` updated only if Phase 31 verified
+- [x] `STATE.md` current/next phase updated
+- [x] `.DONE` only after all complete
 
 ---
 

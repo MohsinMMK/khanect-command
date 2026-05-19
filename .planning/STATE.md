@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: milestone
 status: active
-stopped_at: Phase 30 verified complete; ready for Phase 31 Smart Layout and Connectors
-last_updated: "2026-05-19T18:35:00Z"
-last_activity: 2026-05-19
+stopped_at: Phase 31 verified complete; ready for Phase 32 Review Widgets
+last_updated: "2026-05-20T00:31:00Z"
+last_activity: 2026-05-20
 progress:
   total_phases: 12
-  completed_phases: 9
-  total_plans: 9
-  completed_plans: 9
-  percent: 75
+  completed_phases: 10
+  total_plans: 10
+  completed_plans: 10
+  percent: 83
 ---
 
 # Project State
@@ -26,12 +26,12 @@ See: `.planning/PROJECT.md` (updated 2026-05-18)
 ## Current Position
 
 Milestone: Khanect Canvas v1.3
-Phase: 31 of 12 (Smart Layout and Connectors) — next
+Phase: 32 of 12 (Review Widgets) — next
 Plan: not created yet
-Status: Phase 22, Phase 23, Phase 24, Phase 25, Phase 26, Phase 27, Phase 28, Phase 29, and Phase 30 complete; ready to plan Phase 31
-Last activity: 2026-05-19
+Status: Phase 22, Phase 23, Phase 24, Phase 25, Phase 26, Phase 27, Phase 28, Phase 29, Phase 30, and Phase 31 complete; ready to plan Phase 32
+Last activity: 2026-05-20
 
-Progress: [████████░░] 75%
+Progress: [████████░░] 83%
 
 ## GSD Configuration
 
@@ -98,7 +98,7 @@ Planned phases:
 - v1.1 plans completed: 28
 - v1.2 plans completed: 20
 - v1.3 phases planned: 12
-- v1.3 phases completed: 9 (Phase 22 Canvas Shell, Phase 23 Scene Persistence, Phase 24 Core Drawing Tools, Phase 25 Mermaid in Canvas, Phase 26 AI Scene Objects, Phase 27 Images in Canvas, Phase 28 Icons and Shape Libraries, Phase 29 STT Command to Canvas, Phase 30 Transcript Evidence Links)
+- v1.3 phases completed: 10 (Phase 22 Canvas Shell, Phase 23 Scene Persistence, Phase 24 Core Drawing Tools, Phase 25 Mermaid in Canvas, Phase 26 AI Scene Objects, Phase 27 Images in Canvas, Phase 28 Icons and Shape Libraries, Phase 29 STT Command to Canvas, Phase 30 Transcript Evidence Links, Phase 31 Smart Layout and Connectors)
 - Average duration: ~17 min (v1.3 measured plans)
 - Total execution time: ~17 min measured in v1.3
 
@@ -117,6 +117,7 @@ Planned phases:
 | Phase 28-icons-and-shape-libraries | verified 2026-05-19 | 1 task | technical library insert/search, AI semantic icon fallback, persistence/export tests, docs |
 | Phase 29-stt-command-to-canvas | verified 2026-05-19 | 1 task | typed/transcript canvas commands, bounded artifact jobs, lifecycle UI, direct canvas open, failure surfacing |
 | Phase 30-transcript-evidence-links | verified 2026-05-19 | 1 task | evidence refs, selected inspector, transcript highlighting, bounded regeneration, missing-evidence warnings |
+| Phase 31-smart-layout-and-connectors | verified 2026-05-20 | 1 task | smart layout/tidy controls, connector binding metadata, templates, metadata preservation |
 
 ## Accumulated Context
 
@@ -162,7 +163,7 @@ Planned phases:
 
 ### Pending Todos
 
-- Create Phase 31 Smart Layout and Connectors plan and task packets.
+- Create Phase 32 Review Widgets plan and task packets.
 - Keep living docs aligned with the live production beta state.
 - Burn down or explicitly accept readiness caveats: honest-degraded Ollama/SearXNG/faster-whisper state, historical `artifact.invalid` dead letters, unpublished historical outbox rows, and durable backup evidence storage.
 - Run repeatable public QA before real beta user sessions.
@@ -182,6 +183,7 @@ Planned phases:
 - Phase 28 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI tests cover library insert/search, required symbols, empty/loading states, AI known icon, AI missing fallback, persistence/export metadata, build, and backend check.
 - Phase 29 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI/backend tests cover typed and transcript-invoked canvas commands, bounded context jobs, queued/processing/ready/failed states, direct canvas open, and honest failure surfacing.
 - Phase 30 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI/backend tests cover evidence ref persistence, selected evidence panel, missing-evidence warning, transcript source highlight, bounded regeneration, invalid-context no-op, build, and backend check.
+- Phase 31 manual browser screenshots were unavailable in the headless worker/no Playwright harness; automated UI/unit tests cover smart layout controls, left-to-right/top-down/tidy transforms, connector binding metadata, templates, metadata preservation, Phase 28 library regression, build, and backend check.
 
 ## Session Continuity
 
