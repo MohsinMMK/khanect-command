@@ -1,10 +1,10 @@
 # TP-010: Phase 30 Transcript Evidence Links — Status
 
-**Current Step:** Step 1: Design evidence/ref + regeneration flow
+**Current Step:** Step 2: Implement evidence refs and selected-object UI
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -21,7 +21,7 @@
 ---
 
 ### Step 1: Design evidence/ref + regeneration flow
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Evidence ref schema for scene objects and scene metadata defined
 - [x] Generated-object evidence attachment path from Phase 29 bounded context defined
@@ -35,7 +35,7 @@
 ---
 
 ### Step 2: Implement evidence refs and selected-object UI
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Generated AI/canvas artifact objects store evidence refs where source context exists
 - [ ] Scene serialization/persistence preserves evidence refs
@@ -99,3 +99,4 @@
 | 2026-05-19 18:07 | Step 0 started | Preflight |
 | 2026-05-19 18:09 | Review R001 | plan Step 1: REVISE |
 | 2026-05-19 18:13 | Review R002 | plan Step 1: APPROVE |
+| 2026-05-19 18:14 | Review R003 | code Step 1: APPROVE |
