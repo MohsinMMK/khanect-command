@@ -23,13 +23,13 @@
 ### Step 1: Design layout, tidy, connector, and template behavior
 **Status:** 🟨 In Progress
 
-- [ ] Left-to-right and top-down deterministic layout algorithm defined
-- [ ] Tidy rules for spacing/alignment without deleting content defined
-- [ ] Connector attachment strategy using existing Excalidraw binding behavior defined
-- [ ] Template catalog/actions for architecture, flowchart, swimlane, roadmap, decision tree, action board defined
-- [ ] Metadata/evidence preservation rules defined
-- [ ] Risks/approach recorded in this STATUS.md
-- [ ] Targeted baseline tests run before changes
+- [x] Left-to-right and top-down deterministic layout algorithm defined
+- [x] Tidy rules for spacing/alignment without deleting content defined
+- [x] Connector attachment strategy using existing Excalidraw binding behavior defined
+- [x] Template catalog/actions for architecture, flowchart, swimlane, roadmap, decision tree, action board defined
+- [x] Metadata/evidence preservation rules defined
+- [x] Risks/approach recorded in this STATUS.md
+- [x] Targeted baseline tests run before changes
 
 ---
 
@@ -87,6 +87,7 @@
 ## Discoveries
 
 - Phase 31 starts after TP-010 Phase 30 completion. Canvas objects can already preserve evidence refs and source metadata.
+- Step 1 approach: add pure scene-operation helpers for generated-object layout/tidy before UI wiring. Left-to-right/top-down sort movable generated shapes by current x/y then assign deterministic grid positions; move matching generated labels by same delta; keep manual/image elements unchanged. Tidy snaps generated objects/labels to grid and minimum spacing without deleting elements. Connectors use Excalidraw-compatible arrow `startBinding`/`endBinding` plus shape `boundElements` metadata where endpoints can be inferred by nearest generated shapes/template definitions. Templates insert editable Excalidraw primitives/connectors for architecture, flowchart, swimlane, roadmap, decision tree, action board via bounded catalog. Preservation rule: clone elements, update only x/y/points/binding/boundElements/version where needed; never strip ids/customData/files/appState/khanect/evidenceRefs/source metadata. Risks: Excalidraw binding schema may be stricter than current JSON shape, so tests should assert metadata compatibility and UI should fail safely if engine ignores bindings.
 
 | 2026-05-19 18:40 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 18:40 | Step 0 started | Preflight |
