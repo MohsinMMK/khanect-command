@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -22,12 +22,12 @@
 ### Step 1: Design review widgets and metadata
 **Status:** ⬜ Not Started
 
-- [ ] Review metadata schema for comments, annotations, votes/priority, sticky categories, and section widgets defined
-- [ ] UI controls for sticky notes, section widgets, selected-object comments/annotations, and votes/priority defined
-- [ ] Deterministic sticky clustering rules for decisions, risks, actions, themes, and open questions defined
-- [ ] Preservation rules through save/load, layout/tidy, templates, and evidence workflows defined
-- [ ] Risks/approach recorded in this STATUS.md
-- [ ] Targeted baseline tests run before changes
+- [x] Review metadata schema for comments, annotations, votes/priority, sticky categories, and section widgets defined
+- [x] UI controls for sticky notes, section widgets, selected-object comments/annotations, and votes/priority defined
+- [x] Deterministic sticky clustering rules for decisions, risks, actions, themes, and open questions defined
+- [x] Preservation rules through save/load, layout/tidy, templates, and evidence workflows defined
+- [x] Risks/approach recorded in this STATUS.md
+- [x] Targeted baseline tests run before changes
 
 ---
 
@@ -85,6 +85,8 @@
 ## Discoveries
 
 - Phase 32 starts after TP-011 Phase 31 completion. Canvas operations should preserve metadata and avoid deleting user content.
+- Step 1 design recorded at `.planning/phases/32-review-widgets/artifacts/TP-012-design.md`. Approach: JSON-safe review metadata under `customData.khanect.review`; scene indexes under `khanect.reviewWidgets`; preserve unknown metadata during layout/tidy/template operations; portable rectangle+text sticky/section elements instead of relying on engine-specific sticky primitive; local deterministic classifier only. Risk: canvas overlay density, mitigated with compact controls and tests. Baseline tests run before code changes: `cd apps/web && npm run test -- --run src/canvas/smartLayout.test.ts src/canvas/canvasTemplates.test.ts src/canvas/KhanectCanvasWorkspace.test.tsx` (PASS: 3 files, 36 tests).
 
 | 2026-05-19 19:06 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 19:06 | Step 0 started | Preflight |
+| 2026-05-19 19:08 | Review R001 | plan Step 1: APPROVE |
