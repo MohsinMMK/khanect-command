@@ -9,6 +9,7 @@ import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { deriveMermaidSourceState } from "./mermaidSource";
+import { convertMermaidToCanvasScene } from "./mermaidToCanvas";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasEngineCommand, CanvasEngineStatus, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasToolId } from "./canvasTypes";
 
@@ -47,6 +48,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [command, setCommand] = useState<{ id: number; type: CanvasEngineCommand } | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasExportFormat } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
+  const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const persistence = useCanvasScenePersistence(meeting?.id);
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
   const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
@@ -71,6 +73,19 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestExport = (format: CanvasExportFormat) => {
     setExportRequest({ id: Date.now(), format });
+  };
+
+  const requestMermaidRender = () => {
+    const result = convertMermaidToCanvasScene(mermaidSource.source);
+    if (!result.ok) {
+      setMermaidRenderMessage(`Mermaid render failed safely: ${result.error}`);
+      return;
+    }
+
+    setMermaidRenderMessage(
+      `Rendered ${result.nodeCount} nodes and ${result.edgeCount} connectors into editable canvas objects.${result.warnings.length ? ` ${result.warnings.length} unsupported line(s) skipped.` : ""}`,
+    );
+    persistence.scheduleSave(result.scene);
   };
 
   return (
@@ -137,11 +152,18 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               <h2 className="font-heading text-sm font-semibold">Original Mermaid fallback</h2>
               <p className="mt-1 text-xs text-zinc-600">{mermaidSource.message}</p>
+              <p className="mt-1 text-xs text-zinc-500">Supported now: flowchart/graph TD, TB, LR, RL, BT with simple nodes, labels, and arrows. Unsupported syntax fails or is reported without changing the saved scene.</p>
               {mermaidSource.source ? (
-                <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
+                <>
+                  <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
+                  <Button type="button" size="sm" className="mt-3" onClick={requestMermaidRender} disabled={!mermaidSource.isMermaid || persistence.saveState === "loading"}>
+                    Render supported Mermaid
+                  </Button>
+                </>
               ) : (
                 <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">No source to render yet. Canvas edits remain available.</p>
               )}
+              {mermaidRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{mermaidRenderMessage}</p> : null}
             </aside>
             {canRenderEngine ? (
               <CanvasEngineHost

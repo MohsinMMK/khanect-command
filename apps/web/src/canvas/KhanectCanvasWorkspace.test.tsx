@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KhanectCanvasWorkspace } from "./KhanectCanvasWorkspace";
-import type { CanvasScene } from "../api";
+import type { CanvasScene, CanvasSceneJson } from "../api";
 import type { CanvasEngineHostProps, CanvasPersistenceState } from "./canvasTypes";
 
 const now = "2026-05-18T00:00:00.000Z";
@@ -141,6 +141,54 @@ describe("KhanectCanvasWorkspace", () => {
     expect(mockHost.latestProps?.initialScene).toEqual(savedScene.scene_json);
     await user.click(screen.getByTestId("canvas-engine-host"));
     expect(scheduleSave).toHaveBeenCalledWith({ elements: [{ id: "rect-1" }], appState: { tool: "select" }, files: {} });
+  });
+
+  it("renders Mermaid source into editable objects without blocking manual coexistence", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        source_type: "mermaid",
+        source_text: "flowchart TD\n  A[Start] --> B[Done]",
+        scene_json: { elements: [{ id: "manual-note", type: "text", text: "Manual note" }], appState: {}, files: {} } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    expect(screen.getByLabelText("Original Mermaid source")).toHaveTextContent("flowchart TD");
+    expect(mockHost.latestProps?.initialScene).toEqual(expect.objectContaining({ elements: [expect.objectContaining({ id: "manual-note" })] }));
+
+    await user.click(screen.getByRole("button", { name: "Render supported Mermaid" }));
+
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ type: "rectangle" }),
+        expect.objectContaining({ type: "arrow" }),
+        expect.objectContaining({ type: "text", text: "Start" }),
+      ]),
+    }));
+    expect(screen.getByRole("status")).toHaveTextContent("Rendered 2 nodes and 1 connectors");
+  });
+
+  it("shows invalid Mermaid safe failure without saving", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({ source_type: "mermaid", source_text: "sequenceDiagram\n  Alice->>Bob: Hi" }),
+      saveState: "saved",
+      scheduleSave,
+    });
+
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+
+    await user.click(screen.getByRole("button", { name: "Render supported Mermaid" }));
+
+    expect(scheduleSave).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("Mermaid render failed safely");
+    expect(screen.getByText(/Supported now: flowchart\/graph TD/)).toBeInTheDocument();
   });
 
   it("shows loading, failed, and conflict save states honestly", () => {

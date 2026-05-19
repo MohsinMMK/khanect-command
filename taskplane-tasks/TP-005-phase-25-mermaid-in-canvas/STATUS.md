@@ -45,11 +45,11 @@
 ### Step 3: Render supported Mermaid into editable canvas objects
 **Status:** 🟨 In Progress
 
-- [ ] Supported Mermaid flowchart nodes render as editable canvas objects
-- [ ] Supported Mermaid edges render as editable lines/arrows/connectors where available
-- [ ] Mermaid-generated and manually added objects coexist in the same saved scene
-- [ ] Invalid Mermaid fails without mutating/corrupting the saved scene
-- [ ] Unsupported Mermaid syntax documented or shown honestly
+- [x] Supported Mermaid flowchart nodes render as editable canvas objects
+- [x] Supported Mermaid edges render as editable lines/arrows/connectors where available
+- [x] Mermaid-generated and manually added objects coexist in the same saved scene
+- [x] Invalid Mermaid fails without mutating/corrupting the saved scene
+- [x] Unsupported Mermaid syntax documented or shown honestly
 
 ---
 
