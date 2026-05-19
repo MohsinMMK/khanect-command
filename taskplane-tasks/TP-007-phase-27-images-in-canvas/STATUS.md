@@ -1,6 +1,6 @@
 # TP-007: Phase 27 Images in Canvas — Status
 
-**Current Step:** Step 3: Persistence and export behavior
+**Current Step:** Step 4: Testing and QA
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -56,7 +56,7 @@
 ---
 
 ### Step 4: Testing and QA
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] FULL web test suite passing: `npm run test` from `apps/web`
 - [ ] Web build passing: `npm run build` from `apps/web`
