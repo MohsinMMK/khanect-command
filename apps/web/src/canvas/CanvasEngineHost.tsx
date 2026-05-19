@@ -11,6 +11,7 @@ import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/t
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
 import "@excalidraw/excalidraw/index.css";
 
+import { addImageFileToCanvas } from "./imageIngestion";
 import type { CanvasEngineHostProps, CanvasEngineStatus, CanvasToolId } from "./canvasTypes";
 import type { CanvasSceneJson } from "../api";
 
@@ -165,6 +166,18 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       return;
     }
 
+    if (command.type === "add-image-file") {
+      void addImageFileToCanvas(excalidrawAPI, command.file).then((result) => {
+        if (!result.ok) {
+          excalidrawAPI.setToast({ message: result.error });
+          return;
+        }
+        onSceneChange?.(result.scene);
+        excalidrawAPI.setToast({ message: "Image added to Khanect Canvas." });
+      });
+      return;
+    }
+
     const selectedIds = excalidrawAPI.getAppState().selectedElementIds;
     const selectedIdSet = new Set(Object.keys(selectedIds));
 
@@ -182,7 +195,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       appState: { selectedElementIds: {} },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
-  }, [command, excalidrawAPI, mode]);
+  }, [command, excalidrawAPI, mode, onSceneChange]);
 
   useEffect(() => {
     if (!excalidrawAPI || !exportRequest) return;
@@ -275,6 +288,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           zenModeEnabled={false}
           gridModeEnabled={true}
           UIOptions={{
+            tools: {
+              image: false,
+            },
             canvasActions: {
               export: false,
               loadScene: false,

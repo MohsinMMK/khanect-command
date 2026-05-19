@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -37,10 +37,10 @@
 ### Step 2: Implement image ingestion and validation
 **Status:** 🟨 In Progress
 
-- [ ] Upload path added for supported image files
-- [ ] Paste and/or drag/drop path added where feasible; unsupported cases documented honestly
-- [ ] Image type, size, and dimensions validated before storage/render
-- [ ] Recoverable validation errors shown without scene corruption
+- [x] Upload path added for supported image files
+- [x] Paste and/or drag/drop path added where feasible; unsupported cases documented honestly
+- [x] Image type, size, and dimensions validated before storage/render
+- [x] Recoverable validation errors shown without scene corruption
 
 ---
 
@@ -92,8 +92,13 @@
 - Step 1 validation policy: accept `image/png`, `image/jpeg`, `image/webp`, `image/gif`, and `image/svg+xml`; reject all other MIME types before reading. Limit file size to 5 MiB, dimensions to 4096x4096 and 16 megapixels. Decode raster/vector through browser image loading from a generated object URL or data URL; corrupt/unloadable files fail with a visible message and no scene mutation. SVG accepted as image only; no inline script execution/fetching by Khanect. Validation failures update UI status/toast and leave latest scene/files unchanged.
 - Step 1 approach/risks: implement frontend-only image ingestion first because existing scene JSON already persists `files` through API payloads; create validated `BinaryFileData`, call `api.addFiles`, insert image element via `convertToExcalidrawElements`/`updateScene`, and let existing `onChange`/save debounce persist scene. Risk: persisted base64 data can grow meeting scene payloads; 5 MiB limit mitigates but backend limits may still reject large scenes. Risk: Excalidraw SVG/PNG export may fail if image cache not ready; report error honestly and add tests around files passed to export helpers. Unsupported: URL images, external fetching, backend blob store.
 - Step 1 baseline targeted tests: `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/useCanvasScenePersistence.test.ts src/canvas/mermaidToCanvas.test.ts src/canvas/aiSceneToCanvas.test.ts` passed on 2026-05-19 (4 files, 31 tests) after `npm install` restored missing local dependencies.
+- Step 2 upload implementation: added Khanect-owned upload control, `add-image-file` engine command, Excalidraw `BinaryFileData` creation, file metadata, and image element insertion.
+- Step 2 paste/drop implementation: capture-phase paste and drop handlers accept image files from clipboard/dataTransfer and route them through same validated engine command. Unsupported URL/HTML clipboard and non-image drop cases are not fetched; UI states "URLs unsupported".
+- Step 2 validation implementation: `imageIngestion.ts` validates accepted MIME types, 5 MiB max size, decoded dimensions up to 4096x4096/16MP, and corrupt read/decode failures before `addFiles`/`updateScene`.
+- Step 2 recoverable errors: invalid/corrupt image results return `{ ok: false }`, host shows Excalidraw toast, tests assert `addFiles`/`updateScene` are not called for invalid dimension errors; workspace paste/drop non-image cases leave command unchanged.
 
 | 2026-05-19 09:28 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 09:28 | Step 0 started | Preflight |
 | 2026-05-19 09:29 | Review R001 | plan Step 1: REVISE |
 | 2026-05-19 09:33 | Review R002 | code Step 1: APPROVE |
+| 2026-05-19 09:34 | Review R003 | plan Step 2: APPROVE |

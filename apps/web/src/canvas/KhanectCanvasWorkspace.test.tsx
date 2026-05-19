@@ -354,6 +354,44 @@ describe("KhanectCanvasWorkspace", () => {
     confirmSpy.mockRestore();
   });
 
+  it("offers upload, paste, and drop image ingestion paths", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    const image = new File(["png"], "diagram.png", { type: "image/png" });
+    await user.upload(screen.getByLabelText("Upload image to canvas"), image);
+
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "add-image-file", file: image }));
+    expect(screen.getByRole("status")).toHaveTextContent("Adding diagram.png from upload");
+
+    fireEvent.paste(screen.getByLabelText("Blank Khanect Canvas surface"), {
+      clipboardData: { files: [image] },
+    });
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "add-image-file", file: image }));
+    expect(screen.getByRole("status")).toHaveTextContent("Adding diagram.png from paste");
+
+    fireEvent.drop(screen.getByLabelText("Blank Khanect Canvas surface"), {
+      dataTransfer: { files: [image] },
+    });
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "add-image-file", file: image }));
+    expect(screen.getByRole("status")).toHaveTextContent("Adding diagram.png from drop");
+  });
+
+  it("reports unsupported paste/drop cases without scene mutation", () => {
+    render(<KhanectCanvasWorkspace />);
+    const initialCommand = mockHost.latestProps?.command;
+
+    fireEvent.paste(screen.getByLabelText("Blank Khanect Canvas surface"), {
+      clipboardData: { files: [] },
+    });
+    fireEvent.drop(screen.getByLabelText("Blank Khanect Canvas surface"), {
+      dataTransfer: { files: [new File(["text"], "notes.txt", { type: "text/plain" })] },
+    });
+
+    expect(mockHost.latestProps?.command).toBe(initialCommand);
+    expect(screen.getByText(/Paste or drop images here. URLs unsupported./)).toBeInTheDocument();
+  });
+
   it("renders Khanect shortcut help for manual editing", () => {
     render(<KhanectCanvasWorkspace />);
 
