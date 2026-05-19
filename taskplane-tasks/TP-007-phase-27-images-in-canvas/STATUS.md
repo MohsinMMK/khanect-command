@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** M
 
@@ -41,6 +41,7 @@
 - [x] Paste and/or drag/drop path added where feasible; unsupported cases documented honestly
 - [x] Image type, size, and dimensions validated before storage/render
 - [x] Recoverable validation errors shown without scene corruption
+- [ ] R004 unsupported file drops intercepted with recoverable validation error and test coverage
 
 ---
 
@@ -102,3 +103,4 @@
 | 2026-05-19 09:29 | Review R001 | plan Step 1: REVISE |
 | 2026-05-19 09:33 | Review R002 | code Step 1: APPROVE |
 | 2026-05-19 09:34 | Review R003 | plan Step 2: APPROVE |
+| 2026-05-19 09:40 | Review R004 | code Step 2: REVISE |
