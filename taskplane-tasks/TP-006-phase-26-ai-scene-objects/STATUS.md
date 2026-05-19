@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 1
 **Size:** M
 
@@ -49,6 +49,8 @@
 - [x] Invalid AI scenes do not mutate or corrupt saved scene
 - [x] Source type/text/status/error/version metadata preserved
 - [x] Tests cover AI + Mermaid + manual coexistence and reload payloads
+- [ ] AI render merges against latest in-engine/pending scene, not stale persisted scene
+- [ ] Tests cover pending manual edit + AI render and pending Mermaid render + AI render
 
 ---
 
@@ -90,6 +92,7 @@
 - Validation/conversion strategy: add frontend pure converter beside Mermaid converter, validate unknown JSON before creating Excalidraw-style elements, return `{ ok:false, error }` for invalid scenes, mark generated elements with `customData.khanect.source = "ai_scene"`, merge by replacing prior AI-generated elements while preserving manual/Mermaid elements, and only call replace/save after valid conversion.
 - Risk: persistence hook currently downgrades non-Mermaid saves to `manual`; Phase 26 must preserve `ai_scene` source metadata or store AI scene provenance in scene JSON when mixed with manual/Mermaid objects.
 - Reviewer R003 suggestion: no configured web `typecheck`, `lint`, or `format:check`; targeted AI converter test and web build passed during review with Vite chunk-size warning only.
+- Reviewer R006 suggestion: document mixed Mermaid+AI source policy; persisted `source_type` prefers Mermaid when Mermaid source exists, while AI provenance remains in `scene_json.khanect.aiScene`.
 
 | 2026-05-19 09:01 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 09:01 | Step 0 started | Preflight |
@@ -98,3 +101,4 @@
 | 2026-05-19 09:09 | Review R003 | code Step 2: REVISE |
 | 2026-05-19 09:11 | Review R004 | code Step 2: APPROVE |
 | 2026-05-19 09:12 | Review R005 | plan Step 3: APPROVE |
+| 2026-05-19 09:16 | Review R006 | code Step 3: REVISE |
