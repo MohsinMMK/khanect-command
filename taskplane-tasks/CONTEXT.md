@@ -1,8 +1,8 @@
 # General — Context
 
-**Last Updated:** 2026-05-18
+**Last Updated:** 2026-05-19
 **Status:** Active
-**Next Task ID:** TP-004
+**Next Task ID:** TP-006
 
 ---
 

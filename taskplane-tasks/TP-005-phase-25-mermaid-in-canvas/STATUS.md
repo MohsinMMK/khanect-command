@@ -1,0 +1,88 @@
+# TP-005: Phase 25 Mermaid in Canvas — Status
+
+**Current Step:** Not Started
+**Status:** 🔵 Ready for Execution
+**Last Updated:** 2026-05-19
+**Review Level:** 2
+**Review Counter:** 0
+**Iteration:** 0
+**Size:** M
+
+> **Hydration:** Checkboxes represent meaningful outcomes. Worker may expand steps when runtime discoveries warrant it.
+
+---
+
+### Step 0: Preflight
+**Status:** ⬜ Not Started
+
+- [ ] Required docs and task files exist
+- [ ] Phase 24 verification and current canvas architecture understood
+- [ ] Existing artifact/source metadata and open-in-canvas paths located
+
+---
+
+### Step 1: Inspect Mermaid/artifact integration design
+**Status:** ⬜ Not Started
+
+- [ ] Current canvas scene/source fields and artifact APIs identified
+- [ ] Supported Mermaid subset for Phase 25 determined
+- [ ] Conversion strategy to editable canvas elements while preserving source decided
+- [ ] Approach and risks recorded in this STATUS.md
+- [ ] Targeted existing canvas/artifact tests run before changes
+
+---
+
+### Step 2: Implement Mermaid source and open-in-canvas flow
+**Status:** ⬜ Not Started
+
+- [ ] Mermaid source can be stored/read beside canvas scene using existing metadata where possible
+- [ ] Canvas UI shows original Mermaid source/fallback beside the editable scene
+- [ ] Generated Mermaid artifact offers direct open-in-Khanect-Canvas path
+- [ ] Invalid/missing source states are honest and recoverable
+
+---
+
+### Step 3: Render supported Mermaid into editable canvas objects
+**Status:** ⬜ Not Started
+
+- [ ] Supported Mermaid flowchart nodes render as editable canvas objects
+- [ ] Supported Mermaid edges render as editable lines/arrows/connectors where available
+- [ ] Mermaid-generated and manually added objects coexist in the same saved scene
+- [ ] Invalid Mermaid fails without mutating/corrupting the saved scene
+- [ ] Unsupported Mermaid syntax documented or shown honestly
+
+---
+
+### Step 4: Testing and browser QA
+**Status:** ⬜ Not Started
+
+- [ ] FULL web test suite passing: `npm run test` from `apps/web`
+- [ ] Web build passing: `npm run build` from `apps/web`
+- [ ] Backend check passing: `python manage.py check` from `apps/api`
+- [ ] Targeted Django tests run if backend canvas/artifact code changed
+- [ ] Browser QA completed for open-in-canvas, source visibility, valid Mermaid render, manual coexistence, persistence, invalid Mermaid safe failure
+- [ ] Screenshots saved under `.planning/phases/25-mermaid-in-canvas/artifacts/`
+
+---
+
+### Step 5: Documentation and delivery
+**Status:** ⬜ Not Started
+
+- [ ] `.planning/phases/25-mermaid-in-canvas/25-VERIFICATION.md` created with command results and browser QA evidence
+- [ ] `.planning/REQUIREMENTS.md` updated only for fully verified requirements
+- [ ] `.planning/ROADMAP.md` updated only if Phase 25 fully verified
+- [ ] `.planning/STATE.md` updated with accurate current/next phase
+- [ ] All steps complete before `.DONE` creation
+
+---
+
+## Reviews
+
+| # | Type | Step | Verdict | File |
+|---|------|------|---------|------|
+
+---
+
+## Discoveries
+
+- Phase 25 starts after TP-004 Phase 24 completion. Phase 24 manual tools, export smoke, clear confirmation, and persistence regression are verified.
