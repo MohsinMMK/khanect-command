@@ -1,10 +1,10 @@
 # TP-009: Phase 29 STT Command to Canvas — Status
 
-**Current Step:** Step 2: Implement routing and job creation
+**Current Step:** Step 3: Implement UI states and open completed canvas
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** M
 
@@ -31,7 +31,7 @@
 ---
 
 ### Step 2: Implement routing and job creation
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Typed commands can create canvas artifact jobs
 - [x] Transcript-derived commands route to canvas jobs where supported
@@ -42,7 +42,7 @@
 ---
 
 ### Step 3: Implement UI states and open completed canvas
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Frontend shows queued/processing/ready/failed states
 - [ ] Completed canvas artifact opens directly in Khanect Canvas
@@ -81,6 +81,7 @@
 | 1 | Plan | 1 | APPROVE | inline review_step |
 | 2 | Plan | 2 | APPROVE | inline review_step |
 | 3 | Code | 2 | REVISE | `.reviews/R003-code-step2.md` |
+| 4 | Code | 2 | APPROVE | inline review_step |
 
 ---
 
@@ -107,3 +108,4 @@
 | 2026-05-19 11:29 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-19 11:30 | Review R002 | plan Step 2: APPROVE |
 | 2026-05-19 11:37 | Review R003 | code Step 2: REVISE |
+| 2026-05-19 11:39 | Review R004 | code Step 2: APPROVE |
