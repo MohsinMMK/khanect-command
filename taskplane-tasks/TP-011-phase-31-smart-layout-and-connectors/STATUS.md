@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** M
 
@@ -36,6 +36,7 @@
 ### Step 2: Implement layout and tidy operations
 **Status:** 🟨 In Progress
 
+- [ ] User-facing layout/tidy controls are wired through workspace command flow with safe status/no-op feedback
 - [ ] User can run auto-layout left-to-right on generated diagrams
 - [ ] User can run auto-layout top-down on generated diagrams
 - [ ] User can tidy diagram spacing/alignment without deleting content
@@ -88,7 +89,9 @@
 
 - Phase 31 starts after TP-010 Phase 30 completion. Canvas objects can already preserve evidence refs and source metadata.
 - Step 1 approach: add pure scene-operation helpers for generated-object layout/tidy before UI wiring. Left-to-right/top-down sort movable generated shapes by current x/y then assign deterministic grid positions; move matching generated labels by same delta; keep manual/image elements unchanged. Tidy snaps generated objects/labels to grid and minimum spacing without deleting elements. Connectors use Excalidraw-compatible arrow `startBinding`/`endBinding` plus shape `boundElements` metadata where endpoints can be inferred by nearest generated shapes/template definitions. Templates insert editable Excalidraw primitives/connectors for architecture, flowchart, swimlane, roadmap, decision tree, action board via bounded catalog. Preservation rule: clone elements, update only x/y/points/binding/boundElements/version where needed; never strip ids/customData/files/appState/khanect/evidenceRefs/source metadata. Risks: Excalidraw binding schema may be stricter than current JSON shape, so tests should assert metadata compatibility and UI should fail safely if engine ignores bindings.
+- Step 2 plan revision: implement pure layout/tidy helpers and wire reachable workspace controls/buttons that call helpers, issue `replace-scene`, schedule save, and show safe no-op status when scene has no generated diagram objects. Add focused tests for helpers plus workspace control path preserving manual/image/custom metadata.
 
 | 2026-05-19 18:40 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 18:40 | Step 0 started | Preflight |
 | 2026-05-19 18:44 | Review R001 | code Step 1: APPROVE |
+| 2026-05-19 18:45 | Review R002 | plan Step 2: REVISE |
