@@ -61,11 +61,11 @@
 
 ### Review Widgets
 
-- [ ] **REVW-01**: User can add comments and annotations to canvas objects.
-- [ ] **REVW-02**: User can add sticky notes.
-- [ ] **REVW-03**: AI can cluster sticky notes into themes such as decisions, risks, actions, and open questions.
-- [ ] **REVW-04**: User can vote or prioritize objects/stickies.
-- [ ] **REVW-05**: User can add section widgets: Agenda, Decisions, Risks, Action Items, Open Questions, and Parking Lot.
+- [x] **REVW-01**: User can add comments and annotations to canvas objects.
+- [x] **REVW-02**: User can add sticky notes.
+- [x] **REVW-03**: AI can cluster sticky notes into themes such as decisions, risks, actions, and open questions.
+- [x] **REVW-04**: User can vote or prioritize objects/stickies.
+- [x] **REVW-05**: User can add section widgets: Agenda, Decisions, Risks, Action Items, Open Questions, and Parking Lot.
 
 ### Exports and Docs
 
@@ -104,11 +104,11 @@
 | STTC | Phase 29 | Complete |
 | EVID | Phase 30 | Complete |
 | DIAG | Phase 28 / 31 | Complete — DIAG-01/02/03/04 verified in Phase 31; DIAG-05 verified in Phase 28 with regression coverage |
-| REVW | Phase 32 | Pending |
+| REVW | Phase 32 | Complete — REVW-01/02/03/04/05 verified in Phase 32 with deterministic/local clustering and scene JSON persistence |
 | EXPT | Phase 33 | Pending |
 
 **Coverage:** v1.3 requirement groups: 10. Planned groups: 10. Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-18*  
-*Last updated: 2026-05-20 after Phase 31 Smart Layout and Connectors verification*
+*Last updated: 2026-05-20 after Phase 32 Review Widgets verification*
