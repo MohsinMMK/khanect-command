@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 1
 **Size:** M
 
@@ -60,12 +60,12 @@
 ### Step 4: Testing and QA
 **Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing: `npm run test` from `apps/web`
-- [ ] Web build passing: `npm run build` from `apps/web`
-- [ ] Backend check passing: `python manage.py check` from `apps/api`
-- [ ] Targeted backend tests run if backend code changed
-- [ ] QA validates layout, tidy, connectors, templates, metadata preservation, and existing canvas flows
-- [ ] Evidence saved under `.planning/phases/31-smart-layout-and-connectors/artifacts/`
+- [x] FULL web test suite passing: `npm run test` from `apps/web`
+- [x] Web build passing: `npm run build` from `apps/web`
+- [x] Backend check passing: `python manage.py check` from `apps/api`
+- [x] Targeted backend tests run if backend code changed
+- [x] QA validates layout, tidy, connectors, templates, metadata preservation, and existing canvas flows
+- [x] Evidence saved under `.planning/phases/31-smart-layout-and-connectors/artifacts/`
 
 ---
 
@@ -101,3 +101,4 @@
 | 2026-05-19 18:51 | Review R005 | plan Step 3: APPROVE |
 | 2026-05-19 18:56 | Review R006 | code Step 3: REVISE |
 | 2026-05-19 18:59 | Review R007 | code Step 3: APPROVE |
+| 2026-05-19 19:00 | Review R008 | plan Step 4: APPROVE |
