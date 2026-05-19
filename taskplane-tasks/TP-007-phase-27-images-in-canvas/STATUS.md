@@ -1,6 +1,6 @@
 # TP-007: Phase 27 Images in Canvas — Status
 
-**Current Step:** Step 1: Inspect and design image ingestion
+**Current Step:** Step 2: Implement image ingestion and validation
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -35,7 +35,7 @@
 ---
 
 ### Step 2: Implement image ingestion and validation
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Upload path added for supported image files
 - [ ] Paste and/or drag/drop path added where feasible; unsupported cases documented honestly
