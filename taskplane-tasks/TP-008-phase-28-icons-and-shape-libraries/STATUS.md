@@ -1,6 +1,6 @@
 # TP-008: Phase 28 Icons and Shape Libraries — Status
 
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Design library catalog and insertion model
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -11,7 +11,7 @@
 ---
 
 ### Step 0: Preflight
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Required docs/task files exist
 - [x] Prior Phase 24-27 canvas architecture understood
@@ -20,7 +20,7 @@
 ---
 
 ### Step 1: Design library catalog and insertion model
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Bounded library catalog and semantic names defined
 - [ ] Canvas scene representation for icons/shapes decided
