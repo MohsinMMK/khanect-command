@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -37,6 +37,7 @@
 - [x] Transcript-derived commands route to canvas jobs where supported
 - [x] Job uses bounded meeting context
 - [x] Provider/degraded failures are recoverable and stored honestly
+- [ ] R003: tighten transcript canvas auto-routing to require assistant/request invocation markers and add negative draw/map discussion test
 
 ---
 
@@ -79,6 +80,7 @@
 |---|------|------|---------|------|
 | 1 | Plan | 1 | APPROVE | inline review_step |
 | 2 | Plan | 2 | APPROVE | inline review_step |
+| 3 | Code | 2 | REVISE | `.reviews/R003-code-step2.md` |
 
 ---
 
@@ -97,8 +99,10 @@
 - Step 2 bounded context: canvas artifact jobs store at most 5 recent transcript snippets in `JobRun.input.bounded_context`; deterministic scene generation also embeds bounded source segment IDs in `scene_json.khanect.canvasArtifact`.
 - Step 2 recoverability: canvas generation is local deterministic (no live provider required), emits `artifact.processing`, links `CanvasScene` on ready, and uses existing `generate_artifact` failed path to persist artifact `failed`, job failed/dead-letter, error text, and `artifact.failed` event.
 - Step 2 targeted verification: backend `test_command_workflow`, `test_canvas_scenes`, `test_meeting_dashboard` passed (18 tests) with local Postgres/memory Celery; `python manage.py check` passed; web `ArtifactPanel` + `CommandPanel` tests passed (2 files, 12 tests).
+- R003 suggestion noted: consider adding `canvas_scene_id` to canvas artifact job output; advisory unless needed by later UI.
 
 | 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 11:21 | Step 0 started | Preflight |
 | 2026-05-19 11:29 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-19 11:30 | Review R002 | plan Step 2: APPROVE |
+| 2026-05-19 11:37 | Review R003 | code Step 2: REVISE |
