@@ -37,8 +37,8 @@
 - [x] AI scene JSON validated before rendering/persistence
 - [x] Valid AI elements converted into editable canvas elements with stable Khanect metadata
 - [x] Honest recoverable errors shown for invalid AI scenes
-- [ ] Bound line/arrow dimensions with signed safe range and tests
-- [ ] Reject duplicate normalized AI element ids with recoverable error and tests
+- [x] Bound line/arrow dimensions with signed safe range and tests
+- [x] Reject duplicate normalized AI element ids with recoverable error and tests
 
 ---
 

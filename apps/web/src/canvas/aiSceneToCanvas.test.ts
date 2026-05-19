@@ -47,6 +47,27 @@ describe("convertAiSceneToCanvasScene", () => {
     expect(result.error).toContain("at most 50 elements");
   });
 
+  it("rejects line and arrow vectors outside signed safe bounds", () => {
+    const result = convertAiSceneToCanvasScene({ elements: [{ type: "arrow", x: 0, y: 0, width: 5000, height: -5000 }] });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected failure");
+    expect(result.error).toContain("between -1200 and 1200");
+  });
+
+  it("rejects duplicate normalized AI element ids", () => {
+    const result = convertAiSceneToCanvasScene({
+      elements: [
+        { id: "Task One", type: "rectangle", x: 0, y: 0 },
+        { id: "task-one", type: "text", x: 10, y: 10, text: "duplicate" },
+      ],
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected failure");
+    expect(result.error).toContain("duplicates another AI scene element id: task-one");
+  });
+
   it("merges generated AI elements while preserving manual and Mermaid scene data", () => {
     const result = convertAiSceneToCanvasScene(validScene);
     if (!result.ok) throw new Error(result.error);

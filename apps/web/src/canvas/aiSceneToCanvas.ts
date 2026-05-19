@@ -70,6 +70,13 @@ function boundedSize(value: unknown, field: string, fallback: number): number {
   return numberValue;
 }
 
+function boundedVector(value: unknown, field: string, fallback: number): number {
+  if (value === undefined || value === null) return fallback;
+  const numberValue = finiteNumber(value, field);
+  if (Math.abs(numberValue) > MAX_SIZE) throw new Error(`${field} must be between -${MAX_SIZE} and ${MAX_SIZE}.`);
+  return numberValue;
+}
+
 function normalizeId(rawId: unknown, index: number): string {
   const text = optionalText(rawId, `elements[${index}].id`);
   const slug = text?.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
@@ -91,8 +98,8 @@ function validateElement(value: unknown, index: number): AiSceneInputElement {
     type,
     x: finiteNumber(value.x, `elements[${index}].x`),
     y: finiteNumber(value.y, `elements[${index}].y`),
-    width: type === "line" || type === "arrow" ? finiteNumber(value.width ?? fallbackWidth, `elements[${index}].width`) : boundedSize(value.width, `elements[${index}].width`, fallbackWidth),
-    height: type === "line" || type === "arrow" ? finiteNumber(value.height ?? fallbackHeight, `elements[${index}].height`) : boundedSize(value.height, `elements[${index}].height`, fallbackHeight),
+    width: type === "line" || type === "arrow" ? boundedVector(value.width, `elements[${index}].width`, fallbackWidth) : boundedSize(value.width, `elements[${index}].width`, fallbackWidth),
+    height: type === "line" || type === "arrow" ? boundedVector(value.height, `elements[${index}].height`, fallbackHeight) : boundedSize(value.height, `elements[${index}].height`, fallbackHeight),
     text: optionalText(value.text, `elements[${index}].text`),
     label: optionalText(value.label, `elements[${index}].label`),
     strokeColor: optionalColor(value.strokeColor, `elements[${index}].strokeColor`, "#1f2937"),
@@ -108,7 +115,13 @@ export function validateAiSceneInput(value: unknown): AiSceneInput {
 
   const title = optionalText(value.title, "title") ?? "Untitled AI scene";
   const metadata = isRecord(value.metadata) ? value.metadata : {};
-  const elements = value.elements.map(validateElement);
+  const seenIds = new Set<string>();
+  const elements = value.elements.map((element, index) => {
+    const validated = validateElement(element, index);
+    if (validated.id && seenIds.has(validated.id)) throw new Error(`elements[${index}].id duplicates another AI scene element id: ${validated.id}.`);
+    if (validated.id) seenIds.add(validated.id);
+    return validated;
+  });
   return { title, metadata, elements };
 }
 
