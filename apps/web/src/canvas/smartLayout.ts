@@ -62,6 +62,44 @@ function centerFor(element: ElementRecord): { x: number; y: number } {
   return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
 }
 
+export function buildConnectedArrow(id: string, from: ElementRecord, to: ElementRecord, khanect: ElementRecord = {}): ElementRecord {
+  const start = centerFor(from);
+  const end = centerFor(to);
+  return {
+    id,
+    type: "arrow",
+    x: start.x,
+    y: start.y,
+    width: end.x - start.x,
+    height: end.y - start.y,
+    angle: 0,
+    strokeColor: "#1f2937",
+    backgroundColor: "transparent",
+    fillStyle: "solid",
+    strokeWidth: 2,
+    strokeStyle: "solid",
+    roughness: 1,
+    opacity: 100,
+    groupIds: [],
+    frameId: null,
+    roundness: null,
+    seed: 3200,
+    version: 1,
+    versionNonce: 3200,
+    isDeleted: false,
+    boundElements: null,
+    updated: 1,
+    link: null,
+    locked: false,
+    points: [[0, 0], [end.x - start.x, end.y - start.y]],
+    startBinding: typeof from.id === "string" ? { elementId: from.id, focus: 0, gap: 8 } : null,
+    endBinding: typeof to.id === "string" ? { elementId: to.id, focus: 0, gap: 8 } : null,
+    startArrowhead: null,
+    endArrowhead: "arrow",
+    customData: { khanect },
+  };
+}
+
 function generatedKey(element: ElementRecord): string | null {
   const khanect = khanectData(element);
   const direct = khanect?.aiSceneId ?? khanect?.mermaidId ?? khanect?.templateNodeId;

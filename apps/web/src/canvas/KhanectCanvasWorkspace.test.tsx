@@ -112,6 +112,31 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Inserted Queue library icon.");
   });
 
+  it("renders required templates and inserts editable connected diagrams", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ saveState: "idle", scheduleSave });
+    render(<KhanectCanvasWorkspace />);
+
+    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Architecture");
+    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Flowchart");
+    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Swimlane");
+    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Roadmap");
+    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Decision tree");
+    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Action board");
+
+    await user.click(screen.getByRole("button", { name: /Flowchart/ }));
+
+    expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "template", templateId: "flowchart" }) }) }),
+        expect.objectContaining({ type: "arrow", startBinding: expect.objectContaining({ elementId: expect.any(String) }), endBinding: expect.objectContaining({ elementId: expect.any(String) }) }),
+      ]),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    expect(screen.getByText("Inserted Flowchart template.")).toBeInTheDocument();
+  });
+
   it("shows honest library empty and loading states", async () => {
     const user = userEvent.setup();
     setPersistence({ saveState: "loading" });

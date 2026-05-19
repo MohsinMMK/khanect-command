@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 4
+**Review Counter:** 5
 **Iteration:** 1
 **Size:** M
 
@@ -48,10 +48,10 @@
 ### Step 3: Implement connectors and templates
 **Status:** 🟨 In Progress
 
-- [ ] Connectors attach to shapes and remain attached when shapes move where supported
-- [ ] Templates exist for architecture, flowchart, swimlane, roadmap, decision tree, and action board
-- [ ] Template insertion creates editable objects/connectors and preserves schema safety
-- [ ] Phase 28 shape/icon library remains usable
+- [x] Connectors attach to shapes and remain attached when shapes move where supported
+- [x] Templates exist for architecture, flowchart, swimlane, roadmap, decision tree, and action board
+- [x] Template insertion creates editable objects/connectors and preserves schema safety
+- [x] Phase 28 shape/icon library remains usable
 
 ---
 
@@ -96,3 +96,4 @@
 | 2026-05-19 18:44 | Review R001 | code Step 1: APPROVE |
 | 2026-05-19 18:45 | Review R002 | plan Step 2: REVISE |
 | 2026-05-19 18:46 | Review R003 | plan Step 2: APPROVE |
+| 2026-05-19 18:51 | Review R005 | plan Step 3: APPROVE |
