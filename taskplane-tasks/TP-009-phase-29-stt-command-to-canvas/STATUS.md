@@ -44,10 +44,10 @@
 ### Step 3: Implement UI states and open completed canvas
 **Status:** 🟨 In Progress
 
-- [ ] Frontend shows queued/processing/ready/failed states
-- [ ] Completed canvas artifact opens directly in Khanect Canvas
-- [ ] Failed canvas/artifact jobs surface in activity and canvas UI
-- [ ] Existing artifact/canvas flows remain intact
+- [x] Frontend shows queued/processing/ready/failed states
+- [x] Completed canvas artifact opens directly in Khanect Canvas
+- [x] Failed canvas/artifact jobs surface in activity and canvas UI
+- [x] Existing artifact/canvas flows remain intact
 
 ---
 
@@ -103,6 +103,10 @@
 - Step 2 targeted verification: backend `test_command_workflow`, `test_canvas_scenes`, `test_meeting_dashboard` passed (18 tests) with local Postgres/memory Celery; `python manage.py check` passed; web `ArtifactPanel` + `CommandPanel` tests passed (2 files, 12 tests).
 - R003 suggestion noted: consider adding `canvas_scene_id` to canvas artifact job output; advisory unless needed by later UI.
 - R003 fix: transcript auto-routing now only accepts invocation/request markers (`khanect`, `assistant`, `ai`, `please`, `can you`, `let's/lets`); negative test covers “We should draw the architecture diagram later” and targeted command tests pass (8 tests).
+- Step 3 UI states: `ArtifactPanel` now labels queued, processing, ready, and failed artifact states; meeting socket resync includes `artifact.queued` and `artifact.processing`; component tests cover queued/processing canvas states.
+- Step 3 completed open: ready canvas artifacts with `canvas_scene` show primary `Open completed canvas` action that calls existing canvas scene navigation directly; component test verifies scene ID handoff.
+- Step 3 failure surfacing: failed canvas artifacts render destructive alert and no optimistic open action; ActivityFeed includes artifact failure error text. Tests cover both UI paths.
+- Step 3 targeted verification: web component/canvas tests passed for `ArtifactPanel`, `MeetingDashboard`, `ActivityFeed`, `KhanectCanvasWorkspace`, `aiSceneToCanvas`, `mermaidToCanvas` (6 files, 55 tests), preserving existing artifact/canvas behavior.
 
 | 2026-05-19 11:21 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-19 11:21 | Step 0 started | Preflight |

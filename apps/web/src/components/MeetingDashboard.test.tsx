@@ -288,6 +288,26 @@ describe('MeetingDashboard', () => {
     await waitFor(() => expect(mockedStartAgenticWorkflow).toHaveBeenCalledWith('meeting-1', 'war_room', 'Should we launch public beta?'));
   });
 
+  it('resyncs snapshot for queued/processing artifact socket states', async () => {
+    render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
+    await screen.findByText('Beta Readiness');
+    expect(mockedSnapshot).toHaveBeenCalledTimes(1);
+
+    const options = mockedConnectMeetingSocket.mock.calls[0][0];
+    options.onEvent({
+      id: 'artifact-event-1',
+      workspace: 'workspace-1',
+      aggregate_type: 'artifact',
+      aggregate_id: 'artifact-1',
+      event_type: 'artifact.processing',
+      payload: { artifact_id: 'artifact-1', meeting_id: 'meeting-1', kind: 'canvas', status: 'processing' },
+      published_at: null,
+      created_at: now,
+    });
+
+    await waitFor(() => expect(mockedSnapshot).toHaveBeenCalledTimes(2));
+  });
+
   it('dispatches socket events into visible transcript state', async () => {
     render(<MeetingDashboard meetingId="meeting-1" onMeetingUpdated={vi.fn()} />);
     await screen.findByText('Beta Readiness');

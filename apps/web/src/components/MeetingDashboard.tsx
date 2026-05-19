@@ -65,7 +65,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
       meetingId,
       onEvent: (event) => {
         dispatch({ type: 'eventReceived', event });
-        if (['artifact.ready', 'artifact.failed', 'research.completed', 'research.failed', 'workflow.run.paused_for_approval', 'workflow.run.failed', 'approval.approved', 'approval.rejected'].includes(event.event_type)) {
+        if (['artifact.queued', 'artifact.processing', 'artifact.ready', 'artifact.failed', 'research.completed', 'research.failed', 'workflow.run.paused_for_approval', 'workflow.run.failed', 'approval.approved', 'approval.rejected'].includes(event.event_type)) {
           void loadSnapshot().catch((err) => setError(String(err)));
         }
       },
