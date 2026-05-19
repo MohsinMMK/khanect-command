@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 4
+**Review Counter:** 5
 **Iteration:** 3
 **Size:** M
 
@@ -35,7 +35,7 @@
 ---
 
 ### Step 2: Implement evidence refs and selected-object UI
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Generated AI/canvas artifact objects store evidence refs where source context exists
 - [x] Scene serialization/persistence preserves evidence refs
@@ -108,3 +108,4 @@
 | 2026-05-19 18:19 | ⚠️ Steering | Continue from current partial Step 2. Do not exit. Commit current Step 2 work only after UI done. /  / Use existing files already modified: / - `CanvasEngineHost.tsx`: expose selected element metadata |
 | 2026-05-19 18:19 | Worker iter 2 | done in 74s, tools: 13 |
 | 2026-05-19 18:19 | Soft progress | Iteration 2: 0 new checkboxes but uncommitted source changes detected — not counting as stall |
+| 2026-05-19 18:25 | Review R005 | code Step 2: APPROVE |
