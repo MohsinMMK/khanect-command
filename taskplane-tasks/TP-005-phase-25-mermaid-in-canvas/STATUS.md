@@ -1,10 +1,10 @@
 # TP-005: Phase 25 Mermaid in Canvas — Status
 
-**Current Step:** Step 2: Implement Mermaid source and open-in-canvas flow
+**Current Step:** Step 3: Render supported Mermaid into editable canvas objects
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** M
 
@@ -33,7 +33,7 @@
 ---
 
 ### Step 2: Implement Mermaid source and open-in-canvas flow
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Mermaid source can be stored/read beside canvas scene using existing metadata where possible
 - [x] Canvas UI shows original Mermaid source/fallback beside the editable scene
@@ -95,3 +95,4 @@
 | 2026-05-19 07:07 | Step 0 started | Preflight |
 | 2026-05-19 07:09 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-19 07:12 | Review R002 | plan Step 2: APPROVE |
+| 2026-05-19 07:15 | Review R003 | code Step 2: APPROVE |
