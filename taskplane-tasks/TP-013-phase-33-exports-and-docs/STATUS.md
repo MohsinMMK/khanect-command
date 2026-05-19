@@ -1,6 +1,6 @@
 # TP-013: Phase 33 Exports and Docs — Status
 
-**Current Step:** Step 1: Design frames, exports, Markdown, and sync warnings
+**Current Step:** Step 2: Implement frames and visual exports
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-19
 **Review Level:** 2
@@ -36,7 +36,7 @@
 ---
 
 ### Step 2: Implement frames and visual exports
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] User can create named frames on canvas
 - [ ] Frame metadata persists in scene JSON
