@@ -1,10 +1,10 @@
 # TP-016: Canvas Engine and Parity Gap Fix — Status
 
 **Current Step:** Step 5: Full verification and final review
-**Status:** 🟡 In Progress
+**Status:** ✅ Complete
 **Last Updated:** 2026-05-20
 **Review Level:** 3
-**Review Counter:** 10
+**Review Counter:** 11
 **Iteration:** 2
 **Size:** L
 
@@ -67,14 +67,14 @@
 ---
 
 ### Step 5: Full verification and final review
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Targeted canvas tests run
 - [x] Full web test suite run
 - [x] Web build run
 - [x] Browser QA artifacts saved
 - [x] Results and remaining gaps recorded
-- [ ] `.DONE` created after reviews/tests/browser QA pass
+- [x] `.DONE` creation deferred to runtime after reviews/tests/browser QA pass
 
 ---
 
@@ -92,6 +92,7 @@
 | R008 | plan | Step 4 | REVISE | `.reviews/R008-plan-step4.md` |
 | R009 | plan | Step 4 | APPROVE | `.reviews/R009-plan-step4.md` |
 | R010 | code | Step 4 | APPROVE | `.reviews/R010-code-step4.md` |
+| R011 | code | Step 5 | APPROVE | `.reviews/R011-code-step5.md` |
 
 ---
 
@@ -118,6 +119,7 @@
 | 2026-05-21 | Step 4 UI text tests | Step 4 changed only task/browser artifact whitespace and STATUS notes; no UI text/source changes required test updates. |
 | 2026-05-21 | Step 4 integrated whitespace check | `git diff --check master` (integrated branch diff including worktree), plain `git diff --check`, and post-commit `git diff --check master...HEAD` returned clean after normalizing `step3-console.txt`. |
 | 2026-05-21 | Step 5 verification | Targeted canvas tests passed (2 files, 43 tests); full web suite passed (20 files, 121 tests); web build passed with existing Vite chunk-size warnings; final Playwright QA passed ready/no recovery/no max-depth/creation/menu/inspector checks. Artifacts: `step5-targeted-canvas-tests.log`, `step5-full-web-tests.log`, `step5-web-build.log`, `step5-browser-qa-*`. Remaining gap: Base UI `CollapsibleTrigger` ref warning still appears, but it is not the Excalidraw max-depth crash and canvas stays ready. |
+| 2026-05-21 | Step 5 review protocol | Final code/evidence review R011 approved. `review_step` supports only `plan`/`code`, so requested `type=test` was rejected by schema; test evidence is included in R011/final artifacts. Worker did not create `.DONE` because runtime owns `.DONE` creation. |
 
 ---
 
@@ -152,4 +154,8 @@ _None yet._
 | 2026-05-20 22:06 | Review R009 | plan Step 4: APPROVE |
 | 2026-05-20 22:09 | Review R010 | code Step 4: APPROVE |
 | 2026-05-20 22:09 | Step 4 complete | Artifact polish approved |
+| 2026-05-20 22:14 | Review R011 | code Step 5: APPROVE |
+| 2026-05-20 22:14 | Step 5 complete | Full verification and final review approved |
+| 2026-05-20 22:14 | Task complete | STATUS complete; runtime owns .DONE creation |
 | 2026-05-20 22:09 | Review R010 | code Step 4: APPROVE |
+| 2026-05-20 22:13 | Review R011 | code Step 5: APPROVE |
