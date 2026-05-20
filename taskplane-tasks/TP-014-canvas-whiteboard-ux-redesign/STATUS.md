@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 4
+**Review Counter:** 5
 **Iteration:** 1
 **Size:** L
 
@@ -52,13 +52,13 @@
 ---
 
 ### Step 3: Implement modern whiteboard toolbar and navigation polish
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] `CanvasToolbar` refactored into compact icon-led floating toolbar
-- [ ] Keyboard shortcuts shown as secondary hints/tooltips
-- [ ] Active-tool state and accessible button names present
-- [ ] Bottom-right zoom/navigation controls or honest placeholders added
-- [ ] Dot-grid/infinite-canvas background added without breaking interactions
+- [x] `CanvasToolbar` refactored into compact icon-led floating toolbar
+- [x] Keyboard shortcuts shown as secondary hints/tooltips
+- [x] Active-tool state and accessible button names present
+- [x] Bottom-right zoom/navigation controls or honest placeholders added
+- [x] Dot-grid/infinite-canvas background added without breaking interactions
 
 ---
 
@@ -117,3 +117,4 @@ _None yet._
 | 2026-05-20 19:46 | Review R002 | code Step 1: APPROVE |
 | 2026-05-20 19:47 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-20 19:51 | Review R004 | code Step 2: APPROVE |
+| 2026-05-20 19:52 | Review R005 | plan Step 3: APPROVE |
