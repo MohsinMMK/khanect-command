@@ -1,10 +1,10 @@
 # TP-016: Canvas Engine and Parity Gap Fix — Status
 
-**Current Step:** Step 1: Design crash fix with review
+**Current Step:** Step 2: Implement Excalidraw engine recovery
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 3
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** L
 
@@ -22,7 +22,7 @@
 ---
 
 ### Step 1: Design crash fix with review
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Root cause and fix path identified
 - [x] Fallback plan defined
@@ -34,7 +34,7 @@
 ---
 
 ### Step 2: Implement Excalidraw engine recovery
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Minimal safe loop fix applied
 - [ ] `CanvasEngineHost` reports ready in browser
@@ -81,6 +81,8 @@
 
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
+| R001 | plan | Step 1 | APPROVE | `.reviews/R001-plan-step1.md` |
+| R002 | code | Step 1 | APPROVE | `.reviews/R002-code-step1.md` |
 
 ---
 
@@ -108,4 +110,9 @@ _None yet._
 | 2026-05-20 21:33 | Step 0 started | Reproduce, capture, and isolate root cause |
 | 2026-05-21 21:37 | Step 0 complete | Baseline failure, stack, inspection, and targeted tests captured |
 | 2026-05-21 21:37 | Step 1 started | Design crash fix with review |
+| 2026-05-21 21:38 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-21 21:38 | Review R002 | code Step 1: APPROVE |
+| 2026-05-21 21:38 | Step 1 complete | Plan approved |
+| 2026-05-21 21:38 | Step 2 started | Implement Excalidraw engine recovery |
 | 2026-05-20 21:39 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-20 21:40 | Review R002 | code Step 1: APPROVE |
