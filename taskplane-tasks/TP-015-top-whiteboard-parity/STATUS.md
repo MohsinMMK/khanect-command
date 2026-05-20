@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 2
 **Size:** L
 
@@ -61,6 +61,7 @@
 - [x] Minimap/overview polished placeholder or real scene overview added
 - [x] Inspector closed by default and lightweight when opened
 - [x] No-selection state tiny/non-dominant
+- [ ] R008 fix: make zoom UI honest by syncing from engine or removing unsynced exact percent
 
 ---
 
@@ -128,3 +129,4 @@ _None yet._
 | 2026-05-20 20:50 | Review R005 | plan Step 3: APPROVE |
 | 2026-05-20 20:53 | Review R006 | code Step 3: APPROVE |
 | 2026-05-20 20:54 | Review R007 | plan Step 4: APPROVE |
+| 2026-05-20 20:58 | Review R008 | code Step 4: UNKNOWN |
