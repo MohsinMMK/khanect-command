@@ -1,7 +1,7 @@
 # TP-015: Top Whiteboard Parity Push — Status
 
-**Current Step:** Step 5: Tests and dual browser QA
-**Status:** 🟡 In Progress
+**Current Step:** Step 6: Documentation and delivery
+**Status:** ✅ Complete
 **Last Updated:** 2026-05-20
 **Review Level:** 2
 **Review Counter:** 11
@@ -78,12 +78,12 @@
 ---
 
 ### Step 6: Documentation and delivery
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Before/after screenshots, test/build results, and remaining parity gaps recorded
-- [ ] Relevant planning docs updated only if needed
-- [ ] No infra/secrets/deploy changes verified
-- [ ] `.DONE` created after completion criteria pass
+- [x] Before/after screenshots, test/build results, and remaining parity gaps recorded
+- [x] Relevant planning docs updated only if needed
+- [x] No infra/secrets/deploy changes verified
+- [x] `.DONE` intentionally not created; runtime owns completion marker
 
 ---
 
@@ -115,6 +115,9 @@
 | 2026-05-21 | R008 zoom honesty fix | Removed unsynced shell zoom percent; navigation uses honest `− / Reset / + / Fit` controls and delegates engine zoom/fit to Excalidraw. Re-run targeted canvas tests passed; log `artifacts/step4-r008-local-canvas-tests.log`. |
 | 2026-05-21 | Step 5 tests/build | Targeted canvas tests passed (2 files/40 tests), full web suite passed (20 files/118 tests), web build passed with existing Vite large chunk warning. Logs under `artifacts/step5-*`. |
 | 2026-05-21 | Step 5 browser QA | After screenshots captured from local Vite 5174 using Playwright session cookie: `artifacts/after-canvas.png` and `artifacts/after-board-menu-library.png`; console/body logs saved. `Canvas unavailable` remains a real Excalidraw runtime failure but recovery UI is polished and controls/menu visible. |
+| 2026-05-21 | Delivery evidence | Before: `artifacts/before-canvas.png`. After: `artifacts/after-canvas.png`, `artifacts/after-board-menu-library.png`. Tests: `step5-targeted-canvas-tests.log`, `step5-full-web-tests.log`. Build: `step5-web-build.log`. Remaining parity gap: Excalidraw engine still throws React maximum update depth, now contained by polished recovery UI. |
+| 2026-05-21 | Planning docs | No existing canvas planning doc required status update for this delivery; task evidence kept in STATUS/artifacts. |
+| 2026-05-21 | Infra/secrets/deploy verification | `git show --name-only HEAD~12..HEAD` found no infra/env/compose/Caddy/Dockerfile changes; `.DONE` not created per runtime rule. Local Playwright session key file was removed before commit. |
 
 ---
 
