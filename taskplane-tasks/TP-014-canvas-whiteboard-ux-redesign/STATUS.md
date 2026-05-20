@@ -1,22 +1,27 @@
 # TP-014: Canvas Whiteboard UX Redesign — Status
 
 **Current Step:** Step 0: Preflight and current-state map
-**Status:** ⬜ Not Started
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** L
 
 ---
 
 ### Step 0: Preflight and current-state map
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Required canvas files and tests read
-- [ ] Current layout ownership identified: shell, toolbar, inspector, engine, starter/template cards
-- [ ] Targeted baseline tests run before changes
-- [ ] Baseline failures/current limitations recorded
+- [x] Required canvas files and tests read
+- [x] Current layout ownership identified: shell, toolbar, inspector, engine, starter/template cards
+- [x] Targeted baseline tests run before changes
+- [x] Baseline failures/current limitations recorded
+
+**Notes:**
+- Layout ownership: `KhanectCanvasWorkspace` owns shell/header, canvas stage overlays, starter/help/image panel, frames/export, smart layout, library, review widgets, templates, Mermaid/AI panels, and persistence/export callbacks. `CanvasToolbar` owns left/bottom drawing/edit/export tools. `CanvasInspector` owns right inspector/evidence/review metadata. `CanvasEngineHost` owns Excalidraw engine, active tool mapping, grid, commands, selection, and export plumbing.
+- Current limitation: permanent absolute cards cover large parts of canvas (`Blank canvas`, frames, smart layout, library, review, templates, Mermaid, AI scene). Toolbar/inspector use dark dashboard chrome, not whiteboard controls.
+- Baseline targeted command run from `apps/web`: `npm run test -- KhanectCanvasWorkspace CanvasEngineHost` failed before code changes with `sh: vitest: command not found` (dependencies not installed / no local `node_modules/.bin/vitest`).
 
 ---
 
@@ -100,3 +105,6 @@
 ## Blockers
 
 _None yet._
+
+| 2026-05-20 19:15 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-20 19:15 | Step 0 started | Preflight and current-state map |
