@@ -1,0 +1,74 @@
+Command
+KC
+
+STANDALONE WORKSPACE
+
+Khanect Canvas
+
+No meeting selected
+
+Local only
+Canvas unavailable
+PNG/SVG export smoke ready
+Open Meetings
+Tools
+↖
+V
+□
+2
+◇
+3
+○
+4
+╱
+6
+→
+7
+T
+8
+✎
+P
+⌫
+E
+✋
+H
+Delete
+Clear
+PNG
+SVG
+Slides
+MD
+
+ACTIVE · V
+
+Select
+
+Start
+Frames
+Templates
+Library
+Review
+Layout
+Mermaid
+AI JSON
+Inspector
+−
+100%
++
+Fit soon
+Blank canvas
+Local only
+Tool: select
+Start drawing with shape, connector, text, freehand, or eraser tools.
+
+Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.
+
+PNG/SVG export smoke ready
+
+Upload image
+Paste or drop images here. URLs unsupported.
+Canvas engine failed to load.
+
+INSPECTOR
+
+Open
