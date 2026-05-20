@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 1
 **Size:** L
 
@@ -69,6 +69,7 @@
 - [x] Selected-object state remains useful and contextual
 - [x] Inspector sections organized into clear groups/tabs where feasible
 - [x] Heavy dashboard visual style reduced; whiteboard styling applied
+- [ ] R008 fix: Inspector auto-collapses back to compact rail when selection clears
 
 ---
 
@@ -120,3 +121,4 @@ _None yet._
 | 2026-05-20 19:52 | Review R005 | plan Step 3: APPROVE |
 | 2026-05-20 19:56 | Review R006 | code Step 3: APPROVE |
 | 2026-05-20 19:57 | Review R007 | plan Step 4: APPROVE |
+| 2026-05-20 20:00 | Review R008 | code Step 4: UNKNOWN |
