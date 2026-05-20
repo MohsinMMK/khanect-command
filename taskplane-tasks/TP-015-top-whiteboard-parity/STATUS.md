@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 8
+**Review Counter:** 9
 **Iteration:** 2
 **Size:** L
 
@@ -55,7 +55,7 @@
 ---
 
 ### Step 4: Implement navigation/minimap/inspector parity
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Zoom in/out/reset/fit wired or disabled primary UI removed
 - [x] Minimap/overview polished placeholder or real scene overview added
@@ -131,3 +131,4 @@ _None yet._
 | 2026-05-20 20:53 | Review R006 | code Step 3: APPROVE |
 | 2026-05-20 20:54 | Review R007 | plan Step 4: APPROVE |
 | 2026-05-20 20:58 | Review R008 | code Step 4: UNKNOWN |
+| 2026-05-20 21:00 | Review R009 | code Step 4: APPROVE |
