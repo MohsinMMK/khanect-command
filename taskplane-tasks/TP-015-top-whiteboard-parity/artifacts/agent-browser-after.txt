@@ -1,0 +1,1 @@
+agent_browser unavailable for Step 5 after-QA: `command -v agent_browser`, `command -v agent-browser`, and `command -v pi-agent-browser-native` returned no executable in worker PATH. Playwright screenshots captured instead.

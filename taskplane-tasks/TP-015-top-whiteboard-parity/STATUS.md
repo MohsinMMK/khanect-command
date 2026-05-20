@@ -1,10 +1,10 @@
 # TP-015: Top Whiteboard Parity Push — Status
 
-**Current Step:** Step 4: Implement navigation/minimap/inspector parity
+**Current Step:** Step 5: Tests and dual browser QA
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 9
+**Review Counter:** 10
 **Iteration:** 2
 **Size:** L
 
@@ -66,14 +66,14 @@
 ---
 
 ### Step 5: Tests and dual browser QA
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Tests updated/added for default empty canvas, toolbar, panel/menu, inspector, insertion/export
-- [ ] Targeted canvas tests run
-- [ ] Full web test suite run
-- [ ] Web build run
-- [ ] Playwright after screenshot + interaction evidence captured
-- [ ] Agent-browser attempt result recorded
+- [x] Tests updated/added for default empty canvas, toolbar, panel/menu, inspector, insertion/export
+- [x] Targeted canvas tests run
+- [x] Full web test suite run
+- [x] Web build run
+- [x] Playwright after screenshot + interaction evidence captured
+- [x] Agent-browser attempt result recorded
 
 ---
 
@@ -113,6 +113,8 @@
 | 2026-05-21 | Step 3 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step3-local-canvas-tests.log`. |
 | 2026-05-21 | Step 4 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step4-local-canvas-tests.log`. |
 | 2026-05-21 | R008 zoom honesty fix | Removed unsynced shell zoom percent; navigation uses honest `− / Reset / + / Fit` controls and delegates engine zoom/fit to Excalidraw. Re-run targeted canvas tests passed; log `artifacts/step4-r008-local-canvas-tests.log`. |
+| 2026-05-21 | Step 5 tests/build | Targeted canvas tests passed (2 files/40 tests), full web suite passed (20 files/118 tests), web build passed with existing Vite large chunk warning. Logs under `artifacts/step5-*`. |
+| 2026-05-21 | Step 5 browser QA | After screenshots captured from local Vite 5174 using Playwright session cookie: `artifacts/after-canvas.png` and `artifacts/after-board-menu-library.png`; console/body logs saved. `Canvas unavailable` remains a real Excalidraw runtime failure but recovery UI is polished and controls/menu visible. |
 
 ---
 
@@ -132,3 +134,4 @@ _None yet._
 | 2026-05-20 20:54 | Review R007 | plan Step 4: APPROVE |
 | 2026-05-20 20:58 | Review R008 | code Step 4: UNKNOWN |
 | 2026-05-20 21:00 | Review R009 | code Step 4: APPROVE |
+| 2026-05-20 21:01 | Review R010 | plan Step 5: APPROVE |

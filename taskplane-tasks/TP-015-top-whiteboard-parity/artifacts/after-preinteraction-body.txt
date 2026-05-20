@@ -1,0 +1,67 @@
+Command
+KC
+
+STANDALONE WORKSPACE
+
+Khanect Canvas
+
+No meeting selected
+
+Local only
+Canvas unavailable
+PNG/SVG export smoke ready
+Open Meetings
+Draw
+↖
+V
+□
+2
+◇
+3
+○
+4
+╱
+6
+→
+7
+T
+8
+✎
+P
+⌫
+E
+✋
+H
+▣
+STICKY
+▤
+SECTION
+▢
+FRAME
+Delete
+Clear
+More
+PNG
+SVG
+
+ACTIVE · V
+
+Select
+
+Board menu
+Local only · Canvas unavailable
+
+0 OBJECTS
+
+−
+Reset
++
+Fit
+Whiteboard engine paused
+Canvas controls remain visible, but drawing is disabled until the Excalidraw engine recovers. Refresh or capture console details for support.
+Paste or drop images here. URLs unsupported.
+Shortcut help: Ctrl/⌘+Z undo, Ctrl/⌘+Shift+Z redo, Delete removes selected objects, Space/Hand pans the canvas.
+
+INSPECTOR
+
+Open

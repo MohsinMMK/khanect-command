@@ -91,10 +91,25 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("main", { name: "Khanect Canvas workspace" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Khanect Canvas" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Board menu" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
     expect(screen.queryByText("Blank canvas")).not.toBeInTheDocument();
     expect(screen.queryByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Inspector");
+    expect(screen.getByLabelText("Canvas minimap overview")).toHaveTextContent("0 objects");
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
+  });
+
+  it("opens one board menu on demand before showing panels", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Board menu" }));
+
+    expect(screen.getByLabelText("Canvas board menu")).toHaveTextContent("Create, import, export");
+    expect(screen.getByLabelText("Canvas template catalog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close board menu" })).toBeInTheDocument();
   });
 
   it("renders searchable technical library and inserts editable library symbols", async () => {
