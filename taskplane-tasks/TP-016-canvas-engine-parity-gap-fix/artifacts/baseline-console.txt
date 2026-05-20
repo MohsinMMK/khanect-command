@@ -27,7 +27,7 @@ error: Khanect Canvas engine failed to load Error: Maximum update depth exceeded
     at setState (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2701:14)
     at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2777:18
     at Object.react_stack_bottom_frame (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:12907:5)
-    at runWithFiberInDEV (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:850:66) 
+    at runWithFiberInDEV (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:850:66)
     at In (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2769:10)
     at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:16464:74
     at WrapperComponent (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:16435:51)

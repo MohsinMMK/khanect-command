@@ -36,4 +36,3 @@ Verdict: REQUEST_CHANGES
 - Add concrete Excalidraw API findings from installed package/source or documented typings.
 - Add implementation checklist covering memoized `UIOptions`/render props, ready transition, command preservation, and tests.
 - Add browser smoke artifact paths for Step 2 ready proof.
-

@@ -5,7 +5,7 @@
 **Last Updated:** 2026-05-20
 **Review Level:** 3
 **Review Counter:** 4
-**Iteration:** 1
+**Iteration:** 2
 **Size:** L
 
 ---
@@ -41,7 +41,7 @@
 - [x] Scene persistence and selection propagation preserved
 - [x] Clear/delete/export/image/zoom-fit commands preserved or limitations explicit
 - [x] Engine ready/recovery tests added/adjusted where feasible
-- [ ] R004 whitespace issues in Step 2/review artifacts fixed or justified
+- [x] R004 whitespace issues in Step 2/review artifacts fixed or justified
 
 ---
 
@@ -126,3 +126,5 @@ _None yet._
 | 2026-05-20 21:40 | Review R002 | code Step 1: APPROVE |
 | 2026-05-20 21:41 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-20 21:54 | Review R004 | code Step 2: REVISE |
+
+| 2026-05-20 21:55 | Worker iter 1 | done in 1360s, tools: 161 |
