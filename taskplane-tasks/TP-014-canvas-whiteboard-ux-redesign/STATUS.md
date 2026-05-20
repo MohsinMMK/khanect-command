@@ -69,7 +69,7 @@
 - [x] Selected-object state remains useful and contextual
 - [x] Inspector sections organized into clear groups/tabs where feasible
 - [x] Heavy dashboard visual style reduced; whiteboard styling applied
-- [ ] R008 fix: Inspector auto-collapses back to compact rail when selection clears
+- [x] R008 fix: Inspector auto-collapses back to compact rail when selection clears
 
 ---
 

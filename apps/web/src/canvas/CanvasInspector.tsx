@@ -110,7 +110,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
   const hasSelection = selectedElements.length > 0;
 
   useEffect(() => {
-    if (hasSelection) setOpen(true);
+    setOpen(hasSelection);
   }, [hasSelection]);
 
   return (
