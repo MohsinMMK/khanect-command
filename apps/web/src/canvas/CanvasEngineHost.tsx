@@ -4,8 +4,8 @@
  * Wraps @excalidraw/excalidraw behind Khanect-owned props.
  * Keeps engine-specific imports isolated to this file.
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
@@ -35,6 +35,23 @@ class CanvasEngineErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
+
+const KHANECT_EXCALIDRAW_UI_OPTIONS = {
+  tools: {
+    image: false,
+  },
+  canvasActions: {
+    export: false,
+    loadScene: false,
+    saveToActiveFile: false,
+    toggleTheme: false,
+    changeViewBackgroundColor: false,
+    saveAsImage: false,
+    clearCanvas: false,
+  },
+} as const;
+
+const renderNoTopRightUi = () => null;
 
 const toolMap: Record<CanvasToolId, ToolType> = {
   select: "selection",
@@ -89,6 +106,14 @@ function selectedElementsForShell(elements: unknown, appState: unknown): CanvasS
     }));
 }
 
+function stableSceneKey(value: unknown) {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(Date.now());
+  }
+}
+
 function normalizeInitialScene(scene: CanvasSceneJson) {
   const elements = Array.isArray(scene.elements) ? scene.elements : [];
   const files = isRecord(scene.files) ? scene.files : {};
@@ -122,6 +147,8 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
   const [status, setStatus] = useState<CanvasEngineStatus>("loading");
+  const lastSceneKeyRef = useRef<string>("");
+  const lastSelectionKeyRef = useRef<string>("");
   const initialData = useMemo(
     () => initialScene ? normalizeInitialScene(initialScene) : undefined,
     [initialScene],
@@ -149,12 +176,23 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
 
   const handleSceneChange = useCallback(
     (elements: unknown, appState: unknown, files: unknown) => {
-      onSceneChange?.({
+      const nextScene = {
         elements,
         appState: appStateForPersistence(appState),
         files: isRecord(files) ? files : {},
-      });
-      onSelectionChange?.(selectedElementsForShell(elements, appState));
+      };
+      const nextSceneKey = stableSceneKey(nextScene);
+      if (nextSceneKey !== lastSceneKeyRef.current) {
+        lastSceneKeyRef.current = nextSceneKey;
+        onSceneChange?.(nextScene);
+      }
+
+      const selectedElements = selectedElementsForShell(elements, appState);
+      const nextSelectionKey = stableSceneKey(selectedElements);
+      if (nextSelectionKey !== lastSelectionKeyRef.current) {
+        lastSelectionKeyRef.current = nextSelectionKey;
+        onSelectionChange?.(selectedElements);
+      }
     },
     [onSceneChange, onSelectionChange],
   );
@@ -351,21 +389,12 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
           gridModeEnabled={true}
-          UIOptions={{
-            tools: {
-              image: false,
-            },
-            canvasActions: {
-              export: false,
-              loadScene: false,
-              saveToActiveFile: false,
-              toggleTheme: false,
-              changeViewBackgroundColor: false,
-              saveAsImage: false,
-              clearCanvas: false,
-            },
-          }}
-        />
+          UIOptions={KHANECT_EXCALIDRAW_UI_OPTIONS}
+          renderTopRightUI={renderNoTopRightUi}
+          detectScroll={false}
+        >
+          <MainMenu />
+        </Excalidraw>
       </CanvasEngineErrorBoundary>
     </div>
   );

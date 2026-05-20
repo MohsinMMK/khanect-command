@@ -1,0 +1,13 @@
+{
+  "baseUrl": "http://127.0.0.1:5174/#/canvas",
+  "engineStatus": "ready",
+  "noRecoveryContent": true,
+  "creationVerified": true,
+  "boardMenuSectionsReachable": {
+    "Templates": true,
+    "Library": true,
+    "Review": true
+  },
+  "inspectorCollapsed": true,
+  "screenshot": "step3-after-canvas.png"
+}

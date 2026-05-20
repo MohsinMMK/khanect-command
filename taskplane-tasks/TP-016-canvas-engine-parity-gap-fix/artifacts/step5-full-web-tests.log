@@ -1,0 +1,17 @@
+
+> khanect-meeting-ai-web@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.6 /Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T030314/lane-1/apps/web
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  20 passed (20)
+      Tests  121 passed (121)
+   Start at  03:40:11
+   Duration  5.31s (transform 2.34s, setup 2.67s, import 14.32s, tests 6.30s, environment 11.56s)

@@ -1,0 +1,10 @@
+{
+  "baseUrl": "http://127.0.0.1:5174/#/canvas",
+  "engineStatus": "ready",
+  "noRecoveryContent": true,
+  "noMaxDepth": true,
+  "creationVerified": true,
+  "boardMenuSectionsReachable": true,
+  "inspectorCollapsed": true,
+  "screenshot": "step5-browser-qa-canvas.png"
+}
