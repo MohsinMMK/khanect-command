@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** L
 
@@ -42,12 +42,12 @@
 ---
 
 ### Step 2: Implement canvas-first shell
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] `KhanectCanvasWorkspace` refactored so canvas/stage dominates viewport
-- [ ] Starter/help, frames/templates, library, smart layout, and review widgets moved out of permanent large canvas cards
-- [ ] Floating actions added for library/templates/review/inspector
-- [ ] Existing callbacks and data flows preserved
+- [x] `KhanectCanvasWorkspace` refactored so canvas/stage dominates viewport
+- [x] Starter/help, frames/templates, library, smart layout, and review widgets moved out of permanent large canvas cards
+- [x] Floating actions added for library/templates/review/inspector
+- [x] Existing callbacks and data flows preserved
 
 ---
 
@@ -115,3 +115,4 @@ _None yet._
 | 2026-05-20 19:15 | Step 0 started | Preflight and current-state map |
 | 2026-05-20 19:45 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-20 19:46 | Review R002 | code Step 1: APPROVE |
+| 2026-05-20 19:47 | Review R003 | plan Step 2: APPROVE |
