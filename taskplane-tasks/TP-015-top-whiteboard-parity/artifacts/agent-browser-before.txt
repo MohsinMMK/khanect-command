@@ -1,0 +1,1 @@
+agent_browser unavailable: `command -v agent_browser`, `command -v agent-browser`, and `command -v pi-agent-browser-native` returned no executable in worker PATH.

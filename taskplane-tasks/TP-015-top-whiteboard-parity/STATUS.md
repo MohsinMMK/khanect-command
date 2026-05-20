@@ -1,23 +1,23 @@
 # TP-015: Top Whiteboard Parity Push — Status
 
 **Current Step:** Step 0: Evidence preflight and failure diagnosis
-**Status:** ⬜ Not Started
-**Last Updated:** 2026-05-21
+**Status:** 🟡 In Progress
+**Last Updated:** 2026-05-20
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 2
 **Size:** L
 
 ---
 
 ### Step 0: Evidence preflight and failure diagnosis
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required source/test files read
-- [ ] Current Canvas screenshot captured with Playwright after login/navigation
-- [ ] `agent_browser` QA attempted if binary available, or exact unavailable message recorded
-- [ ] `Canvas unavailable` diagnosed
-- [ ] Targeted baseline tests run and recorded
+- [x] Required source/test files read
+- [x] Current Canvas screenshot captured with Playwright after login/navigation
+- [x] `agent_browser` QA attempted if binary available, or exact unavailable message recorded
+- [x] `Canvas unavailable` diagnosed
+- [x] Targeted baseline tests run and recorded
 
 ---
 
@@ -98,9 +98,17 @@
 | Date | Item | Notes |
 |------|------|-------|
 | 2026-05-21 | Task created | Operator rejected TP-014 screenshot as not close to Excalidraw/Miro/FigJam. Need aggressive empty-canvas-first redesign plus Playwright evidence. |
+| 2026-05-21 | Before screenshot | Captured `taskplane-tasks/TP-015-top-whiteboard-parity/artifacts/before-canvas.png` after local login/navigation as `tp015`; body/console logs saved beside it. |
+| 2026-05-21 | Agent browser unavailable | `command -v agent_browser`, `command -v agent-browser`, and `command -v pi-agent-browser-native` returned no executable; recorded in `artifacts/agent-browser-before.txt`. |
+| 2026-05-21 | Canvas unavailable diagnosis | Real Excalidraw runtime failure in current local browser, not stale screenshot: console shows React maximum update depth in `@excalidraw/excalidraw` `DefaultMainMenu`/`LayerUI`, caught by `CanvasEngineErrorBoundary`; fallback text visible. |
+| 2026-05-21 | Baseline canvas tests | `docker exec khanect-meeting-ai-local-web-1 sh -lc 'cd /app && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx'` passed: 2 files, 39 tests; stderr includes React setState warning and jsdom navigation notices. Log: `artifacts/baseline-canvas-tests.log`. |
 
 ---
 
 ## Blockers
 
 _None yet._
+
+| 2026-05-20 20:32 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-20 20:32 | Step 0 started | Evidence preflight and failure diagnosis |
+| 2026-05-20 20:36 | Worker iter 1 | done in 234s, tools: 23 |

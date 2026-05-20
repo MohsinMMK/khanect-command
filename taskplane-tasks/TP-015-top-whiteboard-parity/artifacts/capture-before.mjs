@@ -1,0 +1,24 @@
+import { writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const require = createRequire('/tmp/tp015-playwright/package.json');
+const { chromium } = require('playwright');
+const artifacts = new URL('./', import.meta.url).pathname;
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+const consoleMessages = [];
+page.on('console', (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
+page.on('pageerror', (error) => consoleMessages.push(`pageerror: ${error.message}`));
+await page.goto('http://localhost:5173/#/canvas', { waitUntil: 'networkidle', timeout: 30000 });
+const signIn = page.getByRole('button', { name: /sign in|private beta sign in/i }).first();
+if (await signIn.isVisible({ timeout: 5000 }).catch(() => false)) await signIn.click();
+await page.locator('input[autocomplete="username"]').fill('tp015');
+await page.locator('input[autocomplete="current-password"]').fill('pass');
+await page.locator('form.auth-card button[type="submit"]').click();
+await page.waitForURL(/#\/canvas/, { timeout: 15000 }).catch(() => {});
+await page.waitForTimeout(5000);
+await page.screenshot({ path: `${artifacts}before-canvas.png`, fullPage: true });
+const bodyText = await page.locator('body').innerText({ timeout: 5000 });
+await browser.close();
+await writeFile(`${artifacts}before-console.log`, consoleMessages.join('\n'));
+await writeFile(`${artifacts}before-body.txt`, bodyText);
