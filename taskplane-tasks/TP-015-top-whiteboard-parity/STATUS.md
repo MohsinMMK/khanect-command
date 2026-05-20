@@ -1,10 +1,10 @@
 # TP-015: Top Whiteboard Parity Push — Status
 
-**Current Step:** Step 0: Evidence preflight and failure diagnosis
+**Current Step:** Step 1: Design uncompromising whiteboard shell
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 2
 **Size:** L
 
@@ -22,14 +22,14 @@
 ---
 
 ### Step 1: Design uncompromising whiteboard shell
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Coherent target layout selected
-- [ ] Default open/closed states defined
-- [ ] One panel/menu pattern defined
-- [ ] Zoom/minimap/fit feasibility defined
-- [ ] Accessibility and keyboard behavior defined
-- [ ] Plan, risks, and before screenshot path recorded
+- [x] Coherent target layout selected
+- [x] Default open/closed states defined
+- [x] One panel/menu pattern defined
+- [x] Zoom/minimap/fit feasibility defined
+- [x] Accessibility and keyboard behavior defined
+- [x] Plan, risks, and before screenshot path recorded
 
 ---
 
@@ -102,6 +102,12 @@
 | 2026-05-21 | Agent browser unavailable | `command -v agent_browser`, `command -v agent-browser`, and `command -v pi-agent-browser-native` returned no executable; recorded in `artifacts/agent-browser-before.txt`. |
 | 2026-05-21 | Canvas unavailable diagnosis | Real Excalidraw runtime failure in current local browser, not stale screenshot: console shows React maximum update depth in `@excalidraw/excalidraw` `DefaultMainMenu`/`LayerUI`, caught by `CanvasEngineErrorBoundary`; fallback text visible. |
 | 2026-05-21 | Baseline canvas tests | `docker exec khanect-meeting-ai-local-web-1 sh -lc 'cd /app && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx'` passed: 2 files, 39 tests; stderr includes React setState warning and jsdom navigation notices. Log: `artifacts/baseline-canvas-tests.log`. |
+| 2026-05-21 | Target layout | Choose FigJam/Excalidraw bottom-center compact toolbar as single model: canvas first, tools float bottom center, small top-left board menu trigger, bottom-right navigation/minimap. Avoid Miro-style left rail to prevent hybrid clutter. |
+| 2026-05-21 | Default states | `activePanel` defaults to `null`; inspector starts collapsed unless selection exists or user opens it; toolbar visible; board menu closed; minimap visible as tiny overview; no starter/template/library/review cards open on first paint. |
+| 2026-05-21 | BoardMenu pattern | Replace panel launcher row + many floating cards with one `BoardMenu` side sheet from compact trigger. Sheet contains sections for quick start/upload, frames/export, templates, library, review widgets, smart layout, Mermaid, AI JSON. Keep existing callbacks; one panel surface, not simultaneous cards. |
+| 2026-05-21 | Zoom/minimap feasibility | Excalidraw public API exposes `scrollToContent` and `updateScene`; implement zoom in/out/reset via `updateScene({ appState: { zoom } })` if accepted by tests, fit via `scrollToContent`, else keep only honest keyboard shortcut help. Minimap can be lightweight scene-overview placeholder from element count/bounds until real render preview is safe. |
+| 2026-05-21 | Accessibility/keyboard | Toolbar buttons need `aria-label` with shortcuts, roving-ish tab order via normal buttons, Escape closes BoardMenu/inspector, `B` or menu button opens BoardMenu only if not typing, inspector toggle has explicit label, recovery state uses role alert/status. Existing Ctrl/Cmd+Z, Shift+Z, Delete, Space/Hand remain Excalidraw-owned. |
+| 2026-05-21 | Step 1 plan/risk | Plan approved before implementation. Main risks: React 19 + Excalidraw 0.18 engine loop may require hiding default Excalidraw UI or fallback containment; preserving export/template/library/review callbacks while moving UI into one sheet; zoom appState typing may need narrow cast. Before screenshot: `artifacts/before-canvas.png`. |
 
 ---
 
@@ -112,3 +118,4 @@ _None yet._
 | 2026-05-20 20:32 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-20 20:32 | Step 0 started | Evidence preflight and failure diagnosis |
 | 2026-05-20 20:36 | Worker iter 1 | done in 234s, tools: 23 |
+| 2026-05-20 20:40 | Review R001 | plan Step 1: APPROVE |
