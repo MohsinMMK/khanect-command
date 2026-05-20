@@ -1,6 +1,6 @@
 # TP-016: Canvas Engine and Parity Gap Fix — Status
 
-**Current Step:** Step 3: Verify drawing and parity interactions
+**Current Step:** Step 4: Clean artifact quality and final polish
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 3
@@ -57,7 +57,7 @@
 ---
 
 ### Step 4: Clean artifact quality and final polish
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] `git diff --check` run and issues fixed
 - [ ] TP-015 review markdown whitespace cleaned or rationale recorded
