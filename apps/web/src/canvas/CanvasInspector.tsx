@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity03Icon,
@@ -96,7 +96,7 @@ interface CanvasInspectorProps {
 }
 
 export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority }: CanvasInspectorProps) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(selectedElements.length > 0);
   const [commentText, setCommentText] = useState("Looks good for review");
   const [annotationText, setAnnotationText] = useState("Needs follow-up context");
   const [priority, setPriority] = useState<CanvasReviewPriority>("medium");
@@ -107,12 +107,17 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
   const totalVotes = selectedReview.reduce((sum, review) => sum + (typeof review.votes === "number" ? review.votes : 0), 0);
   const commentCount = selectedReview.reduce((sum, review) => sum + (Array.isArray(review.comments) ? review.comments.length : 0), 0);
   const annotationCount = selectedReview.reduce((sum, review) => sum + (Array.isArray(review.annotations) ? review.annotations.length : 0), 0);
+  const hasSelection = selectedElements.length > 0;
+
+  useEffect(() => {
+    setOpen(hasSelection);
+  }, [hasSelection]);
 
   return (
     <aside
       className={cn(
-        "order-3 hidden border-l border-zinc-800 bg-zinc-950 p-4 transition-[width] duration-200 ease-out lg:flex lg:flex-col lg:gap-4",
-        open ? "lg:w-80" : "lg:w-20 lg:px-2",
+        "order-3 hidden border-l border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-xl transition-[width] duration-200 ease-out lg:flex lg:flex-col lg:gap-4",
+        open ? "lg:w-80" : "lg:w-16 lg:px-2",
       )}
       aria-label="Canvas inspector placeholder"
     >
@@ -121,46 +126,55 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
           {open ? (
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-500">Inspector</p>
-              <h2 className="font-heading text-base font-semibold">Source and status</h2>
+              <h2 className="font-heading text-base font-semibold">{hasSelection ? "Object context" : "Board context"}</h2>
             </div>
           ) : (
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 [writing-mode:vertical-rl]">Inspector</p>
           )}
-          <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" className="border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800" />}>
+          <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100" />}>
             {open ? "Collapse" : "Open"}
           </CollapsibleTrigger>
         </div>
 
-        {open ? <Separator className="bg-zinc-800" /> : null}
+        {open ? <Separator className="bg-zinc-200" /> : null}
 
         <CollapsibleContent className="min-h-0 flex-1 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
           <div className="flex h-full flex-col gap-4">
-            <Badge variant="outline" className="w-fit border-zinc-700 font-mono text-[10px] text-zinc-300">
-              Phase 30 evidence links
-            </Badge>
+            <div className="flex flex-wrap gap-2" aria-label="Inspector groups">
+              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600">Style</Badge>
+              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600">Evidence/Data</Badge>
+              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600">Review</Badge>
+            </div>
 
-            <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" aria-label="Selected evidence inspector section">
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Selected object evidence</p>
-              <p className="mt-1 text-sm font-medium text-zinc-100">{selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
+            {!hasSelection ? (
+              <section className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-3" aria-label="No selection inspector state">
+                <p className="text-sm font-medium text-zinc-900">Nothing selected</p>
+                <p className="mt-1 text-xs leading-5 text-zinc-600">Pick a shape, sticky, frame, or generated object to reveal evidence links, comments, votes, and contextual actions. Board status stays below.</p>
+              </section>
+            ) : null}
+
+            <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Selected evidence inspector section">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Evidence/Data</p>
+              <p className="mt-1 text-sm font-medium text-zinc-900">{selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
               {selectedElements.length ? (
-                <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={onRegenerateSelected} disabled={!onRegenerateSelected}>
+                <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={onRegenerateSelected} disabled={!onRegenerateSelected}>
                   Regenerate from linked context
                 </Button>
               ) : null}
-              {regenerationMessage ? <p className="mt-2 rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-xs leading-5 text-zinc-300" role="status">{regenerationMessage}</p> : null}
+              {regenerationMessage ? <p className="mt-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs leading-5 text-zinc-700" role="status">{regenerationMessage}</p> : null}
               {generatedMissingEvidence ? <p className="mt-2 rounded-lg border border-amber-700 bg-amber-950/40 p-2 text-xs leading-5 text-amber-200" role="status">Generated object has no linked evidence.</p> : null}
               {selectedRefs.length ? (
                 <ul className="mt-3 flex flex-col gap-2">
                   {selectedRefs.map((ref, index) => (
-                    <li key={`${ref.type}:${ref.id ?? index}`} className="rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-xs text-zinc-300">
+                    <li key={`${ref.type}:${ref.id ?? index}`} className="rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs text-zinc-700">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="secondary" className="font-mono text-[10px]">{ref.type}</Badge>
-                        <span className="font-medium text-zinc-100">{ref.label || ref.id || "Source reference"}</span>
+                        <span className="font-medium text-zinc-900">{ref.label || ref.id || "Source reference"}</span>
                       </div>
-                      {ref.snippet ? <p className="mt-1 leading-5 text-zinc-400">{ref.snippet}</p> : null}
+                      {ref.snippet ? <p className="mt-1 leading-5 text-zinc-600">{ref.snippet}</p> : null}
                       {ref.id ? <p className="mt-1 font-mono text-[10px] text-zinc-500">{ref.id}</p> : null}
                       {ref.type === "transcript_segment" && ref.id && onOpenEvidence ? (
-                        <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-zinc-700 bg-zinc-900 px-2 text-[11px] text-zinc-100 hover:bg-zinc-800" onClick={() => onOpenEvidence(ref)}>
+                        <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-zinc-200 bg-white px-2 text-[11px] text-zinc-700 hover:bg-zinc-100" onClick={() => onOpenEvidence(ref)}>
                           Open transcript source
                         </Button>
                       ) : null}
@@ -172,17 +186,17 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
               ) : null}
             </section>
 
-            <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" aria-label="Selected object review controls">
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Review metadata</p>
-              <p className="mt-1 text-xs leading-5 text-zinc-500">Comments: {commentCount}. Annotations: {annotationCount}. Votes: {totalVotes}.</p>
-              <input className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" aria-label="Selected object comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
-              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}>Add comment</Button>
-              <input className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" aria-label="Selected object annotation" value={annotationText} onChange={(event) => setAnnotationText(event.target.value)} disabled={!selectedElements.length} />
-              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onAddAnnotation?.(annotationText)} disabled={!selectedElements.length || !onAddAnnotation}>Add annotation</Button>
+            <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Selected object review controls">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Review</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-600">Comments: {commentCount}. Annotations: {annotationCount}. Votes: {totalVotes}.</p>
+              <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
+              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}>Add comment</Button>
+              <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object annotation" value={annotationText} onChange={(event) => setAnnotationText(event.target.value)} disabled={!selectedElements.length} />
+              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddAnnotation?.(annotationText)} disabled={!selectedElements.length || !onAddAnnotation}>Add annotation</Button>
               <div className="mt-2 flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote up</Button>
-                <Button type="button" variant="outline" size="sm" className="border-zinc-700 bg-zinc-950 text-xs text-zinc-100 hover:bg-zinc-800" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote down</Button>
-                <select className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" aria-label="Selected object priority" value={priority} onChange={(event) => setPriority(event.target.value as CanvasReviewPriority)} disabled={!selectedElements.length}>
+                <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote up</Button>
+                <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote down</Button>
+                <select className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object priority" value={priority} onChange={(event) => setPriority(event.target.value as CanvasReviewPriority)} disabled={!selectedElements.length}>
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
@@ -193,20 +207,20 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
 
             <div className="flex flex-col gap-3">
               {inspectorSections.map((section) => (
-                <section key={section.label} className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" aria-label={`${section.label} inspector section`}>
+                <section key={section.label} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3" aria-label={`${section.label} inspector section`}>
                   <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">{section.label}</p>
-                  <p className="mt-1 text-sm font-medium text-zinc-100">{section.value}</p>
-                  <p className="mt-1 text-xs leading-5 text-zinc-500">{section.detail}</p>
+                  <p className="mt-1 text-sm font-medium text-zinc-900">{section.value}</p>
+                  <p className="mt-1 text-xs leading-5 text-zinc-600">{section.detail}</p>
                 </section>
               ))}
             </div>
 
-            <div className="mt-auto rounded-xl border border-zinc-800 bg-zinc-900 p-3">
+            <div className="mt-auto rounded-2xl border border-zinc-200 bg-zinc-50 p-3">
               <div className="mb-2 flex items-center gap-2 text-sm font-medium">
                 <HugeiconsIcon icon={AiBrain03Icon} data-icon="inline-start" strokeWidth={1.5} />
                 Future canvas links
               </div>
-              <ul className="flex flex-col gap-2 text-sm text-zinc-400">
+              <ul className="flex flex-col gap-2 text-sm text-zinc-600">
                 {futureLinks.map(({ label, icon }) => (
                   <li key={label} className="flex gap-2">
                     <HugeiconsIcon icon={icon} data-icon="inline-start" strokeWidth={1.5} />

@@ -123,6 +123,10 @@ None.
 - Phase 24 can bind toolbar controls to the canvas engine without changing app-level route/navigation tests.
 - Later Mermaid, AI object, evidence, and export phases should keep Khanect metadata outside raw engine coupling.
 
+## TP-014 UX Redesign Update
+
+- 2026-05-21: Canvas shell moved from dashboard-style permanent panels to a canvas-first whiteboard surface with floating drawing toolbar, panel launcher drawers, bottom-right zoom/navigation placeholders, dotted board background, and compact contextual inspector. Verification: `npm run test -- --reporter=dot` passed 20 files / 117 tests; `npm run build` passed with existing large chunk warnings.
+
 ## Self-Check: PASSED
 
 - Found expected files: `docs/architecture/khanect-canvas-engine.md`, `apps/web/src/main.tsx`, `apps/web/src/main.test.tsx`, and this summary.

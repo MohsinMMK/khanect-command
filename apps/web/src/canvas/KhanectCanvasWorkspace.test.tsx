@@ -69,6 +69,10 @@ function setPersistence(state: Partial<CanvasPersistenceState>) {
   };
 }
 
+async function openCanvasPanel(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole("button", { name }));
+}
+
 describe("KhanectCanvasWorkspace", () => {
   beforeEach(() => {
     mockHost.latestProps = null;
@@ -94,6 +98,7 @@ describe("KhanectCanvasWorkspace", () => {
     const scheduleSave = vi.fn();
     setPersistence({ saveState: "idle", scheduleSave });
     render(<KhanectCanvasWorkspace />);
+    await openCanvasPanel(user, "Library");
 
     expect(screen.getByLabelText("Khanect technical library")).toHaveTextContent("Users");
     expect(screen.getByLabelText("Khanect technical library")).toHaveTextContent("API");
@@ -119,6 +124,7 @@ describe("KhanectCanvasWorkspace", () => {
     const scheduleSave = vi.fn();
     setPersistence({ saveState: "idle", scheduleSave });
     render(<KhanectCanvasWorkspace />);
+    await openCanvasPanel(user, "Templates");
 
     expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Architecture");
     expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Flowchart");
@@ -154,6 +160,7 @@ describe("KhanectCanvasWorkspace", () => {
       scheduleSave,
     });
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+    await openCanvasPanel(user, "Frames");
 
     await user.clear(screen.getByLabelText("Named frame title"));
     await user.type(screen.getByLabelText("Named frame title"), "Launch review");
@@ -191,8 +198,10 @@ describe("KhanectCanvasWorkspace", () => {
       saveState: "saved",
     });
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+    await openCanvasPanel(user, "Mermaid");
+    await openCanvasPanel(user, "Frames");
 
-    expect(screen.getByText(/Source sync warning: rendering Mermaid into canvas is supported/)).toBeInTheDocument();
+    expect(screen.queryByText(/Source sync warning: rendering Mermaid into canvas is supported/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Export Markdown" }));
 
@@ -204,6 +213,7 @@ describe("KhanectCanvasWorkspace", () => {
     const user = userEvent.setup();
     setPersistence({ scene: scene(), saveState: "saved" });
     render(<KhanectCanvasWorkspace />);
+    await openCanvasPanel(user, "Frames");
 
     await user.click(screen.getByRole("button", { name: "Export slides" }));
 
@@ -215,6 +225,7 @@ describe("KhanectCanvasWorkspace", () => {
     const user = userEvent.setup();
     setPersistence({ saveState: "loading" });
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
+    await openCanvasPanel(user, "Library");
 
     await user.type(screen.getByLabelText("Search Khanect technical library"), "missing-symbol");
 
@@ -226,17 +237,18 @@ describe("KhanectCanvasWorkspace", () => {
     render(<KhanectCanvasWorkspace />);
 
     const drawingToolbar = screen.getByRole("toolbar", { name: "Khanect Canvas drawing tools" });
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Core tools");
-    expect(drawingToolbar).toHaveTextContent("Select");
-    expect(drawingToolbar).toHaveTextContent("Rect");
-    expect(drawingToolbar).toHaveTextContent("Diamond");
-    expect(drawingToolbar).toHaveTextContent("Ellipse");
-    expect(drawingToolbar).toHaveTextContent("Line");
-    expect(drawingToolbar).toHaveTextContent("Arrow");
-    expect(drawingToolbar).toHaveTextContent("Text");
-    expect(drawingToolbar).toHaveTextContent("Draw");
-    expect(drawingToolbar).toHaveTextContent("Eraser");
-    expect(drawingToolbar).toHaveTextContent("Hand");
+    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Tools");
+    expect(drawingToolbar).toHaveTextContent("V");
+    expect(screen.getByRole("button", { name: "Use Select tool (V)" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Use Rect tool (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Diamond tool (3)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Ellipse tool (4)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Line tool (6)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Arrow tool (7)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Text tool (8)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Draw tool (P)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Eraser tool (E)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Hand tool (H)" })).toBeInTheDocument();
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("PNG");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("SVG");
@@ -244,22 +256,28 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("MD");
   });
 
-  it("renders collapsible inspector persistence state", () => {
+  it("renders collapsible inspector persistence state", async () => {
+    const user = userEvent.setup();
     render(<KhanectCanvasWorkspace />);
 
-    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Source and status");
+    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Inspector");
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Board context");
     expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("No saved scene loaded");
     expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("No meeting selected");
     expect(screen.getByLabelText("Export inspector section")).toHaveTextContent("PNG, SVG, PPTX, and docs export");
     expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Standalone canvas");
     expect(screen.getByRole("button", { name: "Collapse" })).toBeInTheDocument();
+    expect(screen.getByLabelText("No selection inspector state")).toHaveTextContent("Nothing selected");
   });
 
-  it("renders meeting-aware source context", () => {
+  it("renders meeting-aware source context", async () => {
+    const user = userEvent.setup();
     setPersistence({ scene: scene(), saveState: "saved" });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
 
+    await user.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByText("Meeting canvas")).toBeInTheDocument();
     expect(screen.getByText("Opened from Beta Readiness")).toBeInTheDocument();
     expect(screen.getAllByText("Scene saved").length).toBeGreaterThan(0);
@@ -448,6 +466,7 @@ describe("KhanectCanvasWorkspace", () => {
       scheduleSave,
     });
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Layout");
 
     await user.click(screen.getByRole("button", { name: "Left-to-right" }));
 
@@ -470,6 +489,7 @@ describe("KhanectCanvasWorkspace", () => {
     const scheduleSave = vi.fn();
     setPersistence({ scene: scene(), saveState: "saved", scheduleSave });
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Layout");
 
     await user.click(screen.getByRole("button", { name: "Tidy" }));
 
@@ -504,6 +524,7 @@ describe("KhanectCanvasWorkspace", () => {
     });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Mermaid");
 
     expect(screen.getByLabelText("Original Mermaid source")).toHaveTextContent("flowchart TD");
     expect(mockHost.latestProps?.initialScene).toEqual(expect.objectContaining({ elements: [expect.objectContaining({ id: "manual-note" })] }));
@@ -535,6 +556,7 @@ describe("KhanectCanvasWorkspace", () => {
     });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Mermaid");
 
     await user.click(screen.getByRole("button", { name: "Render supported Mermaid" }));
 
@@ -549,6 +571,7 @@ describe("KhanectCanvasWorkspace", () => {
     setPersistence({ scene: scene(), saveState: "saved", scheduleSave });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "AI JSON");
 
     const initialCommand = mockHost.latestProps?.command;
     fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: "{ bad json" } });
@@ -581,6 +604,7 @@ describe("KhanectCanvasWorkspace", () => {
     });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "AI JSON");
 
     fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: JSON.stringify({ title: "AI plan", elements: [{ id: "owner", type: "ellipse", x: 420, y: 120, text: "Owner" }] }) } });
     await user.click(screen.getByRole("button", { name: "Render AI scene JSON" }));
@@ -603,6 +627,7 @@ describe("KhanectCanvasWorkspace", () => {
     setPersistence({ scene: scene(), saveState: "saving", scheduleSave });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "AI JSON");
 
     act(() => {
       mockHost.latestProps?.onSceneChange?.({ elements: [{ id: "pending-manual", type: "text", text: "Unsaved" }], appState: {}, files: {} });
@@ -628,8 +653,10 @@ describe("KhanectCanvasWorkspace", () => {
     });
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Mermaid");
 
     await user.click(screen.getByRole("button", { name: "Render supported Mermaid" }));
+    await openCanvasPanel(user, "AI JSON");
     fireEvent.change(screen.getByLabelText("AI scene JSON input"), { target: { value: JSON.stringify({ title: "AI plan", elements: [{ id: "owner", type: "ellipse", x: 420, y: 120, text: "Owner" }] }) } });
     await user.click(screen.getByRole("button", { name: "Render AI scene JSON" }));
 
