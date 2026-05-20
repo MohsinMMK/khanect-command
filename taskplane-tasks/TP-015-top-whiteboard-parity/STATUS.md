@@ -1,10 +1,10 @@
 # TP-015: Top Whiteboard Parity Push — Status
 
-**Current Step:** Step 1: Design uncompromising whiteboard shell
+**Current Step:** Step 2: Implement empty-canvas-first layout
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 2
 **Size:** L
 
@@ -34,13 +34,13 @@
 ---
 
 ### Step 2: Implement empty-canvas-first layout
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Default panel state null; no first-impression starter card
-- [ ] Multiple cards replaced with one clean on-demand side sheet/modal/menu
-- [ ] Header/status minimized; canvas surface dominant
-- [ ] Engine recovery/error state polished
-- [ ] Existing callbacks preserved
+- [x] Default panel state null; no first-impression starter card
+- [x] Multiple cards replaced with one clean on-demand side sheet/modal/menu
+- [x] Header/status minimized; canvas surface dominant
+- [x] Engine recovery/error state polished
+- [x] Existing callbacks preserved
 
 ---
 
@@ -108,6 +108,7 @@
 | 2026-05-21 | Zoom/minimap feasibility | Excalidraw public API exposes `scrollToContent` and `updateScene`; implement zoom in/out/reset via `updateScene({ appState: { zoom } })` if accepted by tests, fit via `scrollToContent`, else keep only honest keyboard shortcut help. Minimap can be lightweight scene-overview placeholder from element count/bounds until real render preview is safe. |
 | 2026-05-21 | Accessibility/keyboard | Toolbar buttons need `aria-label` with shortcuts, roving-ish tab order via normal buttons, Escape closes BoardMenu/inspector, `B` or menu button opens BoardMenu only if not typing, inspector toggle has explicit label, recovery state uses role alert/status. Existing Ctrl/Cmd+Z, Shift+Z, Delete, Space/Hand remain Excalidraw-owned. |
 | 2026-05-21 | Step 1 plan/risk | Plan approved before implementation. Main risks: React 19 + Excalidraw 0.18 engine loop may require hiding default Excalidraw UI or fallback containment; preserving export/template/library/review callbacks while moving UI into one sheet; zoom appState typing may need narrow cast. Before screenshot: `artifacts/before-canvas.png`. |
+| 2026-05-21 | Step 2 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step2-local-canvas-tests.log`. |
 
 ---
 
@@ -120,3 +121,4 @@ _None yet._
 | 2026-05-20 20:36 | Worker iter 1 | done in 234s, tools: 23 |
 | 2026-05-20 20:40 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-20 20:43 | Review R002 | code Step 1: APPROVE |
+| 2026-05-20 20:43 | Review R003 | plan Step 2: APPROVE |

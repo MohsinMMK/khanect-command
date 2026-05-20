@@ -70,6 +70,9 @@ function setPersistence(state: Partial<CanvasPersistenceState>) {
 }
 
 async function openCanvasPanel(user: ReturnType<typeof userEvent.setup>, name: string) {
+  if (!screen.queryByRole("button", { name })) {
+    await user.click(screen.getByRole("button", { name: "Board menu" }));
+  }
   await user.click(screen.getByRole("button", { name }));
 }
 
@@ -87,8 +90,9 @@ describe("KhanectCanvasWorkspace", () => {
 
     expect(screen.getByRole("main", { name: "Khanect Canvas workspace" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Khanect Canvas" })).toBeInTheDocument();
-    expect(screen.getByText("Blank canvas")).toBeInTheDocument();
-    expect(screen.getByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Board menu" })).toBeInTheDocument();
+    expect(screen.queryByText("Blank canvas")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).not.toBeInTheDocument();
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
   });

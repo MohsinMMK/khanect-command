@@ -280,21 +280,42 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       {/* Status label for Khanect chrome to read visually if needed */}
       {status !== "ready" && (
         <div
+          role={status === "error" ? "alert" : "status"}
+          aria-live="polite"
           style={{
             position: "absolute",
             inset: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "var(--color-surface, #f8f9fa)",
-            color: "var(--color-muted, #6c757d)",
+            background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)",
+            color: "#334155",
             fontSize: 14,
             zIndex: 1,
+            padding: 24,
           }}
         >
-          {status === "loading"
-            ? "Loading canvas…"
-            : "Canvas engine failed to load."}
+          <div
+            style={{
+              maxWidth: 360,
+              border: "1px solid rgba(148, 163, 184, 0.45)",
+              borderRadius: 24,
+              background: "rgba(255, 255, 255, 0.86)",
+              boxShadow: "0 24px 80px rgba(15, 23, 42, 0.14)",
+              padding: "22px 24px",
+              textAlign: "center",
+              backdropFilter: "blur(16px)",
+            }}
+          >
+            <strong style={{ display: "block", color: "#0f172a", fontSize: 16, marginBottom: 6 }}>
+              {status === "loading" ? "Opening whiteboard engine…" : "Whiteboard engine paused"}
+            </strong>
+            <span style={{ display: "block", lineHeight: 1.5 }}>
+              {status === "loading"
+                ? "Khanect is loading the drawing surface and saved scene."
+                : "Canvas controls remain visible, but drawing is disabled until the Excalidraw engine recovers. Refresh or capture console details for support."}
+            </span>
+          </div>
         </div>
       )}
 
