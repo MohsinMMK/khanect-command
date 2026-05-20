@@ -87,7 +87,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasVisualExportFormat } | null>(null);
   const [navigationRequest, setNavigationRequest] = useState<{ id: number; type: CanvasNavigationCommand } | null>(null);
-  const [zoomPercent, setZoomPercent] = useState(100);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [evidenceMessage, setEvidenceMessage] = useState("");
@@ -140,11 +139,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestNavigation = (type: CanvasNavigationCommand) => {
     setNavigationRequest({ id: Date.now(), type });
-    if (type === "zoom-reset" || type === "zoom-fit") {
-      setZoomPercent(100);
-      return;
-    }
-    setZoomPercent((current) => Math.min(300, Math.max(25, current + (type === "zoom-in" ? 10 : -10))));
   };
 
   const requestClear = () => {
@@ -512,7 +506,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               <div className="flex items-center gap-1">
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">−</Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 font-mono text-xs">{zoomPercent}%</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs">Reset</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">+</Button>
                 <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">Fit</Button>
               </div>

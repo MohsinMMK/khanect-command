@@ -61,7 +61,7 @@
 - [x] Minimap/overview polished placeholder or real scene overview added
 - [x] Inspector closed by default and lightweight when opened
 - [x] No-selection state tiny/non-dominant
-- [ ] R008 fix: make zoom UI honest by syncing from engine or removing unsynced exact percent
+- [x] R008 fix: make zoom UI honest by syncing from engine or removing unsynced exact percent
 
 ---
 
@@ -112,6 +112,7 @@
 | 2026-05-21 | Step 2 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step2-local-canvas-tests.log`. |
 | 2026-05-21 | Step 3 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step3-local-canvas-tests.log`. |
 | 2026-05-21 | Step 4 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step4-local-canvas-tests.log`. |
+| 2026-05-21 | R008 zoom honesty fix | Removed unsynced shell zoom percent; navigation uses honest `− / Reset / + / Fit` controls and delegates engine zoom/fit to Excalidraw. Re-run targeted canvas tests passed; log `artifacts/step4-r008-local-canvas-tests.log`. |
 
 ---
 
