@@ -1,0 +1,109 @@
+Command
+KC
+
+STANDALONE WORKSPACE
+
+Khanect Canvas
+
+No meeting selected
+
+Local only
+Canvas ready
+PNG/SVG export smoke ready
+Open Meetings
+Draw
+↖
+V
+□
+2
+◇
+3
+○
+4
+╱
+6
+→
+7
+T
+8
+✎
+P
+⌫
+E
+✋
+H
+▣
+STICKY
+▤
+SECTION
+▢
+FRAME
+Delete
+Clear
+More
+PNG
+SVG
+
+ACTIVE · V
+
+Select
+
+Board menu
+Local only · Canvas ready
+
+2 OBJECTS
+
+−
+Reset
++
+Fit
+
+BOARD MENU
+
+Create, import, export
+×
+Start
+Frames
+Templates
+Library
+Review
+Layout
+Mermaid
+AI JSON
+Review widgets
+comments + stickies
+Meeting review tools
+
+Add portable sticky notes, cluster them locally, and insert persistent section widgets.
+
+Add sticky note
+Cluster stickies
+Agenda
+Decisions
+Risks
+Action Items
+Open Questions
+Parking Lot
+
+Added sticky note.
+
+To move canvas, hold mouse wheel or spacebar while dragging, or use the hand tool
+Shapes
+1
+2
+3
+4
+5
+6
+7
+8
+0
+Library
+Canvas actions
+100%
+Paste or drop images here. URLs unsupported.
+Shortcut help: Ctrl/⌘+Z undo, Ctrl/⌘+Shift+Z redo, Delete removes selected objects, Space/Hand pans the canvas.
+
+INSPECTOR
+
+Open

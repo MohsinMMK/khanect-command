@@ -72,7 +72,7 @@ if (!inspectorCollapsed) {
 
 await page.screenshot({ path: `${artifacts}step3-after-canvas.png`, fullPage: true });
 await writeFile(`${artifacts}step3-after-body.txt`, await page.locator('body').innerText({ timeout: 5000 }));
-await writeFile(`${artifacts}step3-console.txt`, consoleMessages.join('\n'));
+await writeFile(`${artifacts}step3-console.txt`, consoleMessages.map((line) => line.trimEnd()).join('\n'));
 await writeFile(`${artifacts}step3-results.json`, JSON.stringify({
   baseUrl,
   engineStatus,

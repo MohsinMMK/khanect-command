@@ -69,11 +69,11 @@
 ### Step 5: Full verification and final review
 **Status:** 🟨 In Progress
 
-- [ ] Targeted canvas tests run
-- [ ] Full web test suite run
-- [ ] Web build run
-- [ ] Browser QA artifacts saved
-- [ ] Results and remaining gaps recorded
+- [x] Targeted canvas tests run
+- [x] Full web test suite run
+- [x] Web build run
+- [x] Browser QA artifacts saved
+- [x] Results and remaining gaps recorded
 - [ ] `.DONE` created after reviews/tests/browser QA pass
 
 ---
@@ -117,6 +117,7 @@
 | 2026-05-21 | Step 4 parity shell check | `step3-after-body.txt` still contains Canvas ready, Board menu, Templates/Library/Review, minimap/navigation area, and collapsed `INSPECTOR` with `Open`; no paused/unavailable copy found. |
 | 2026-05-21 | Step 4 UI text tests | Step 4 changed only task/browser artifact whitespace and STATUS notes; no UI text/source changes required test updates. |
 | 2026-05-21 | Step 4 integrated whitespace check | `git diff --check master` (integrated branch diff including worktree), plain `git diff --check`, and post-commit `git diff --check master...HEAD` returned clean after normalizing `step3-console.txt`. |
+| 2026-05-21 | Step 5 verification | Targeted canvas tests passed (2 files, 43 tests); full web suite passed (20 files, 121 tests); web build passed with existing Vite chunk-size warnings; final Playwright QA passed ready/no recovery/no max-depth/creation/menu/inspector checks. Artifacts: `step5-targeted-canvas-tests.log`, `step5-full-web-tests.log`, `step5-web-build.log`, `step5-browser-qa-*`. Remaining gap: Base UI `CollapsibleTrigger` ref warning still appears, but it is not the Excalidraw max-depth crash and canvas stays ready. |
 
 ---
 
