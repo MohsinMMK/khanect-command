@@ -70,6 +70,9 @@ function setPersistence(state: Partial<CanvasPersistenceState>) {
 }
 
 async function openCanvasPanel(user: ReturnType<typeof userEvent.setup>, name: string) {
+  if (!screen.queryByRole("button", { name })) {
+    await user.click(screen.getByRole("button", { name: "Board menu" }));
+  }
   await user.click(screen.getByRole("button", { name }));
 }
 
@@ -87,10 +90,26 @@ describe("KhanectCanvasWorkspace", () => {
 
     expect(screen.getByRole("main", { name: "Khanect Canvas workspace" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Khanect Canvas" })).toBeInTheDocument();
-    expect(screen.getByText("Blank canvas")).toBeInTheDocument();
-    expect(screen.getByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Board menu" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
+    expect(screen.queryByText("Blank canvas")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Inspector");
+    expect(screen.getByLabelText("Canvas minimap overview")).toHaveTextContent("0 objects");
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
+  });
+
+  it("opens one board menu on demand before showing panels", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Board menu" }));
+
+    expect(screen.getByLabelText("Canvas board menu")).toHaveTextContent("Create, import, export");
+    expect(screen.getByLabelText("Canvas template catalog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close board menu" })).toBeInTheDocument();
   });
 
   it("renders searchable technical library and inserts editable library symbols", async () => {
@@ -237,7 +256,7 @@ describe("KhanectCanvasWorkspace", () => {
     render(<KhanectCanvasWorkspace />);
 
     const drawingToolbar = screen.getByRole("toolbar", { name: "Khanect Canvas drawing tools" });
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Tools");
+    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Draw");
     expect(drawingToolbar).toHaveTextContent("V");
     expect(screen.getByRole("button", { name: "Use Select tool (V)" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Use Rect tool (2)" })).toBeInTheDocument();
@@ -249,11 +268,13 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("button", { name: "Use Draw tool (P)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use Eraser tool (E)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use Hand tool (H)" })).toBeInTheDocument();
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Sticky");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Section");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Frame");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("PNG");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("SVG");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("Slides");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("MD");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("More");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("PNG");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("SVG");
   });
 
   it("renders collapsible inspector persistence state", async () => {
@@ -705,6 +726,13 @@ describe("KhanectCanvasWorkspace", () => {
     expect(mockHost.latestProps?.exportRequest?.format).toBe("png");
     await user.click(screen.getByRole("button", { name: "SVG" }));
     expect(mockHost.latestProps?.exportRequest?.format).toBe("svg");
+
+    await user.click(screen.getByRole("button", { name: "Add sticky note" }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    await user.click(screen.getByRole("button", { name: "Add section" }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    await user.click(screen.getByRole("button", { name: "Add frame" }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
 
     act(() => {
       mockHost.latestProps?.onExportStatusChange?.({ state: "unavailable", format: "png", message: "Draw something before exporting Khanect Canvas." });

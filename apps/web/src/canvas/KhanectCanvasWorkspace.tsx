@@ -21,7 +21,7 @@ import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./merm
 import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, triggerTextDownload } from "./canvasExports";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
-import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasNavigationCommand, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -86,6 +86,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasVisualExportFormat } | null>(null);
+  const [navigationRequest, setNavigationRequest] = useState<{ id: number; type: CanvasNavigationCommand } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [evidenceMessage, setEvidenceMessage] = useState("");
@@ -100,7 +101,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [frameName, setFrameName] = useState("Beta readiness frame");
   const [frameMessage, setFrameMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [activePanel, setActivePanel] = useState<CanvasPanelId | null>("starter");
+  const [activePanel, setActivePanel] = useState<CanvasPanelId | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
   const [aiSceneText, setAiSceneText] = useState(`{
   "title": "Action plan",
@@ -125,6 +126,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   });
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
   const libraryItems = useMemo(() => filterCanvasLibraryItems(libraryQuery), [libraryQuery]);
+  const currentSceneForOverview = latestSceneRef.current ?? persistence.scene?.scene_json;
+  const sceneElementCount = Array.isArray(currentSceneForOverview?.elements) ? currentSceneForOverview.elements.length : 0;
 
   useEffect(() => {
     latestSceneRef.current = persistence.scene?.scene_json ?? null;
@@ -132,6 +135,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestCommand = (type: CanvasEngineCommand) => {
     setCommand({ id: Date.now(), type });
+  };
+
+  const requestNavigation = (type: CanvasNavigationCommand) => {
+    setNavigationRequest({ id: Date.now(), type });
   };
 
   const requestClear = () => {
@@ -421,20 +428,20 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-50" aria-label="Khanect Canvas workspace">
       <div className="flex min-h-screen flex-col">
-        <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-zinc-800 bg-zinc-950 px-4 md:px-5">
-          <Button variant="outline" size="sm" onClick={onBack} className="border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800">
+        <header className="flex min-h-12 flex-wrap items-center gap-2 border-b border-zinc-200 bg-white/95 px-3 text-zinc-900 shadow-sm backdrop-blur md:px-4">
+          <Button variant="outline" size="sm" onClick={onBack} className="h-8 border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100">
             <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" strokeWidth={1.5} />
             Command
           </Button>
-          <Separator orientation="vertical" className="hidden min-h-7 bg-zinc-800 md:block" />
+          <Separator orientation="vertical" className="hidden min-h-6 bg-zinc-200 md:block" />
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 font-heading text-xs font-semibold text-zinc-100">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 font-heading text-xs font-semibold text-zinc-700">
               KC
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-500">{sourceLabel}</p>
-              <h1 className="truncate font-heading text-lg font-semibold tracking-tight">Khanect Canvas</h1>
-              <p className="truncate text-xs text-zinc-400">{sourceDescription}</p>
+              <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-500">{sourceLabel}</p>
+              <h1 className="truncate font-heading text-sm font-semibold tracking-tight">Khanect Canvas</h1>
+              <p className="sr-only">{sourceDescription}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -447,7 +454,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <Badge variant={exportTone} className="hidden max-w-72 truncate font-mono text-[11px] md:inline-flex">
               {exportLabel(exportStatus)}
             </Badge>
-            <Button variant="ghost" size="sm" onClick={onOpenMeetings} className="hidden text-zinc-300 hover:bg-zinc-900 hover:text-zinc-50 sm:inline-flex">
+            <Button variant="ghost" size="sm" onClick={onOpenMeetings} className="hidden h-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 sm:inline-flex">
               Open Meetings
             </Button>
           </div>
@@ -470,35 +477,65 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               onDeleteSelected={() => requestCommand("delete-selected")}
               onClearCanvas={requestClear}
               onExport={requestExport}
+              onCreateStickyNote={requestStickyNote}
+              onCreateSection={() => requestSectionWidget("decisions")}
+              onCreateFrame={requestNamedFrame}
+              onOpenBoardMenu={() => setActivePanel("templates")}
             />
-            <div className="pointer-events-auto absolute left-4 top-4 z-20 flex max-w-[calc(100%-2rem)] gap-2 overflow-x-auto rounded-2xl border border-zinc-200/80 bg-white/90 p-2 text-zinc-900 shadow-lg backdrop-blur" aria-label="Canvas panel launcher">
-              {[
-                ["starter", "Start"],
-                ["frames", "Frames"],
-                ["templates", "Templates"],
-                ["library", "Library"],
-                ["review", "Review"],
-                ["layout", "Layout"],
-                ["mermaid", "Mermaid"],
-                ["ai", "AI JSON"],
-              ].map(([panel, label]) => (
-                <Button key={panel} type="button" size="sm" variant={activePanel === panel ? "secondary" : "ghost"} aria-expanded={activePanel === panel} aria-controls={`canvas-panel-${panel}`} onClick={() => setActivePanel(activePanel === panel ? null : panel as CanvasPanelId)} className="shrink-0 rounded-xl text-xs">
-                  {label}
-                </Button>
-              ))}
-              <Button type="button" size="sm" variant="outline" onClick={() => setActivePanel(null)} className="shrink-0 rounded-xl text-xs">
-                Inspector
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+              className="sr-only"
+              aria-label="Upload image to canvas"
+              onChange={requestImageUpload}
+            />
+            <div className="pointer-events-auto absolute left-4 top-4 z-30 flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/90 p-1 text-zinc-900 shadow-lg backdrop-blur" aria-label="Canvas board menu launcher">
+              <Button type="button" size="sm" variant={activePanel ? "secondary" : "outline"} aria-expanded={Boolean(activePanel)} aria-controls="canvas-board-menu" onClick={() => setActivePanel(activePanel ? null : "templates")} className="h-9 rounded-full px-3 text-xs font-semibold">
+                Board menu
               </Button>
+              <span className="hidden px-2 text-[11px] text-zinc-500 sm:inline" aria-live="polite">{saveLabel(persistence.saveState)} · {statusLabel(engineStatus)}</span>
             </div>
-            <div className="pointer-events-none absolute bottom-4 right-4 z-20 rounded-2xl border border-zinc-200/80 bg-white/90 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
-              <div className="flex items-center gap-2">
-                <Button type="button" size="sm" variant="ghost" disabled className="pointer-events-auto h-8 px-2 text-xs">−</Button>
-                <span className="font-mono">100%</span>
-                <Button type="button" size="sm" variant="ghost" disabled className="pointer-events-auto h-8 px-2 text-xs">+</Button>
-                <Button type="button" size="sm" variant="outline" disabled className="pointer-events-auto h-8 px-2 text-xs">Fit soon</Button>
+            <div className="pointer-events-auto absolute bottom-20 right-4 z-20 w-44 rounded-2xl border border-zinc-200/80 bg-white/92 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
+              <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2" aria-label="Canvas minimap overview">
+                <div className="relative h-16 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.16)_1px,transparent_0)] bg-[length:10px_10px]">
+                  <div className="absolute left-5 top-4 h-5 w-8 rounded border border-blue-300 bg-blue-100/80" />
+                  <div className="absolute bottom-3 right-5 h-4 w-6 rounded-full border border-amber-300 bg-amber-100/80" />
+                </div>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">{sceneElementCount} objects</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">−</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs">Reset</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">+</Button>
+                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">Fit</Button>
               </div>
             </div>
-            {activePanel === "starter" ? <div id="canvas-panel-starter" className="pointer-events-none absolute left-4 top-20 z-10 max-w-sm rounded-2xl border border-zinc-200 bg-white/92 p-4 text-zinc-900 shadow-xl backdrop-blur">
+            {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(25rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-500">Board menu</p>
+                  <h2 className="font-heading text-sm font-semibold">Create, import, export</h2>
+                </div>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)} aria-label="Close board menu" className="h-8 rounded-full px-2">×</Button>
+              </div>
+              <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Canvas board menu sections">
+                {[
+                  ["starter", "Start"],
+                  ["frames", "Frames"],
+                  ["templates", "Templates"],
+                  ["library", "Library"],
+                  ["review", "Review"],
+                  ["layout", "Layout"],
+                  ["mermaid", "Mermaid"],
+                  ["ai", "AI JSON"],
+                ].map(([panel, label]) => (
+                  <Button key={panel} type="button" size="sm" variant={activePanel === panel ? "secondary" : "ghost"} aria-controls={`canvas-panel-${panel}`} onClick={() => setActivePanel(panel as CanvasPanelId)} className="h-8 shrink-0 rounded-full px-3 text-xs">
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            {activePanel === "starter" ? <div id="canvas-panel-starter" className="space-y-3">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="font-mono text-[10px]">Blank canvas</Badge>
                 <Badge variant="secondary" className="font-mono text-[10px]">{saveLabel(persistence.saveState)}</Badge>
@@ -508,14 +545,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
               <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                  className="sr-only"
-                  aria-label="Upload image to canvas"
-                  onChange={requestImageUpload}
-                />
                 <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={engineStatus !== "ready"}>
                   Upload image
                 </Button>
@@ -523,7 +552,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {imageIngestionMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{imageIngestionMessage}</p> : null}
             </div> : null}
-            {activePanel === "frames" ? <aside id="canvas-panel-frames" className="absolute left-4 top-20 z-20 max-h-[calc(100%-7rem)] w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="Frame and export controls">
+            {activePanel === "frames" ? <section id="canvas-panel-frames" className="space-y-3" aria-label="Frame and export controls">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Frames</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">slides-ready export</Badge>
@@ -543,8 +572,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
               {frameMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
-            </aside> : null}
-            {activePanel === "layout" ? <aside id="canvas-panel-layout" className="absolute left-4 top-20 z-20 max-h-[calc(100%-7rem)] w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="Smart layout controls">
+            </section> : null}
+            {activePanel === "layout" ? <section id="canvas-panel-layout" className="space-y-3" aria-label="Smart layout controls">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Smart layout</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">generated objects</Badge>
@@ -558,8 +587,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Smart layout waits for saved scene load.</p> : null}
               {layoutMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{layoutMessage}</p> : null}
-            </aside> : null}
-            {activePanel === "library" ? <aside id="canvas-panel-library" className="absolute right-4 top-20 z-20 max-h-[calc(100%-7rem)] w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="Khanect technical library">
+            </section> : null}
+            {activePanel === "library" ? <section id="canvas-panel-library" className="space-y-3" aria-label="Khanect technical library">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Library</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">technical symbols</Badge>
@@ -589,8 +618,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               )}
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
               {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
-            </aside> : null}
-            {activePanel === "review" ? <aside id="canvas-panel-review" className="absolute left-4 top-20 z-20 max-h-[calc(100%-7rem)] w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="Review widgets panel">
+            </section> : null}
+            {activePanel === "review" ? <section id="canvas-panel-review" className="space-y-3" aria-label="Review widgets panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Review widgets</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">comments + stickies</Badge>
@@ -615,8 +644,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 ))}
               </div>
               {reviewMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{reviewMessage}</p> : null}
-            </aside> : null}
-            {activePanel === "templates" ? <aside id="canvas-panel-templates" className="absolute right-4 top-20 z-20 max-h-[calc(100%-7rem)] w-[min(24rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="Canvas template catalog">
+            </section> : null}
+            {activePanel === "templates" ? <section id="canvas-panel-templates" className="space-y-3" aria-label="Canvas template catalog">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">Templates</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">editable starters</Badge>
@@ -635,8 +664,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Template insert waits for saved scene load.</p> : null}
               {templateMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{templateMessage}</p> : null}
-            </aside> : null}
-            {activePanel === "mermaid" ? <aside id="canvas-panel-mermaid" className="absolute bottom-4 left-4 z-20 max-h-[calc(100%-7rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="Mermaid source panel">
+            </section> : null}
+            {activePanel === "mermaid" ? <section id="canvas-panel-mermaid" className="space-y-3" aria-label="Mermaid source panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]">Mermaid source</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">{mermaidSource.sourceType}</Badge>
@@ -656,8 +685,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">No source to render yet. Canvas edits remain available.</p>
               )}
               {mermaidRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{mermaidRenderMessage}</p> : null}
-            </aside> : null}
-            {activePanel === "ai" ? <aside id="canvas-panel-ai" className="absolute bottom-4 right-4 z-20 max-h-[calc(100%-7rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-2xl border border-zinc-200 bg-white/94 p-4 text-zinc-900 shadow-xl backdrop-blur" aria-label="AI scene panel">
+            </section> : null}
+            {activePanel === "ai" ? <section id="canvas-panel-ai" className="space-y-3" aria-label="AI scene panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="default" className="font-mono text-[10px]">AI scene JSON</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">bounded schema</Badge>
@@ -675,6 +704,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 Render AI scene JSON
               </Button>
               {aiSceneRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{aiSceneRenderMessage}</p> : null}
+            </section> : null}
             </aside> : null}
             {canRenderEngine ? (
               <CanvasEngineHost
@@ -685,6 +715,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 activeTool={activeTool}
                 command={command}
                 exportRequest={exportRequest}
+                navigationRequest={navigationRequest}
                 onExportStatusChange={setExportStatus}
                 onSceneChange={(nextScene) => {
                   latestSceneRef.current = nextScene;
@@ -708,6 +739,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
           ) : null}
 
           {evidenceMessage ? <div className="sr-only" role="status">{evidenceMessage}</div> : null}
+          {imageIngestionMessage && activePanel !== "starter" ? <div className="sr-only" role="status">{imageIngestionMessage}</div> : null}
+          <div className="sr-only">Paste or drop images here. URLs unsupported.</div>
+          <div className="sr-only">Shortcut help: Ctrl/⌘+Z undo, Ctrl/⌘+Shift+Z redo, Delete removes selected objects, Space/Hand pans the canvas.</div>
 
           <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} onAddComment={requestSelectedComment} onAddAnnotation={requestSelectedAnnotation} onVotePriority={requestSelectedVotePriority} />
         </section>

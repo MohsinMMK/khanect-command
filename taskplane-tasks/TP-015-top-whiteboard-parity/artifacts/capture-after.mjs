@@ -1,0 +1,28 @@
+import { writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const require = createRequire('/tmp/tp015-playwright/package.json');
+const { chromium } = require('playwright');
+const artifacts = new URL('./', import.meta.url).pathname;
+const sessionid = process.env.TP015_SESSION_ID;
+if (!sessionid) throw new Error('Set TP015_SESSION_ID to a local Django sessionid before rerunning this artifact script. Session secret intentionally not committed.');
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+await context.addCookies([{ name: 'sessionid', value: sessionid, domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
+const page = await context.newPage();
+const consoleMessages = [];
+page.on('console', (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
+page.on('pageerror', (error) => consoleMessages.push(`pageerror: ${error.message}`));
+await page.goto('http://localhost:5174/#/canvas', { waitUntil: 'networkidle', timeout: 30000 });
+await page.waitForFunction(() => document.body.innerText.includes('Board menu'), null, { timeout: 15000 }).catch(() => {});
+await page.waitForTimeout(3000);
+await page.screenshot({ path: `${artifacts}after-canvas.png`, fullPage: true });
+await writeFile(`${artifacts}after-preinteraction-body.txt`, await page.locator('body').innerText({ timeout: 5000 }));
+await page.getByRole('button', { name: /Board menu/i }).click();
+await page.getByRole('button', { name: 'Library' }).click();
+await page.getByLabel('Search Khanect technical library').fill('queue');
+await page.screenshot({ path: `${artifacts}after-board-menu-library.png`, fullPage: true });
+const bodyText = await page.locator('body').innerText({ timeout: 5000 });
+await browser.close();
+await writeFile(`${artifacts}after-console.log`, consoleMessages.join('\n'));
+await writeFile(`${artifacts}after-body.txt`, bodyText);

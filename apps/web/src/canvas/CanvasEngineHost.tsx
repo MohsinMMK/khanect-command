@@ -114,6 +114,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   activeTool = "select",
   command,
   exportRequest,
+  navigationRequest,
   mode = "edit",
   height = "100%",
   className,
@@ -217,6 +218,29 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   }, [command, excalidrawAPI, mode, onSceneChange]);
 
   useEffect(() => {
+    if (!excalidrawAPI || !navigationRequest) return;
+
+    const api = excalidrawAPI as ExcalidrawImperativeAPI & {
+      scrollToContent?: (target?: unknown, opts?: unknown) => void;
+    };
+
+    if (navigationRequest.type === "zoom-fit") {
+      api.scrollToContent?.(api.getSceneElements(), { fitToViewport: true, animate: true });
+      return;
+    }
+
+    const appState = api.getAppState() as unknown as Record<string, unknown>;
+    const zoom = isRecord(appState.zoom) && typeof appState.zoom.value === "number" ? appState.zoom.value : 1;
+    const nextZoom = navigationRequest.type === "zoom-reset"
+      ? 1
+      : Math.min(3, Math.max(0.25, zoom + (navigationRequest.type === "zoom-in" ? 0.1 : -0.1)));
+
+    api.updateScene({
+      appState: { zoom: { value: nextZoom } } as never,
+    });
+  }, [excalidrawAPI, navigationRequest]);
+
+  useEffect(() => {
     if (!excalidrawAPI || !exportRequest) return;
 
     const exportScene = async () => {
@@ -280,21 +304,42 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       {/* Status label for Khanect chrome to read visually if needed */}
       {status !== "ready" && (
         <div
+          role={status === "error" ? "alert" : "status"}
+          aria-live="polite"
           style={{
             position: "absolute",
             inset: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "var(--color-surface, #f8f9fa)",
-            color: "var(--color-muted, #6c757d)",
+            background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)",
+            color: "#334155",
             fontSize: 14,
             zIndex: 1,
+            padding: 24,
           }}
         >
-          {status === "loading"
-            ? "Loading canvas…"
-            : "Canvas engine failed to load."}
+          <div
+            style={{
+              maxWidth: 360,
+              border: "1px solid rgba(148, 163, 184, 0.45)",
+              borderRadius: 24,
+              background: "rgba(255, 255, 255, 0.86)",
+              boxShadow: "0 24px 80px rgba(15, 23, 42, 0.14)",
+              padding: "22px 24px",
+              textAlign: "center",
+              backdropFilter: "blur(16px)",
+            }}
+          >
+            <strong style={{ display: "block", color: "#0f172a", fontSize: 16, marginBottom: 6 }}>
+              {status === "loading" ? "Opening whiteboard engine…" : "Whiteboard engine paused"}
+            </strong>
+            <span style={{ display: "block", lineHeight: 1.5 }}>
+              {status === "loading"
+                ? "Khanect is loading the drawing surface and saved scene."
+                : "Canvas controls remain visible, but drawing is disabled until the Excalidraw engine recovers. Refresh or capture console details for support."}
+            </span>
+          </div>
         </div>
       )}
 
