@@ -74,12 +74,18 @@
 ---
 
 ### Step 5: Tests, build, and manual QA evidence
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Component tests updated/added for toolbar, drawers/modals, inspector, and smoke flows
-- [ ] FULL web test suite run: `npm run test` from `apps/web`
-- [ ] Web build run: `npm run build` from `apps/web`
-- [ ] Manual/browser QA recorded if tooling available
+- [x] Component tests updated/added for toolbar, drawers/modals, inspector, and smoke flows
+- [x] FULL web test suite run: `npm run test` from `apps/web`
+- [x] Web build run: `npm run build` from `apps/web`
+- [x] Manual/browser QA recorded if tooling available
+
+**Step 5 evidence:**
+- Targeted canvas tests after updates: `cd apps/web && npm run test -- --reporter=dot KhanectCanvasWorkspace CanvasEngineHost` → 2 files passed, 39 tests passed. Non-fatal jsdom stderr from existing Excalidraw mock/navigation appeared.
+- Full web tests: `cd apps/web && npm run test -- --reporter=dot` → 20 files passed, 117 tests passed. Same non-fatal jsdom stderr appeared.
+- Build: `cd apps/web && npm run build` → passed. Vite reported existing large chunk warnings for Excalidraw/Mermaid bundles.
+- Browser QA tooling not available in this run; manual evidence limited to component tests/build.
 
 ---
 
