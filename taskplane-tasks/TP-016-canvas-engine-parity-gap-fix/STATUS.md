@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 3
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 2
 **Size:** L
 
@@ -59,8 +59,8 @@
 ### Step 4: Clean artifact quality and final polish
 **Status:** 🟨 In Progress
 
-- [ ] `git diff --check` run and issues fixed
-- [ ] TP-015 review markdown whitespace cleaned or rationale recorded
+- [ ] Integrated `git diff --check master...HEAD` and plain `git diff --check` run and issues fixed
+- [ ] TP-015 review markdown whitespace checked with exact command/result recorded
 - [ ] Whiteboard parity shell remains intact
 - [ ] Tests updated for UI text changes if needed
 
@@ -89,6 +89,7 @@
 | R005 | code | Step 2 | APPROVE | `.reviews/R005-code-step2.md` |
 | R006 | plan | Step 3 | APPROVE | `.reviews/R006-plan-step3.md` |
 | R007 | code | Step 3 | APPROVE | `.reviews/R007-code-step3.md` |
+| R008 | plan | Step 4 | REVISE | `.reviews/R008-plan-step4.md` |
 
 ---
 
@@ -109,6 +110,7 @@
 | 2026-05-21 | Step 2 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 43 tests. Focused host rerun passed: 9 tests. Logs: `artifacts/step2-local-canvas-tests.log`, `artifacts/step2-host-tests.log`. |
 | 2026-05-21 | R004 revise | Code review requested whitespace cleanup in R003 review artifact and console text artifacts so `git diff --check` passes. |
 | 2026-05-21 | Step 3 browser QA | Playwright smoke with mocked auth APIs loaded standalone canvas at `http://127.0.0.1:5174/#/canvas`, verified `data-canvas-status=ready`, no paused/unavailable copy, sticky-note creation, Templates/Library/Review board sections, collapsed inspector, and saved artifacts: `step3-after-canvas.png`, `step3-after-body.txt`, `step3-console.txt`, `step3-results.json`, `step3-parity-qa.mjs`. |
+| 2026-05-21 | R008 revise | Plan review required Step 4 to use integrated `git diff --check master...HEAD` plus plain `git diff --check`, normalize `step3-console.txt`, and record exact TP-015 review markdown whitespace command/result. |
 
 ---
 
@@ -138,3 +140,5 @@ _None yet._
 | 2026-05-20 22:04 | Step 3 browser QA | Playwright verified ready canvas, creation path, board menu sections, collapsed inspector, and after screenshot |
 | 2026-05-20 22:04 | Review R007 | code Step 3: APPROVE |
 | 2026-05-20 22:04 | Step 3 complete | Browser QA evidence approved |
+| 2026-05-20 22:05 | Review R008 | plan Step 4: REVISE |
+| 2026-05-20 22:05 | Review R008 | plan Step 4: REVISE |
