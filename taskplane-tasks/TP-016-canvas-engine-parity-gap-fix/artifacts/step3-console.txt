@@ -1,0 +1,23 @@
+debug: [vite] connecting...
+debug: [vite] connected.
+info: %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold
+error: Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?%s%s 
+
+Check the render method of `CollapsibleTrigger`. 
+    at Button (http://127.0.0.1:5174/src/components/ui/button.tsx:32:19)
+    at CollapsibleTrigger (http://127.0.0.1:5174/node_modules/.vite/deps/@base-ui_react_collapsible.js?v=d101b241:76:77)
+    at CollapsibleTrigger (http://127.0.0.1:5174/src/components/ui/collapsible.tsx:16:34)
+    at div
+    at div
+    at CollapsibleRoot (http://127.0.0.1:5174/node_modules/.vite/deps/@base-ui_react_collapsible.js?v=d101b241:25:10)
+    at Collapsible (http://127.0.0.1:5174/src/components/ui/collapsible.tsx:5:27)
+    at aside
+    at CanvasInspector (http://127.0.0.1:5174/src/canvas/CanvasInspector.tsx:74:35)
+    at section
+    at div
+    at main
+    at KhanectCanvasWorkspace (http://127.0.0.1:5174/src/canvas/KhanectCanvasWorkspace.tsx?t=1779313764572:66:42)
+    at App (http://127.0.0.1:5174/src/main.tsx?t=1779313833310:89:30)
+    at FloatingDelayGroup (http://127.0.0.1:5174/node_modules/.vite/deps/@base-ui_react_tooltip.js?v=52640a07:68:10)
+    at TooltipProvider (http://127.0.0.1:5174/node_modules/.vite/deps/@base-ui_react_tooltip.js?v=52640a07:1559:10)
+    at TooltipProvider (http://127.0.0.1:5174/src/components/ui/tooltip.tsx:6:28)

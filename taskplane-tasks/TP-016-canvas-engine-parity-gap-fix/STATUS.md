@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 3
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 2
 **Size:** L
 
@@ -48,11 +48,11 @@
 ### Step 3: Verify drawing and parity interactions
 **Status:** 🟨 In Progress
 
-- [ ] Playwright confirms no paused/unavailable recovery content
-- [ ] Basic creation path verified
-- [ ] Board menu sections verified reachable
-- [ ] Inspector collapsed by default verified
-- [ ] After screenshot captured
+- [x] Playwright confirms no paused/unavailable recovery content
+- [x] Basic creation path verified
+- [x] Board menu sections verified reachable
+- [x] Inspector collapsed by default verified
+- [x] After screenshot captured
 
 ---
 
@@ -87,6 +87,7 @@
 | R003 | plan | Step 2 | APPROVE | `.reviews/R003-plan-step2.md` |
 | R004 | code | Step 2 | REVISE | `.reviews/R004-code-step2.md` |
 | R005 | code | Step 2 | APPROVE | `.reviews/R005-code-step2.md` |
+| R006 | plan | Step 3 | APPROVE | `.reviews/R006-plan-step3.md` |
 
 ---
 
@@ -106,6 +107,7 @@
 | 2026-05-21 | Step 2 loop fix | Runtime crash had two loops: Excalidraw/tunnel-rat fallback UI tunnel churn and repeated identical `onChange` persistence updates. Fix applies Khanect-owned menu override, stable UI options, local Vite alias for tunnel-rat with mount-only static children, React 18 compatible runtime pins, and deduped scene/selection notifications. Browser smoke on local Vite 5174 now reports `Canvas ready` with no max-depth console line; artifacts: `step2-ready-canvas.png`, `step2-ready-body.txt`, `step2-ready-console.txt`. |
 | 2026-05-21 | Step 2 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 43 tests. Focused host rerun passed: 9 tests. Logs: `artifacts/step2-local-canvas-tests.log`, `artifacts/step2-host-tests.log`. |
 | 2026-05-21 | R004 revise | Code review requested whitespace cleanup in R003 review artifact and console text artifacts so `git diff --check` passes. |
+| 2026-05-21 | Step 3 browser QA | Playwright smoke with mocked auth APIs loaded standalone canvas at `http://127.0.0.1:5174/#/canvas`, verified `data-canvas-status=ready`, no paused/unavailable copy, sticky-note creation, Templates/Library/Review board sections, collapsed inspector, and saved artifacts: `step3-after-canvas.png`, `step3-after-body.txt`, `step3-console.txt`, `step3-results.json`, `step3-parity-qa.mjs`. |
 
 ---
 
@@ -131,3 +133,5 @@ _None yet._
 
 | 2026-05-20 21:55 | Worker iter 1 | done in 1360s, tools: 161 |
 | 2026-05-20 21:58 | Review R005 | code Step 2: APPROVE |
+| 2026-05-20 21:59 | Review R006 | plan Step 3: APPROVE |
+| 2026-05-20 22:04 | Step 3 browser QA | Playwright verified ready canvas, creation path, board menu sections, collapsed inspector, and after screenshot |
