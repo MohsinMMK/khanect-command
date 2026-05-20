@@ -1,6 +1,6 @@
 # TP-016: Canvas Engine and Parity Gap Fix — Status
 
-**Current Step:** Step 2: Implement Excalidraw engine recovery
+**Current Step:** Step 3: Verify drawing and parity interactions
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 3
@@ -46,7 +46,7 @@
 ---
 
 ### Step 3: Verify drawing and parity interactions
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Playwright confirms no paused/unavailable recovery content
 - [ ] Basic creation path verified
