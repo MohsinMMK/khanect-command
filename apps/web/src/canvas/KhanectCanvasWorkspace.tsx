@@ -470,6 +470,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               onDeleteSelected={() => requestCommand("delete-selected")}
               onClearCanvas={requestClear}
               onExport={requestExport}
+              onCreateStickyNote={requestStickyNote}
+              onCreateSection={() => requestSectionWidget("decisions")}
+              onCreateFrame={requestNamedFrame}
+              onOpenBoardMenu={() => setActivePanel("templates")}
             />
             <input
               ref={fileInputRef}

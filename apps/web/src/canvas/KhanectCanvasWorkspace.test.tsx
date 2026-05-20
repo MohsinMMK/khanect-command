@@ -241,7 +241,7 @@ describe("KhanectCanvasWorkspace", () => {
     render(<KhanectCanvasWorkspace />);
 
     const drawingToolbar = screen.getByRole("toolbar", { name: "Khanect Canvas drawing tools" });
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Tools");
+    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Draw");
     expect(drawingToolbar).toHaveTextContent("V");
     expect(screen.getByRole("button", { name: "Use Select tool (V)" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Use Rect tool (2)" })).toBeInTheDocument();
@@ -253,11 +253,13 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("button", { name: "Use Draw tool (P)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use Eraser tool (E)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use Hand tool (H)" })).toBeInTheDocument();
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Sticky");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Section");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Frame");
     expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("PNG");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("SVG");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("Slides");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas export actions" })).toHaveTextContent("MD");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("More");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("PNG");
+    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("SVG");
   });
 
   it("renders collapsible inspector persistence state", async () => {
@@ -709,6 +711,13 @@ describe("KhanectCanvasWorkspace", () => {
     expect(mockHost.latestProps?.exportRequest?.format).toBe("png");
     await user.click(screen.getByRole("button", { name: "SVG" }));
     expect(mockHost.latestProps?.exportRequest?.format).toBe("svg");
+
+    await user.click(screen.getByRole("button", { name: "Add sticky note" }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    await user.click(screen.getByRole("button", { name: "Add section" }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+    await user.click(screen.getByRole("button", { name: "Add frame" }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
 
     act(() => {
       mockHost.latestProps?.onExportStatusChange?.({ state: "unavailable", format: "png", message: "Draw something before exporting Khanect Canvas." });
