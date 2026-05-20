@@ -1,0 +1,53 @@
+debug: [vite] connecting...
+debug: [vite] connected.
+info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+error: %o
+
+%s
+
+%s
+ Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.
+    at getRootForUpdatedFiber (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:2632:166)
+    at enqueueConcurrentRenderForLane (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:2622:11)
+    at forceStoreRerender (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:4580:15)
+    at http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:4566:101
+    at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2701:36
+    at Set.forEach (<anonymous>)
+    at setState (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2701:14)
+    at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2777:18
+    at Object.react_stack_bottom_frame (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:12907:5)
+    at runWithFiberInDEV (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:850:66) The above error occurred in the <In> component. React will try to recreate this component tree from scratch using the error boundary you provided, CanvasEngineErrorBoundary.
+error: Khanect Canvas engine failed to load Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.
+    at getRootForUpdatedFiber (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:2632:166)
+    at enqueueConcurrentRenderForLane (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:2622:11)
+    at forceStoreRerender (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:4580:15)
+    at http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:4566:101
+    at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2701:36
+    at Set.forEach (<anonymous>)
+    at setState (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2701:14)
+    at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2777:18
+    at Object.react_stack_bottom_frame (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:12907:5)
+    at runWithFiberInDEV (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=105aebfe:850:66) 
+    at In (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:2769:10)
+    at http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:16464:74
+    at WrapperComponent (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:16435:51)
+    at DefaultMainMenu (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:18809:26)
+    at Provider (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:703:22)
+    at LayerUI (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:18837:18)
+    at div (<anonymous>)
+    at _App (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:21325:3)
+    at InitializeApp (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:4549:58)
+    at Provider (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:703:22)
+    at ExcalidrawBase (http://localhost:5173/node_modules/.vite/deps/@excalidraw_excalidraw.js?v=81945169:26600:10)
+    at CanvasEngineErrorBoundary (http://localhost:5173/src/canvas/CanvasEngineHost.tsx:15:1)
+    at div (<anonymous>)
+    at CanvasEngineHost (http://localhost:5173/src/canvas/CanvasEngineHost.tsx:88:36)
+    at section (<anonymous>)
+    at section (<anonymous>)
+    at div (<anonymous>)
+    at main (<anonymous>)
+    at KhanectCanvasWorkspace (http://localhost:5173/src/canvas/KhanectCanvasWorkspace.tsx:66:42)
+    at App (http://localhost:5173/src/main.tsx:89:30)
+    at FloatingDelayGroup (http://localhost:5173/node_modules/.vite/deps/@base-ui_react_tooltip.js?v=b92aaeb4:68:10)
+    at TooltipProvider (http://localhost:5173/node_modules/.vite/deps/@base-ui_react_tooltip.js?v=b92aaeb4:1559:10)
+    at TooltipProvider (http://localhost:5173/src/components/ui/tooltip.tsx:6:28)

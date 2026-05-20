@@ -18,16 +18,17 @@ const exportMocks = vi.hoisted(() => ({
   exportToSvg: vi.fn(async () => document.createElementNS("http://www.w3.org/2000/svg", "svg")),
 }));
 
-let latestProps: { initialData?: unknown } | null = null;
+let latestProps: { initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown; onChange?: (elements: unknown, appState: unknown, files: unknown) => void } | null = null;
 
 vi.mock("@excalidraw/excalidraw", () => ({
   CaptureUpdateAction: { IMMEDIATELY: "IMMEDIATELY" },
   exportToBlob: exportMocks.exportToBlob,
   exportToSvg: exportMocks.exportToSvg,
-  Excalidraw: (props: { excalidrawAPI: (api: typeof mockApi) => void; onChange?: (elements: unknown, appState: unknown, files: unknown) => void; initialData?: unknown }) => {
+  MainMenu: () => <div data-testid="excalidraw-main-menu-override" />,
+  Excalidraw: (props: { excalidrawAPI: (api: typeof mockApi) => void; onChange?: (elements: unknown, appState: unknown, files: unknown) => void; initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown }) => {
     latestProps = props;
     props.excalidrawAPI(mockApi);
-    return <div data-testid="excalidraw" />;
+    return <div data-testid="excalidraw">{props.children as React.ReactNode}</div>;
   },
 }));
 vi.mock("@excalidraw/excalidraw/index.css", () => ({}));
@@ -42,6 +43,31 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
     mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, width: 1000, height: 800, scrollX: 0, scrollY: 0 });
     URL.createObjectURL = vi.fn(() => "blob:test");
     URL.revokeObjectURL = vi.fn();
+  });
+
+  it("reports ready when Excalidraw provides its imperative API", async () => {
+    const onStatusChange = vi.fn();
+
+    render(<CanvasEngineHost onStatusChange={onStatusChange} />);
+    await act(async () => {});
+
+    expect(onStatusChange).toHaveBeenCalledWith("ready");
+  });
+
+  it("dedupes identical scene updates to prevent Excalidraw persistence loops", () => {
+    const onSceneChange = vi.fn();
+    const onSelectionChange = vi.fn();
+    const elements = [{ id: "rect", type: "rectangle" }];
+    const appState = { selectedElementIds: { rect: true } };
+
+    render(<CanvasEngineHost onSceneChange={onSceneChange} onSelectionChange={onSelectionChange} />);
+    act(() => {
+      latestProps?.onChange?.(elements, appState, {});
+      latestProps?.onChange?.(elements, appState, {});
+    });
+
+    expect(onSceneChange).toHaveBeenCalledTimes(1);
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
   });
 
   it("normalizes initial scene files for refresh persistence", () => {
@@ -70,6 +96,23 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
     expect(latestProps?.initialData).toEqual(expect.objectContaining({
       elements: [expect.objectContaining({ id: "lib", customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "library", semanticName: "api" }) }) })],
     }));
+  });
+
+  it("disables Excalidraw default chrome that conflicts with Khanect-owned canvas controls", () => {
+    render(<CanvasEngineHost />);
+
+    expect(latestProps?.UIOptions).toEqual(expect.objectContaining({
+      tools: { image: false },
+      canvasActions: expect.objectContaining({
+        export: false,
+        loadScene: false,
+        saveToActiveFile: false,
+        saveAsImage: false,
+        clearCanvas: false,
+      }),
+    }));
+    expect(latestProps?.renderTopRightUI).toEqual(expect.any(Function));
+    expect(latestProps?.detectScroll).toBe(false);
   });
 
   it("passes library elements into PNG export", async () => {

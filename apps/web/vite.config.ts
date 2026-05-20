@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      'tunnel-rat': path.resolve(__dirname, './src/vendor/tunnel-rat.tsx'),
     },
   },
   test: {

@@ -13,7 +13,7 @@ const password = process.env.TP016_PASSWORD;
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 if (sessionid) {
-  await context.addCookies([{ name: 'sessionid', value: sessionid, domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
+  await context.addCookies([{ name: 'sessionid', value: sessionid, domain: new URL(baseUrl).hostname, path: '/', httpOnly: true, sameSite: 'Lax' }]);
 }
 const page = await context.newPage();
 const consoleMessages = [];

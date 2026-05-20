@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 3
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** L
 
@@ -36,11 +36,11 @@
 ### Step 2: Implement Excalidraw engine recovery
 **Status:** 🟨 In Progress
 
-- [ ] Minimal safe loop fix applied
-- [ ] `CanvasEngineHost` reports ready in browser
-- [ ] Scene persistence and selection propagation preserved
-- [ ] Clear/delete/export/image/zoom-fit commands preserved or limitations explicit
-- [ ] Engine ready/recovery tests added/adjusted where feasible
+- [x] Minimal safe loop fix applied
+- [x] `CanvasEngineHost` reports ready in browser
+- [x] Scene persistence and selection propagation preserved
+- [x] Clear/delete/export/image/zoom-fit commands preserved or limitations explicit
+- [x] Engine ready/recovery tests added/adjusted where feasible
 
 ---
 
@@ -83,6 +83,7 @@
 |---|------|------|---------|------|
 | R001 | plan | Step 1 | APPROVE | `.reviews/R001-plan-step1.md` |
 | R002 | code | Step 1 | APPROVE | `.reviews/R002-code-step1.md` |
+| R003 | plan | Step 2 | APPROVE | `.reviews/R003-plan-step2.md` |
 
 ---
 
@@ -91,7 +92,7 @@
 | Date | Item | Notes |
 |------|------|-------|
 | 2026-05-21 | Task created | User asked to fix all remaining gaps with review agents. Critical gap is Excalidraw runtime crash/paused engine from TP-015 browser QA. |
-| 2026-05-21 | Step 0 inspection | Baseline browser capture saved under TP-016 artifacts. Console reproduces React maximum update depth inside Excalidraw `DefaultMainMenu`/`LayerUI`. `CanvasEngineHost` passes inline `UIOptions` and default Excalidraw chrome remains mounted despite Khanect toolbar. `initialData` is memoized by `initialScene`; parent passes inline callbacks but crash stack points at Excalidraw menu layer. |
+| 2026-05-21 | Step 0 inspection | Baseline browser capture saved under TP-016 artifacts (`baseline-canvas.png`, `baseline-body.txt`, `baseline-console.txt`). Console reproduces React maximum update depth inside Excalidraw `DefaultMainMenu`/`LayerUI`. `CanvasEngineHost` passes inline `UIOptions` and default Excalidraw chrome remains mounted despite Khanect toolbar. `initialData` is memoized by `initialScene`; parent passes inline callbacks but crash stack points at Excalidraw menu layer. |
 | 2026-05-21 | Step 0 baseline tests | `docker exec khanect-meeting-ai-local-web-1 sh -lc 'cd /app && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx'` passed: 2 files, 39 tests. Log: `artifacts/baseline-canvas-tests.log`. |
 | 2026-05-21 | Step 1 root cause/fix path | Most likely root cause is Excalidraw 0.18 default chrome (`DefaultMainMenu`/`LayerUI`) looping under React 19 external-store updates. Chosen path: keep Excalidraw drawing engine but disable default UI/chrome via supported `UIOptions`/render props where available, memoize UI options/callback props, and let Khanect toolbar/menu own visible controls. Avoid dependency churn first. |
 | 2026-05-21 | Step 1 fallback plan | If default chrome cannot be disabled enough, fallback order: pin compatible Excalidraw/React pair only with lockfile/tests clean; if still blocked, add honest DOM smoke hook plus minimal programmatic creation path only as temporary evidence, keeping paused UI visible rather than faking drawing. |
@@ -99,6 +100,8 @@
 | 2026-05-21 | Step 1 tests/evidence plan | Update `CanvasEngineHost.test.tsx` for memoized/disabled Excalidraw UI options and ready transition; adjust workspace tests only if visible copy changes. Re-run targeted canvas tests after Step 2. Step 3/5 Playwright scripts save body, console, screenshot, and interaction evidence under TP-016 artifacts. |
 | 2026-05-21 | Step 1 whitespace policy | Do not hand-edit generated logs for content. Fix trailing spaces in source/task markdown included in current diff. Check TP-015 review markdown only if `git diff --check` reports it in branch diff; preserve review meaning, or record rationale. Final gate: `git diff --check` clean. |
 | 2026-05-21 | Step 1 plan risks | Risks: Excalidraw prop names may not expose full chrome suppression; API callback may fire before internal loop; dependency changes could destabilize tests/build; browser smoke needs authenticated local session. Mitigation: inspect package typings/source, keep changes minimal, prove with browser status/console/screenshot before broader polish. |
+| 2026-05-21 | Step 2 loop fix | Runtime crash had two loops: Excalidraw/tunnel-rat fallback UI tunnel churn and repeated identical `onChange` persistence updates. Fix applies Khanect-owned menu override, stable UI options, local Vite alias for tunnel-rat with mount-only static children, React 18 compatible runtime pins, and deduped scene/selection notifications. Browser smoke on local Vite 5174 now reports `Canvas ready` with no max-depth console line; artifacts: `step2-ready-canvas.png`, `step2-ready-body.txt`, `step2-ready-console.txt`. |
+| 2026-05-21 | Step 2 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 43 tests. Focused host rerun passed: 9 tests. Logs: `artifacts/step2-local-canvas-tests.log`, `artifacts/step2-host-tests.log`. |
 
 ---
 
@@ -116,3 +119,4 @@ _None yet._
 | 2026-05-21 21:38 | Step 2 started | Implement Excalidraw engine recovery |
 | 2026-05-20 21:39 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-20 21:40 | Review R002 | code Step 1: APPROVE |
+| 2026-05-20 21:41 | Review R003 | plan Step 2: APPROVE |
