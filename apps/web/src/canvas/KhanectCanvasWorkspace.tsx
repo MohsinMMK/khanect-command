@@ -21,7 +21,7 @@ import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./merm
 import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, triggerTextDownload } from "./canvasExports";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
-import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
+import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasNavigationCommand, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
 
 interface KhanectCanvasWorkspaceProps {
   meeting?: CanvasMeetingContext;
@@ -86,6 +86,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasVisualExportFormat } | null>(null);
+  const [navigationRequest, setNavigationRequest] = useState<{ id: number; type: CanvasNavigationCommand } | null>(null);
+  const [zoomPercent, setZoomPercent] = useState(100);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [evidenceMessage, setEvidenceMessage] = useState("");
@@ -125,6 +127,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   });
   const canRenderEngine = !meeting || persistence.saveState !== "loading";
   const libraryItems = useMemo(() => filterCanvasLibraryItems(libraryQuery), [libraryQuery]);
+  const currentSceneForOverview = latestSceneRef.current ?? persistence.scene?.scene_json;
+  const sceneElementCount = Array.isArray(currentSceneForOverview?.elements) ? currentSceneForOverview.elements.length : 0;
 
   useEffect(() => {
     latestSceneRef.current = persistence.scene?.scene_json ?? null;
@@ -132,6 +136,15 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const requestCommand = (type: CanvasEngineCommand) => {
     setCommand({ id: Date.now(), type });
+  };
+
+  const requestNavigation = (type: CanvasNavigationCommand) => {
+    setNavigationRequest({ id: Date.now(), type });
+    if (type === "zoom-reset" || type === "zoom-fit") {
+      setZoomPercent(100);
+      return;
+    }
+    setZoomPercent((current) => Math.min(300, Math.max(25, current + (type === "zoom-in" ? 10 : -10))));
   };
 
   const requestClear = () => {
@@ -489,12 +502,19 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </Button>
               <span className="hidden px-2 text-[11px] text-zinc-500 sm:inline" aria-live="polite">{saveLabel(persistence.saveState)} · {statusLabel(engineStatus)}</span>
             </div>
-            <div className="pointer-events-none absolute bottom-4 right-4 z-20 rounded-2xl border border-zinc-200/80 bg-white/90 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
-              <div className="flex items-center gap-2">
-                <Button type="button" size="sm" variant="ghost" disabled className="pointer-events-auto h-8 px-2 text-xs">−</Button>
-                <span className="font-mono">100%</span>
-                <Button type="button" size="sm" variant="ghost" disabled className="pointer-events-auto h-8 px-2 text-xs">+</Button>
-                <Button type="button" size="sm" variant="outline" disabled className="pointer-events-auto h-8 px-2 text-xs">Fit soon</Button>
+            <div className="pointer-events-auto absolute bottom-20 right-4 z-20 w-44 rounded-2xl border border-zinc-200/80 bg-white/92 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
+              <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2" aria-label="Canvas minimap overview">
+                <div className="relative h-16 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.16)_1px,transparent_0)] bg-[length:10px_10px]">
+                  <div className="absolute left-5 top-4 h-5 w-8 rounded border border-blue-300 bg-blue-100/80" />
+                  <div className="absolute bottom-3 right-5 h-4 w-6 rounded-full border border-amber-300 bg-amber-100/80" />
+                </div>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">{sceneElementCount} objects</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">−</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 font-mono text-xs">{zoomPercent}%</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">+</Button>
+                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">Fit</Button>
               </div>
             </div>
             {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(25rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
@@ -701,6 +721,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 activeTool={activeTool}
                 command={command}
                 exportRequest={exportRequest}
+                navigationRequest={navigationRequest}
                 onExportStatusChange={setExportStatus}
                 onSceneChange={(nextScene) => {
                   latestSceneRef.current = nextScene;

@@ -114,6 +114,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   activeTool = "select",
   command,
   exportRequest,
+  navigationRequest,
   mode = "edit",
   height = "100%",
   className,
@@ -215,6 +216,29 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
   }, [command, excalidrawAPI, mode, onSceneChange]);
+
+  useEffect(() => {
+    if (!excalidrawAPI || !navigationRequest) return;
+
+    const api = excalidrawAPI as ExcalidrawImperativeAPI & {
+      scrollToContent?: (target?: unknown, opts?: unknown) => void;
+    };
+
+    if (navigationRequest.type === "zoom-fit") {
+      api.scrollToContent?.(api.getSceneElements(), { fitToViewport: true, animate: true });
+      return;
+    }
+
+    const appState = api.getAppState() as unknown as Record<string, unknown>;
+    const zoom = isRecord(appState.zoom) && typeof appState.zoom.value === "number" ? appState.zoom.value : 1;
+    const nextZoom = navigationRequest.type === "zoom-reset"
+      ? 1
+      : Math.min(3, Math.max(0.25, zoom + (navigationRequest.type === "zoom-in" ? 0.1 : -0.1)));
+
+    api.updateScene({
+      appState: { zoom: { value: nextZoom } } as never,
+    });
+  }, [excalidrawAPI, navigationRequest]);
 
   useEffect(() => {
     if (!excalidrawAPI || !exportRequest) return;

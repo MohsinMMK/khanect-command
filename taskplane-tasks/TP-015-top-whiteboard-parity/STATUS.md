@@ -1,10 +1,10 @@
 # TP-015: Top Whiteboard Parity Push — Status
 
-**Current Step:** Step 3: Implement toolbar and creation parity
+**Current Step:** Step 4: Implement navigation/minimap/inspector parity
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 6
+**Review Counter:** 7
 **Iteration:** 2
 **Size:** L
 
@@ -55,12 +55,12 @@
 ---
 
 ### Step 4: Implement navigation/minimap/inspector parity
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Zoom in/out/reset/fit wired or disabled primary UI removed
-- [ ] Minimap/overview polished placeholder or real scene overview added
-- [ ] Inspector closed by default and lightweight when opened
-- [ ] No-selection state tiny/non-dominant
+- [x] Zoom in/out/reset/fit wired or disabled primary UI removed
+- [x] Minimap/overview polished placeholder or real scene overview added
+- [x] Inspector closed by default and lightweight when opened
+- [x] No-selection state tiny/non-dominant
 
 ---
 
@@ -110,6 +110,7 @@
 | 2026-05-21 | Step 1 plan/risk | Plan approved before implementation. Main risks: React 19 + Excalidraw 0.18 engine loop may require hiding default Excalidraw UI or fallback containment; preserving export/template/library/review callbacks while moving UI into one sheet; zoom appState typing may need narrow cast. Before screenshot: `artifacts/before-canvas.png`. |
 | 2026-05-21 | Step 2 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step2-local-canvas-tests.log`. |
 | 2026-05-21 | Step 3 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step3-local-canvas-tests.log`. |
+| 2026-05-21 | Step 4 targeted tests | Local `cd apps/web && npm run test -- src/canvas/KhanectCanvasWorkspace.test.tsx src/canvas/CanvasEngineHost.test.tsx` passed: 2 files, 39 tests. Log: `artifacts/step4-local-canvas-tests.log`. |
 
 ---
 
@@ -126,3 +127,4 @@ _None yet._
 | 2026-05-20 20:49 | Review R004 | code Step 2: APPROVE |
 | 2026-05-20 20:50 | Review R005 | plan Step 3: APPROVE |
 | 2026-05-20 20:53 | Review R006 | code Step 3: APPROVE |
+| 2026-05-20 20:54 | Review R007 | plan Step 4: APPROVE |

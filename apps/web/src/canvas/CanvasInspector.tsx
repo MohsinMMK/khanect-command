@@ -147,9 +147,9 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
             </div>
 
             {!hasSelection ? (
-              <section className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-3" aria-label="No selection inspector state">
-                <p className="text-sm font-medium text-zinc-900">Nothing selected</p>
-                <p className="mt-1 text-xs leading-5 text-zinc-600">Pick a shape, sticky, frame, or generated object to reveal evidence links, comments, votes, and contextual actions. Board status stays below.</p>
+              <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/70 p-2" aria-label="No selection inspector state">
+                <p className="text-xs font-medium text-zinc-700">Nothing selected</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Select object for evidence, comments, votes, and context.</p>
               </section>
             ) : null}
 

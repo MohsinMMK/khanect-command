@@ -73,6 +73,8 @@ export type CanvasSelectedElement = {
 export type CanvasVisualExportFormat = "png" | "svg";
 export type CanvasExportFormat = CanvasVisualExportFormat | "slides" | "markdown";
 
+export type CanvasNavigationCommand = "zoom-in" | "zoom-out" | "zoom-reset" | "zoom-fit";
+
 export type CanvasExportStatus =
   | { state: "idle" }
   | { state: "exporting"; format: CanvasExportFormat }
@@ -106,6 +108,8 @@ export interface CanvasEngineHostProps {
   command?: CanvasEngineCommandRequest | null;
   /** One-shot export request requested by shell chrome. */
   exportRequest?: { id: number; format: CanvasVisualExportFormat } | null;
+  /** One-shot navigation request requested by shell chrome. */
+  navigationRequest?: { id: number; type: CanvasNavigationCommand } | null;
   /** Shell mode drives read-only vs edit state in the engine. */
   mode?: CanvasShellMode;
   /** Explicit height for the canvas container; defaults to 100% parent. */
