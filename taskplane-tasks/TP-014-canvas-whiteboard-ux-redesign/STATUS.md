@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 1
 **Size:** L
 
@@ -52,7 +52,7 @@
 ---
 
 ### Step 3: Implement modern whiteboard toolbar and navigation polish
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] `CanvasToolbar` refactored into compact icon-led floating toolbar
 - [x] Keyboard shortcuts shown as secondary hints/tooltips
@@ -118,3 +118,4 @@ _None yet._
 | 2026-05-20 19:47 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-20 19:51 | Review R004 | code Step 2: APPROVE |
 | 2026-05-20 19:52 | Review R005 | plan Step 3: APPROVE |
+| 2026-05-20 19:56 | Review R006 | code Step 3: APPROVE |
