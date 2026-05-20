@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-20
 **Review Level:** 2
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** L
 
@@ -42,7 +42,7 @@
 ---
 
 ### Step 2: Implement canvas-first shell
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] `KhanectCanvasWorkspace` refactored so canvas/stage dominates viewport
 - [x] Starter/help, frames/templates, library, smart layout, and review widgets moved out of permanent large canvas cards
@@ -116,3 +116,4 @@ _None yet._
 | 2026-05-20 19:45 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-20 19:46 | Review R002 | code Step 1: APPROVE |
 | 2026-05-20 19:47 | Review R003 | plan Step 2: APPROVE |
+| 2026-05-20 19:51 | Review R004 | code Step 2: APPROVE |
