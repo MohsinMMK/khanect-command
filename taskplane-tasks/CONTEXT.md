@@ -1,8 +1,8 @@
 # General — Context
 
-**Last Updated:** 2026-05-20
+**Last Updated:** 2026-05-21
 **Status:** Active
-**Next Task ID:** TP-017
+**Next Task ID:** TP-021
 
 ---
 
@@ -12,7 +12,9 @@ This is the default task area for Khanect Command. Tasks that don't belong
 to a specific domain area are created here.
 
 Taskplane is configured and ready for task execution. Use `/orch all` for
-parallel batch execution or `/orch <path/to/PROMPT.md>` for a single task.
+dependency-aware batch execution, or `/orch <path/to/PROMPT.md>` for a single task.
+If the orchestrator does not honor `taskplane-tasks/dependencies.json`, run dependent
+chains explicitly in order.
 
 ---
 
