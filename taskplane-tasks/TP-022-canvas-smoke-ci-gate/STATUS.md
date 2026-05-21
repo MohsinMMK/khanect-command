@@ -1,6 +1,6 @@
 # TP-022: Canvas Smoke CI Gate — Status
 
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Design CI gate
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
@@ -13,7 +13,7 @@
 ---
 
 ### Step 0: Preflight
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Required files and paths exist
 - [x] TP-021 `.DONE` exists
@@ -22,13 +22,13 @@
 ---
 
 ### Step 1: Design CI gate
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Package manager and lockfile strategy detected for `apps/web`
-- [ ] New workflow vs existing workflow decision documented
-- [ ] Playwright Chromium install planned without committed browser binaries
-- [ ] Cache/install strategy planned as simple and deterministic
-- [ ] YAML syntax validation approach identified
+- [x] Package manager and lockfile strategy detected for `apps/web`
+- [x] New workflow vs existing workflow decision documented
+- [x] Playwright Chromium install planned without committed browser binaries
+- [x] Cache/install strategy planned as simple and deterministic
+- [x] YAML syntax validation approach identified
 
 ---
 
@@ -74,6 +74,11 @@
 | Date | Item | Notes |
 |------|------|-------|
 | 2026-05-21 | Task created | Follow-up after TP-020/TP-021: canvas Playwright smoke exists and is clean locally; next step is enforcing it in CI. |
+| 2026-05-21 | Step 1 package strategy | `apps/web` uses npm with lockfileVersion 3 at `apps/web/package-lock.json`; CI should run `npm ci` from `apps/web` to keep installs lockfile-safe. |
+| 2026-05-21 | Step 1 workflow decision | No existing `.github/workflows` directory is present, so create a focused new workflow for the web canvas smoke gate instead of extending unrelated files. |
+| 2026-05-21 | Step 1 browser install plan | CI will run `npx playwright install chromium` after `npm ci` from `apps/web`; browser cache stays on runner and no Playwright binaries are committed. |
+| 2026-05-21 | Step 1 cache/install plan | Use `actions/setup-node@v4` with Node 24 and npm cache keyed to `apps/web/package-lock.json`; avoid extra browser cache complexity for deterministic first CI gate. |
+| 2026-05-21 | Step 1 YAML validation plan | Validate generated workflow with Ruby `YAML.load_file` because Ruby is available locally and no project YAML parser dependency exists. |
 
 ---
 
