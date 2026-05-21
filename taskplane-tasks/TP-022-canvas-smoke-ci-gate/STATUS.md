@@ -27,7 +27,7 @@
 - [x] Package manager and lockfile strategy detected for `apps/web`
 - [x] New workflow vs existing workflow decision documented
 - [x] Playwright Chromium install planned without committed browser binaries
-- [ ] R001: Playwright Chromium install includes CI OS dependencies
+- [x] R001: Playwright Chromium install includes CI OS dependencies
 - [x] Cache/install strategy planned as simple and deterministic
 - [x] YAML syntax validation approach identified
 
@@ -81,6 +81,7 @@
 | 2026-05-21 | Step 1 cache/install plan | Use `actions/setup-node@v4` with Node 24 and npm cache keyed to `apps/web/package-lock.json`; avoid extra browser cache complexity for deterministic first CI gate. |
 | 2026-05-21 | Step 1 YAML validation plan | Validate generated workflow with Ruby `YAML.load_file` because Ruby is available locally and no project YAML parser dependency exists. |
 | 2026-05-21 | R001 plan review | Reviewer requested Playwright CI install use `npx playwright install --with-deps chromium` so Ubuntu runner has required system libraries. |
+| 2026-05-21 | R001 plan revision | CI command sequence updated to `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, `npm run build` from `apps/web`. |
 
 ---
 
