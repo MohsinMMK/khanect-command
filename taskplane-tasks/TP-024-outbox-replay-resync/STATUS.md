@@ -20,6 +20,7 @@
 - [ ] Define outbox state/retry/dead-letter behavior
 - [ ] Define reconnect resync API contract
 - [ ] Decide schema/index changes
+- [ ] Address R001 plan review clarifications
 - [ ] Plan review complete
 
 ### Step 1 Contract Draft
@@ -34,6 +35,18 @@
 - Replay statuses: `complete` when all events after cursor fit limit; `truncated` when more than limit, client should refresh snapshot and advance to latest included event; `cursor_unknown` when cursor cannot be validated; `snapshot_required` reserved for future retention/window failures. WebSocket `connected` message may echo guidance to call snapshot with last seen id; database snapshot remains authoritative.
 - Schema/index decision: migration required. Add `status`, `next_attempt_at`, `last_attempt_at`, `locked_at`, `locked_by`, `dead_lettered_at`, `max_attempts`; keep `published_at`, `attempts`, `last_error` for compatibility/observability. Add indexes for dispatcher eligibility `(status, next_attempt_at, created_at)` and deterministic replay `(workspace, created_at, id)` plus existing publish index retained or replaced as appropriate.
 - Tests planned: success marks `published` atomically; transient failure becomes `failed` with retry schedule; max attempts becomes `dead_letter` and excluded from auto dispatch; failed eligible row replays with same event id/payload shape; snapshot with valid `last_event_id` returns missed events ordered by `(created_at,id)` and latest cursor; unknown/truncated cursor returns snapshot guidance.
+
+### R001 Plan Review Clarifications
+
+- Immediate publish path: `publish_event_after_commit()`/direct `dispatch_event(event)` must use same claim/send/finalize helper as batch dispatcher. A row can be sent only after atomic claim from `pending|failed` (or stale `in_progress`) to `in_progress` with `locked_by`. If claim fails because row is already `in_progress|published|dead_letter`, immediate path returns false/no-op. Success/failure finalization uses conditional update on `id`, `status=in_progress`, and matching `locked_by` to avoid racing dispatcher.
+- REST replay filter: snapshot replay reads committed domain events for meeting scope regardless of dispatch `status`, `published_at`, or `last_error`; failed/dead-letter dispatch rows remain valid replay events unless domain deletion/retention removes them. Dispatch dead-letter means WebSocket delivery terminal, not event invalid. Replay serializer remains stable `OutboxEventSerializer`/`serialize_event` shape and excludes dispatch internals.
+- Cursor fallback: invalid, unknown, wrong-workspace, or wrong-meeting `last_event_id` returns authoritative full snapshot, `events=[]`, `replay_status="cursor_unknown"`, `replay_reason`, and `latest_event_id`/`latest_event_created_at` for current latest meeting event. Client trusts snapshot and resumes from latest cursor.
+- Truncation: replay limit 500. If more than 500 events exist after valid cursor, return first 500 ordered by `(created_at,id)`, `replay_status="truncated"`, `latest_event_id` = latest included event, `has_more_events=true`. Client may page with returned latest included cursor until `complete`; snapshot still present and authoritative.
+- Attempts semantics: `attempts` counts actual Channels send attempts, including final successful attempt. Claim/reclaim alone does not increment. `last_attempt_at` set before/when send attempted. Worker death after claim but before send can be reclaimed without incrementing attempts. Worker death after send before final DB update may duplicate WS notification on retry, but stable event UUID makes client application idempotent.
+- Stale `in_progress`: rows with `locked_at` older than timeout are eligible for reclaim. Reclaim overwrites lock metadata, leaves `attempts` unchanged, and sets/retains `last_error` only if useful ops note is needed; it must not dead-letter solely due to stale lock.
+- Status/ops contract: status payload should separate `pending_count`, `failed_count`, `in_progress_count`, `dead_letter_count`, `eligible_count`, `oldest_eligible_age_seconds`, and recent `last_error_count`; dead letters degrade status until ops reset or acknowledge in future work.
+- Schema/index revision: add denormalized nullable `meeting_id` on `OutboxEvent` when event is meeting-scoped, backfilled best-effort from `aggregate_type="meeting"` or `payload.meeting_id`. Add index `(workspace, meeting_id, created_at, id)` for replay. Keep payload fallback only for legacy rows missing `meeting_id` during/after migration. Add dispatcher index `(status, next_attempt_at, created_at)`.
+- WebSocket access: align `MeetingConsumer` access with workspace owner OR `WorkspaceMembership` member, matching REST workspace access; include in Step 3 unless larger auth refactor blocks.
 
 ## Step 2: Implement durable outbox replay
 
@@ -81,3 +94,4 @@
 | 2026-05-21 20:26 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 20:26 | Step 0 started | Preflight |
 | 2026-05-21 20:27 | Review R001 | plan Step 1: UNKNOWN |
+| 2026-05-21 20:29 | Review R001 | plan Step 1: REVISE |

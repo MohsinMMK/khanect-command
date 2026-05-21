@@ -1,59 +1,39 @@
-# Plan Review: Step 1 — Design replay contract
+# R001 Plan Review — Step 1: Design replay contract
 
-**Verdict:** Changes required
+Verdict: **Changes requested before implementation.** Plan strong base, but contract has ambiguity likely to cause race/replay gaps.
 
-## Blocking findings
+## Must fix
 
-1. **Step 1 contract missing from `STATUS.md`.**
-   - `STATUS.md` still only lists unchecked Step 1 boxes.
-   - No event states, retry fields, max-attempt/dead-letter rules, reconnect API, replay window, or schema/index decision documented.
-   - Plan-review checkpoint cannot pass without actual contract artifact.
+1. **Immediate publish path undefined.** Current `publish_event_after_commit()` calls `dispatch_event(event)` directly, outside dispatcher claim flow. New `in_progress`/`locked_by` contract must state how immediate bridge works: claim same row atomically, or use safe conditional `pending -> published/failed` update. Otherwise dispatcher and on-commit publish can race or status transitions diverge.
 
-2. **Outbox state model not specified enough for durable replay.**
-   - Current model has only `published_at`, `attempts`, `last_error`.
-   - Plan must define exact states, e.g. `pending`, `published`, `failed`, `dead_letter`.
-   - Plan must define `max_attempts`, `next_attempt_at`, `last_attempt_at`, maybe `dead_lettered_at`.
-   - Plan must state transition rules and whether unpublished dead-letter rows still count as backlog.
+2. **REST replay event filter must be explicit.** Reconnect should replay committed DB events for meeting scope regardless of `published_at`/dispatch `status`; failed WS delivery is exact case REST replay must heal. Dead-letter likely means “dispatch terminal”, not “domain event invalid”. Contract should say whether `dead_letter` rows remain in snapshot/replay events.
 
-3. **Retry/dead-letter behavior vague.**
-   - Need exact max attempts default.
-   - Need transient failure behavior: increment attempts, persist sanitized error, schedule next retry.
-   - Need terminal behavior: set `dead_letter`, stop dispatcher selection, expose in status.
-   - Need manual replay semantics for failed/dead-letter rows, if any.
+3. **Cursor fallback semantics too vague.** `cursor_unknown` says “events after fallback omitted or capped”. Pick one deterministic response. Recommended: return full snapshot, `events=[]`, `replay_status="cursor_unknown"`, `latest_event_id` = current latest meeting event, client trusts snapshot then resumes from latest cursor.
 
-4. **Atomic dispatch design needs contract.**
-   - Current `dispatch_pending_events()` holds DB transaction while sending Channels messages.
-   - Step 1 plan must explicitly avoid long transaction around network/Redis send or explain safe locking pattern.
-   - Required pattern: claim eligible rows atomically, commit claim, send outside transaction, then atomically mark success/failure if still claimed/eligible.
+4. **Truncation cursor guidance needs precision.** If more than 500 events after cursor, define `latest_event_id` meaning. Options:
+   - latest included event, client can request again with that cursor until complete; or
+   - latest meeting event, client must trust snapshot and skip event replay window.
+   Current text mixes “refresh snapshot” with “advance to latest included event”. Make one behavior testable.
 
-5. **Reconnect API contract incomplete.**
-   - Task asks client can provide last seen event id/timestamp and receive missing event metadata or snapshot guidance.
-   - Plan must define endpoint/query params, response shape, ordering, limits, and fallback behavior.
-   - Suggested contract: `GET /api/meetings/{id}/snapshot/?last_event_id=<uuid>` or `?since_event_id=<uuid>` returns snapshot plus `events`, `replay_status` (`complete|snapshot_required|cursor_unknown|truncated`) and `latest_event_id`.
+5. **Attempts semantics unclear.** Draft says failures increment `attempts`; current docs say attempts increment for each send attempt, success included. Define exact meaning and update tests/docs accordingly.
 
-6. **Gap detection missing.**
-   - UUID primary key not sortable. Current ordering is `created_at` only, with collision risk.
-   - Plan must define deterministic cursor/order: `(created_at, id)` cursor, or add monotonic sequence field.
-   - If using `last_event_id`, server must look up event, validate same meeting/workspace, then replay events after `(created_at, id)`.
-   - If cursor not found or too old/truncated, return snapshot guidance.
+6. **Schema/index plan may not support meeting replay well.** Current meeting event scope is `aggregate_type/aggregate_id OR payload__meeting_id OR artifact_ids`. Proposed `(workspace, created_at, id)` helps ordering but not meeting filtering, especially JSON payload filter. Either document MVP scan tradeoff, or add denormalized `meeting_id` on `OutboxEvent` with index `(workspace, meeting_id, created_at, id)`.
 
-7. **Schema/index decision absent.**
-   - Existing schema likely insufficient.
-   - Plan must document migration fields and indexes, e.g. partial index on `(status, next_attempt_at, created_at)` for retryable events and meeting replay index on workspace/aggregate/payload limits.
-   - If no migration chosen, plan must justify how dead-letter, retry scheduling, and status are represented and tested.
+## Should fix
 
-## Required before approval
+- Define stale `in_progress` recovery exactly: when lock timeout expires, does reclaim increment attempts, set `last_error`, or only clear lock and retry? Avoid dead-lettering rows because worker died after successful send but before DB update.
+- Include outbox status/ops contract changes: `pending_count`, `failed_count`, `in_progress_count`, `dead_letter_count`, `oldest_eligible_age_seconds`, maybe `oldest_dead_letter_at`.
+- Add serializer/API shape for replay metadata with field names and types. Existing `OutboxEventSerializer` omits new status fields; likely fine, but contract should say event replay payload stays stable and excludes dispatch internals.
+- Align WebSocket access with REST workspace membership. Current consumer only allows workspace owner. Not core to replay, but reconnect path via WS may stay broken for members unless addressed or deferred.
 
-Update `STATUS.md` Step 1 with:
+## Good
 
-- Outbox state enum and transition table.
-- Retry fields/defaults and dead-letter rule.
-- Dispatcher selection/query contract.
-- Reconnect REST contract, including params, response fields, ordering, limits, idempotency via stable event `id`.
-- Gap/truncation behavior requiring REST snapshot as source of truth.
-- Schema/index migration decision.
-- Tests planned for each contract edge.
+- Keeps DB snapshot source of truth and WS notification-only.
+- Adds explicit `pending/failed/dead_letter` model and retry schedule.
+- Moves Channels send outside DB transaction after short claim transaction.
+- Uses stable event UUID and deterministic `(created_at, id)` ordering.
+- Avoids public replay mutation endpoint for MVP.
 
-## Notes
+## Required STATUS.md update before Step 2
 
-Current preflight findings are good and accurate. Step 1 just not documented yet. Do not proceed to implementation until contract written and re-reviewed.
+Add clarified contract covering six must-fix points above, especially immediate publish race behavior and REST replay behavior for failed/dead-letter dispatch rows.
