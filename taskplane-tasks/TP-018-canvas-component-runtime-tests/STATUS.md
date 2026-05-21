@@ -1,11 +1,11 @@
 # TP-018: Canvas Component Runtime Tests — Status
 
-**Current Step:** Step 0: Baseline and gap list
+**Current Step:** Step 1: Plan focused runtime coverage
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 1
+**Iteration:** 2
 **Size:** M
 
 ---
@@ -20,12 +20,12 @@
 ---
 
 ### Step 1: Plan focused runtime coverage
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Uncovered engine runtime tests defined
-- [ ] Uncovered toolbar/inspector coverage defined
-- [ ] npm script need decided
-- [ ] Plan/risks recorded
+- [x] Uncovered engine runtime tests defined
+- [x] Uncovered toolbar/inspector coverage defined
+- [x] npm script need decided
+- [x] Plan/risks recorded
 
 ---
 
@@ -76,6 +76,9 @@
 | 2026-05-21 | Step 0 baseline tests | After `cd apps/web && npm ci` (node_modules absent), `npm run test -- src/canvas/CanvasEngineHost.test.tsx src/canvas/KhanectCanvasWorkspace.test.tsx` passed: 2 files, 43 tests. Focused host file passed: 9 tests. |
 | 2026-05-21 | Step 0 existing host coverage | `CanvasEngineHost.test.tsx` already covers ready status, scene/selection dedupe, initial scene/file normalization, replace-scene file preservation, library element reload, default Excalidraw chrome suppression, PNG export with library elements/files, and SVG export with files. |
 | 2026-05-21 | Step 0 uncovered gaps | Uncovered engine gaps: active-tool mapping/setActiveTool, view-mode edit suppression, clear and delete-selected command branches, delete empty-selection toast, zoom-fit/zoom in/out/reset navigation, empty export unavailable status, export error status. No dedicated CanvasToolbar or CanvasInspector component tests exist. |
+| 2026-05-21 | Step 1 engine runtime plan | Add focused `CanvasEngineHost.test.tsx` cases for active tool mapping + view-mode suppression, clear command reset, delete-selected empty-selection toast and selected-object tombstone update, zoom-fit calling `scrollToContent`, zoom in/out/reset clamping/updateScene, empty export unavailable status, and export error status. Avoid duplicating existing ready/dedupe/chrome/export-success coverage. |
+| 2026-05-21 | Step 1 toolbar/inspector plan | Create dedicated `CanvasToolbar.test.tsx` for toolbar landmark/role names, active `aria-pressed`, tool click, quick-create callbacks, board menu, delete/clear, and PNG/SVG export callbacks. Create `CanvasInspector.test.tsx` for collapsed default/no-selection board state, opens with selected object, evidence/regenerate controls, review comment/annotation/vote callbacks, and role/text queries. |
+| 2026-05-21 | Step 1 npm script decision | No package.json script needed; existing Vitest supports file-targeted runs for focused canvas component/runtime coverage. |
 
 ---
 
@@ -85,3 +88,4 @@ _None yet._
 
 | 2026-05-21 10:15 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 10:15 | Step 0 started | Baseline and gap list |
+| 2026-05-21 10:17 | Worker iter 1 | done in 115s, tools: 32 |
