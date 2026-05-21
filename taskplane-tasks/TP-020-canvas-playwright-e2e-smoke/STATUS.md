@@ -1,10 +1,10 @@
 # TP-020: Canvas Playwright E2E Smoke — Status
 
-**Current Step:** Step 2: Implement browser smoke
+**Current Step:** Step 3: Verify browser smoke and full quality gates
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 2
 **Size:** M
 
@@ -36,7 +36,7 @@
 ---
 
 ### Step 2: Implement browser smoke
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Committed Playwright smoke script/test added
 - [x] npm script added
@@ -78,6 +78,9 @@
 | R001 | plan | Step 1 | REVISE | `.reviews/R001-plan-step1.md` |
 | R002 | plan | Step 1 | APPROVE | `.reviews/R002-plan-step1.md` |
 | R003 | code | Step 1 | APPROVE | `.reviews/R003-code-step1.md` |
+| R004 | plan | Step 2 | APPROVE | `.reviews/R004-plan-step2.md` |
+| R005 | code | Step 2 | REVISE | `.reviews/R005-code-step2.md` |
+| R006 | code | Step 2 | APPROVE | `.reviews/R006-code-step2.md` |
 
 ---
 
@@ -122,3 +125,4 @@ _None yet._
 
 | 2026-05-21 14:04 | Exit intercept reprompt | Supervisor provided instructions (985 chars) — reprompting worker |
 | 2026-05-21 14:07 | Review R005 | code Step 2: REVISE |
+| 2026-05-21 14:08 | Review R006 | code Step 2: APPROVE |
