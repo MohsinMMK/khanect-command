@@ -1,11 +1,11 @@
 # TP-022: Canvas Smoke CI Gate — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 0: Preflight
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** S
 
 > **Hydration:** Checkboxes represent meaningful outcomes, not individual code changes. Workers expand steps when runtime discoveries warrant it — aim for 2-5 outcome-level items per step, not exhaustive implementation scripts.
@@ -13,11 +13,11 @@
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Required files and paths exist
-- [ ] TP-021 `.DONE` exists
-- [ ] Existing CI/workflow files inspected, if any
+- [x] Required files and paths exist
+- [x] TP-021 `.DONE` exists
+- [x] Existing CI/workflow files inspected, if any
 
 ---
 
@@ -82,6 +82,8 @@
 | Time | Event | Notes |
 |------|-------|-------|
 | 2026-05-21 | Task staged | Ready for `/orch taskplane-tasks/TP-022-canvas-smoke-ci-gate/PROMPT.md`. |
+| 2026-05-21 18:15 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-21 18:15 | Step 0 started | Preflight |
 
 ---
 
