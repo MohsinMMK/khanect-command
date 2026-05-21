@@ -29,9 +29,9 @@
 - [x] Dependency choice defined
 - [x] Selectors/assertions and flake controls defined
 - [x] Plan/risks recorded
-- [ ] R001 exact auth/API mock responses specified
-- [ ] R001 browser install/system browser failure strategy specified
-- [ ] R001 object creation selectors and JSON fields specified
+- [x] R001 exact auth/API mock responses specified
+- [x] R001 browser install/system browser failure strategy specified
+- [x] R001 object creation selectors and JSON fields specified
 
 ---
 
@@ -92,6 +92,9 @@
 | 2026-05-21 | Step 1 assertions/flake plan | Use reliable roles/labels plus `data-canvas-status=ready`; assert absent paused/unavailable text and max-depth console; click visible `Add sticky note`; verify minimap/object count or sticky text; open Board menu and click Templates/Library/Review; assert inspector placeholder has `Inspector` and `Open` before expansion. Timeouts bounded with status waits. |
 | 2026-05-21 | Step 1 risks | Risk: Playwright browsers may be absent locally; mitigation is clear script failure/help and no committed binaries. Risk: Vite strict port conflict; mitigation is `CANVAS_E2E_BASE_URL`. Risk: Excalidraw async rendering; mitigation is status locator waits and user-visible toolbar path. |
 | 2026-05-21 | R001 suggestions | Use fixed large viewport, explicit `/#/canvas`, max-depth/page-error console filtering, and JSON fields for pass/fail/timings/URL/status/object counts/console errors/screenshot. |
+| 2026-05-21 | R001 auth/API revision | Route mocks will return `/api/auth/csrf/` `{csrfToken:"test"}`, `/api/health/` `{service:"canvas-e2e",status:"ok",dependencies:{}}`, and `/api/auth/session/` `{authenticated:true,user:{id:1,username:"canvas-e2e",email:"canvas-e2e@example.test"},active_workspace:null,workspaces:[]}` so canvas route renders without meetings/settings calls. Unknown `/api/*` returns deterministic `{}` and is captured in JSON. |
+| 2026-05-21 | R001 browser revision | Script will use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when set; otherwise launch bundled Chromium. If launch fails due missing executable/browser install, print exact remediation `cd apps/web && npx playwright install chromium` and exit nonzero; script will not auto-download browsers or commit binaries. |
+| 2026-05-21 | R001 selector/JSON revision | Fixed viewport `1440x1000`, navigate to `/#/canvas`, wait for `[data-khanect-canvas-host][data-canvas-status="ready"]`. Before click, parse `Canvas minimap overview` object count; click visible toolbar `Add sticky note`; after click require count > before and status `Added sticky note.`. JSON includes pass/fail, timings, URL, engine status, object counts before/after, console errors, page errors, unknown API calls, screenshot path. |
 
 ---
 
