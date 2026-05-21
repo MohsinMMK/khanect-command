@@ -65,10 +65,10 @@
 
 **Status:** 🟨 In Progress
 
-- [ ] Add REST/WebSocket resync behavior
-- [ ] Ensure stable event IDs and idempotent application
-- [ ] Add missed-event and snapshot fallback tests
-- [ ] Address R001 plan review reconnect algorithm details
+- [x] Add REST/WebSocket resync behavior
+- [x] Ensure stable event IDs and idempotent application
+- [x] Add missed-event and snapshot fallback tests
+- [x] Address R001 plan review reconnect algorithm details
 
 ### Step 3 Plan
 
@@ -123,3 +123,4 @@
 | 2026-05-21 20:40 | Review R001 | code Step 2: UNKNOWN |
 | 2026-05-21 20:43 | Review R001 | code Step 2: APPROVE |
 | 2026-05-21 20:43 | Review R001 | plan Step 3: REVISE |
+| 2026-05-21 20:45 | Review R001 | plan Step 3: APPROVE |
