@@ -53,6 +53,7 @@
 - [x] Harden atomic dispatch state transitions
 - [x] Add schema/index support if needed
 - [x] Add replay/dead-letter tests
+- [ ] Fix R001 code review: status eligible_count must exclude fresh in_progress rows
 
 ## Step 3: Implement reconnect resync path
 
@@ -97,3 +98,4 @@
 | 2026-05-21 20:29 | Review R001 | plan Step 1: REVISE |
 | 2026-05-21 20:30 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-21 20:31 | Review R001 | plan Step 2: APPROVE |
+| 2026-05-21 20:35 | Review R001 | code Step 2: UNKNOWN |
