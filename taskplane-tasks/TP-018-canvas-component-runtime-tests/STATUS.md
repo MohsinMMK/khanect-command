@@ -26,7 +26,7 @@
 - [x] Uncovered toolbar/inspector coverage defined
 - [x] npm script need decided
 - [x] Plan/risks recorded
-- [ ] R001: Add explicit Step 1 risk note
+- [x] R001: Add explicit Step 1 risk note
 
 ---
 
@@ -80,6 +80,7 @@
 | 2026-05-21 | Step 1 engine runtime plan | Add focused `CanvasEngineHost.test.tsx` cases for active tool mapping + view-mode suppression, clear command reset, delete-selected empty-selection toast and selected-object tombstone update, zoom-fit calling `scrollToContent`, zoom in/out/reset clamping/updateScene, empty export unavailable status, and export error status. Avoid duplicating existing ready/dedupe/chrome/export-success coverage. |
 | 2026-05-21 | Step 1 toolbar/inspector plan | Create dedicated `CanvasToolbar.test.tsx` for toolbar landmark/role names, active `aria-pressed`, tool click, quick-create callbacks, board menu, delete/clear, and PNG/SVG export callbacks. Create `CanvasInspector.test.tsx` for collapsed default/no-selection board state, opens with selected object, evidence/regenerate controls, review comment/annotation/vote callbacks, and role/text queries. |
 | 2026-05-21 | Step 1 npm script decision | No package.json script needed; existing Vitest supports file-targeted runs for focused canvas component/runtime coverage. |
+| 2026-05-21 | Step 1 plan risks | Risks: jsdom/Excalidraw mocks may hide real browser behavior, so keep tests focused on host/component contracts; avoid duplicating existing export-success and crash-regression assertions to reduce brittleness. |
 
 ---
 
