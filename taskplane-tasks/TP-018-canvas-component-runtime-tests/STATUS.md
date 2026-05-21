@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 2
 **Size:** M
 
@@ -20,7 +20,7 @@
 ---
 
 ### Step 1: Plan focused runtime coverage
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Uncovered engine runtime tests defined
 - [x] Uncovered toolbar/inspector coverage defined
@@ -65,6 +65,7 @@
 
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
+| R001 | Code | 1 | REVISE then APPROVE | `.reviews/R001-code-step1.md` |
 
 ---
 
@@ -92,3 +93,4 @@ _None yet._
 | 2026-05-21 10:15 | Step 0 started | Baseline and gap list |
 | 2026-05-21 10:17 | Worker iter 1 | done in 115s, tools: 32 |
 | 2026-05-21 10:18 | Review R001 | code Step 1: REVISE |
+| 2026-05-21 10:19 | Review R002 | code Step 1: APPROVE |
