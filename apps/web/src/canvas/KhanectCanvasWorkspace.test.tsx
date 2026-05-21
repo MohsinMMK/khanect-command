@@ -112,6 +112,45 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByRole("button", { name: "Close board menu" })).toBeInTheDocument();
   });
 
+  it("exposes accessible board menu sections and closes without leaving stale state", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    const boardMenuButton = screen.getByRole("button", { name: "Board menu" });
+    expect(boardMenuButton).toHaveAttribute("aria-expanded", "false");
+    expect(boardMenuButton).toHaveAttribute("aria-controls", "canvas-board-menu");
+
+    await user.click(boardMenuButton);
+
+    expect(boardMenuButton).toHaveAttribute("aria-expanded", "true");
+    const sections = screen.getByLabelText("Canvas board menu sections");
+    for (const name of ["Start", "Frames", "Templates", "Library", "Review", "Layout", "Mermaid", "AI JSON"]) {
+      expect(sections).toContainElement(screen.getByRole("button", { name }));
+    }
+
+    await user.click(screen.getByRole("button", { name: "Close board menu" }));
+
+    expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
+    expect(boardMenuButton).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows default starter shell controls from the board menu without replacing canvas content", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(screen.getByText("Blank canvas")).toBeInTheDocument();
+    expect(screen.getByText("Tool: select")).toBeInTheDocument();
+    expect(screen.getByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).toBeInTheDocument();
+    expect(screen.getByText(/Edits save to a versioned meeting scene/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload image" })).toBeDisabled();
+    expect(screen.getAllByText("Paste or drop images here. URLs unsupported.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("PNG/SVG export smoke ready").length).toBeGreaterThan(0);
+    expect(mockHost.latestProps?.command).toBeNull();
+  });
+
   it("renders searchable technical library and inserts editable library symbols", async () => {
     const user = userEvent.setup();
     const scheduleSave = vi.fn();

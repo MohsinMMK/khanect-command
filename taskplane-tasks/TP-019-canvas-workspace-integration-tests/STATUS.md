@@ -33,9 +33,9 @@
 ### Step 2: Implement default shell and board menu tests
 **Status:** 🟨 In Progress
 
-- [ ] Step 0 uncovered default shell/menu tests added
-- [ ] Existing shell/menu coverage verified, not duplicated
-- [ ] Stable selectors added only if needed
+- [x] Step 0 uncovered default shell/menu tests added
+- [x] Existing shell/menu coverage verified, not duplicated
+- [x] Stable selectors added only if needed
 
 ---
 
@@ -82,6 +82,7 @@
 | 2026-05-21 | Step 1 insertion/persistence plan | Add review panel insertion test for custom sticky text plus a specific section widget, verifying scene payload text/metadata and callback count. Add loading-state no-save coverage for Review panel disabled/waiting text where not already covered by Library/Templates/Frames/Layout. |
 | 2026-05-21 | Step 1 accessibility plan | Use role/name queries only. Assert `aria-expanded` and `aria-controls` on Board menu. Assert panel regions by aria-label. Do not add Escape test because component has no Escape handler; record as out-of-scope unless implemented later. |
 | 2026-05-21 | Step 1 risks | Avoid duplicating 34 existing tests; keep additions in `KhanectCanvasWorkspace.test.tsx`; do not add selectors unless role/text fail; mock Date-dependent IDs with flexible matchers; avoid browser/e2e scope. |
+| 2026-05-21 | Step 2 tests added | Added 2 tests for board menu accessibility/open-close/sections and starter shell opened from More→Start. Targeted workspace run: 36 passed. |
 
 ---
 
