@@ -180,7 +180,7 @@ async function main() {
     recordAssertion('inspector collapsed by default', 'Open control visible');
 
     await page.getByRole('button', { name: 'Board menu' }).click();
-    await page.getByRole('region', { name: 'Canvas board menu' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#canvas-board-menu').waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('region', { name: 'Canvas template catalog' }).waitFor({ state: 'visible', timeout: 30_000 });
     recordAssertion('templates section reachable');
 
@@ -189,12 +189,13 @@ async function main() {
     recordAssertion('library section reachable');
 
     await page.getByRole('button', { name: 'Review' }).click();
-    await page.getByRole('region', { name: 'Review widgets panel' }).waitFor({ state: 'visible', timeout: 30_000 });
+    const reviewPanel = page.getByRole('region', { name: 'Review widgets panel' });
+    await reviewPanel.waitFor({ state: 'visible', timeout: 30_000 });
     recordAssertion('review section reachable');
 
     const minimap = page.locator('[aria-label="Canvas minimap overview"]');
     result.objectCounts.before = parseObjectCount(await minimap.textContent());
-    await page.getByRole('button', { name: 'Add sticky note' }).click();
+    await reviewPanel.getByRole('button', { name: 'Add sticky note' }).click();
     await page.getByText('Added sticky note.').waitFor({ state: 'visible', timeout: 30_000 });
     await page.waitForFunction(
       ({ selector, before }) => {

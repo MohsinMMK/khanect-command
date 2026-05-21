@@ -43,8 +43,8 @@
 - [x] Auth/session/API deterministic or documented
 - [x] Required assertions implemented
 - [x] Screenshot + JSON artifact output implemented
-- [ ] R005 board menu locator uses actual aside/complementary selector
-- [ ] R005 sticky note click scoped to intended Review panel button
+- [x] R005 board menu locator uses actual aside/complementary selector
+- [x] R005 sticky note click scoped to intended Review panel button
 
 ---
 
