@@ -1,10 +1,10 @@
 # TP-018: Canvas Component Runtime Tests — Status
 
-**Current Step:** Step 1: Plan focused runtime coverage
+**Current Step:** Step 2: Implement CanvasEngineHost runtime tests
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 2
 **Size:** M
 
@@ -31,12 +31,12 @@
 ---
 
 ### Step 2: Implement CanvasEngineHost runtime tests
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Step 0 uncovered runtime tests added
-- [ ] Existing crash-regression and dedupe coverage verified, not duplicated
-- [ ] Active tool, delete/clear, zoom/fit, or export-gap tests added where uncovered
-- [ ] Error/empty export tests added where feasible
+- [x] Step 0 uncovered runtime tests added
+- [x] Existing crash-regression and dedupe coverage verified, not duplicated
+- [x] Active tool, delete/clear, zoom/fit, or export-gap tests added where uncovered
+- [x] Error/empty export tests added where feasible
 
 ---
 
@@ -94,3 +94,4 @@ _None yet._
 | 2026-05-21 10:17 | Worker iter 1 | done in 115s, tools: 32 |
 | 2026-05-21 10:18 | Review R001 | code Step 1: REVISE |
 | 2026-05-21 10:19 | Review R002 | code Step 1: APPROVE |
+| 2026-05-21 10:20 | Review R003 | plan Step 2: APPROVE |
