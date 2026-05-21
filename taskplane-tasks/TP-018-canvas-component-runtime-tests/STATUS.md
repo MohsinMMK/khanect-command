@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 2
 **Size:** M
 
@@ -26,6 +26,7 @@
 - [x] Uncovered toolbar/inspector coverage defined
 - [x] npm script need decided
 - [x] Plan/risks recorded
+- [ ] R001: Add explicit Step 1 risk note
 
 ---
 
@@ -89,3 +90,4 @@ _None yet._
 | 2026-05-21 10:15 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 10:15 | Step 0 started | Baseline and gap list |
 | 2026-05-21 10:17 | Worker iter 1 | done in 115s, tools: 32 |
+| 2026-05-21 10:18 | Review R001 | code Step 1: REVISE |
