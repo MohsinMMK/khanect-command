@@ -1,6 +1,6 @@
 # TP-022: Canvas Smoke CI Gate — Status
 
-**Current Step:** Step 2: Implement workflow
+**Current Step:** Step 3: Testing & Verification
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
@@ -34,7 +34,7 @@
 ---
 
 ### Step 2: Implement workflow
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] CI workflow added for web tests/build/canvas smoke on pull request and push
 - [x] Dependencies installed from correct app directory with lockfile-safe command where possible
@@ -45,7 +45,7 @@
 ---
 
 ### Step 3: Testing & Verification
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] FULL web test suite passing
 - [ ] Canvas browser smoke passing
