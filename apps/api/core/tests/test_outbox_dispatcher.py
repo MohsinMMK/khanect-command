@@ -163,6 +163,7 @@ class OutboxDispatcherTests(TestCase):
     @patch("core.status.check_redis", return_value={"status": "ok", "latency_ms": 1})
     def test_status_does_not_treat_fresh_in_progress_as_eligible(self, _redis, _worker):
         self.make_event(status=OutboxEvent.Status.IN_PROGRESS, locked_at=timezone.now(), locked_by="worker")
+        self.make_event(status=OutboxEvent.Status.IN_PROGRESS, locked_at=timezone.now() - timedelta(seconds=61), locked_by="worker-old")
 
         payload = build_status()
 

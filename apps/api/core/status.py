@@ -14,6 +14,7 @@ from config.celery import app as celery_app
 
 from .logging import duration_ms, safe_error
 from .models import JobRun, OutboxEvent, ProviderHealth
+from .outbox import DEFAULT_LOCK_TIMEOUT_SECONDS
 
 EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "agno"]
 CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "outbox", "maintenance"]
@@ -95,7 +96,7 @@ def outbox_status_summary() -> dict[str, Any]:
     stale_after = max(1, settings.OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS)
     now = timezone.now()
     active = OutboxEvent.objects.exclude(status__in=[OutboxEvent.Status.PUBLISHED, OutboxEvent.Status.DEAD_LETTER]).order_by("created_at")
-    stale_lock_before = now - timezone.timedelta(seconds=stale_after)
+    stale_lock_before = now - timezone.timedelta(seconds=DEFAULT_LOCK_TIMEOUT_SECONDS)
     eligible_filter = (
         models.Q(status__in=[OutboxEvent.Status.PENDING, OutboxEvent.Status.FAILED], published_at__isnull=True, dead_lettered_at__isnull=True)
         & (models.Q(next_attempt_at__isnull=True) | models.Q(next_attempt_at__lte=now))

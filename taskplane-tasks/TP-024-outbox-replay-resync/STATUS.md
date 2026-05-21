@@ -54,7 +54,7 @@
 - [x] Add schema/index support if needed
 - [x] Add replay/dead-letter tests
 - [x] Fix R001 code review: status eligible_count must exclude fresh in_progress rows
-- [ ] Fix R001 code review: status eligibility must use dispatcher lock timeout
+- [x] Fix R001 code review: status eligibility must use dispatcher lock timeout
 
 ## Step 3: Implement reconnect resync path
 
