@@ -157,3 +157,15 @@ class OutboxDispatcherTests(TestCase):
         self.assertGreaterEqual(payload["outbox"]["oldest_eligible_age_seconds"], 60)
         self.assertIn(str(fresh.id), str(OutboxEvent.objects.values_list("id", flat=True)))
         self.assertIn(str(failed.id), str(OutboxEvent.objects.values_list("id", flat=True)))
+
+    @override_settings(OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS=60, OUTBOX_STATUS_LIMIT=1000)
+    @patch("core.status.check_worker", return_value={"status": "ok", "worker_count": 1, "latency_ms": 1})
+    @patch("core.status.check_redis", return_value={"status": "ok", "latency_ms": 1})
+    def test_status_does_not_treat_fresh_in_progress_as_eligible(self, _redis, _worker):
+        self.make_event(status=OutboxEvent.Status.IN_PROGRESS, locked_at=timezone.now(), locked_by="worker")
+
+        payload = build_status()
+
+        self.assertEqual(payload["outbox"]["in_progress_count"], 1)
+        self.assertEqual(payload["outbox"]["eligible_count"], 0)
+        self.assertEqual(payload["outbox"]["oldest_eligible_age_seconds"], 0)

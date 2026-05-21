@@ -95,7 +95,12 @@ def outbox_status_summary() -> dict[str, Any]:
     stale_after = max(1, settings.OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS)
     now = timezone.now()
     active = OutboxEvent.objects.exclude(status__in=[OutboxEvent.Status.PUBLISHED, OutboxEvent.Status.DEAD_LETTER]).order_by("created_at")
-    eligible = active.filter(models.Q(next_attempt_at__isnull=True) | models.Q(next_attempt_at__lte=now)).order_by("created_at")
+    stale_lock_before = now - timezone.timedelta(seconds=stale_after)
+    eligible_filter = (
+        models.Q(status__in=[OutboxEvent.Status.PENDING, OutboxEvent.Status.FAILED], published_at__isnull=True, dead_lettered_at__isnull=True)
+        & (models.Q(next_attempt_at__isnull=True) | models.Q(next_attempt_at__lte=now))
+    ) | models.Q(status=OutboxEvent.Status.IN_PROGRESS, published_at__isnull=True, locked_at__lt=stale_lock_before)
+    eligible = OutboxEvent.objects.filter(eligible_filter).order_by("created_at")
     sample = list(active[:limit])
     last_error_count = sum(1 for event in sample if event.last_error)
     oldest = eligible.first()
