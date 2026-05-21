@@ -1,7 +1,7 @@
 # TP-020: Canvas Playwright E2E Smoke — Status
 
 **Current Step:** Step 4: Final test/evidence review and delivery
-**Status:** 🟡 In Progress
+**Status:** ✅ Complete
 **Last Updated:** 2026-05-21
 **Review Level:** 3
 **Review Counter:** 8
@@ -62,13 +62,13 @@
 ---
 
 ### Step 4: Final test/evidence review and delivery
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Browser artifacts confirm ready usable canvas
-- [ ] No secrets/browser binaries committed
-- [ ] npm script docs sufficient
-- [ ] Remaining gaps recorded
-- [ ] `.DONE` created after passing
+- [x] Browser artifacts confirm ready usable canvas
+- [x] No secrets/browser binaries committed
+- [x] npm script docs sufficient
+- [x] Remaining gaps recorded
+- [x] Runtime-managed `.DONE` left for orchestrator after passing
 
 ---
 
@@ -106,6 +106,8 @@
 | 2026-05-21 | R001 browser revision | Script will use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when set; otherwise launch bundled Chromium. If launch fails due missing executable/browser install, print exact remediation `cd apps/web && npx playwright install chromium` and exit nonzero; script will not auto-download browsers or commit binaries. |
 | 2026-05-21 | R001 selector/JSON revision | Fixed viewport `1440x1000`, navigate to `/#/canvas`, wait for `[data-khanect-canvas-host][data-canvas-status="ready"]`. Before click, parse `Canvas minimap overview` object count; click visible toolbar `Add sticky note`; after click require count > before and status `Added sticky note.`. JSON includes pass/fail, timings, URL, engine status, object counts before/after, console errors, page errors, unknown API calls, screenshot path. |
 | 2026-05-21 | Step 3 verification outputs | Browser smoke passed via `cd apps/web && CANVAS_E2E_PORT=5175 npm run test:canvas:e2e`; artifacts: `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png`, `canvas-e2e-smoke-result.json`, `canvas-e2e-console.log`. Targeted canvas tests passed 56/56; full web tests passed 141/141; web build passed; `git diff --check` passed. |
+| 2026-05-21 | Final script usage | Future local/CI command is `cd apps/web && npm run test:canvas:e2e`; use `CANVAS_E2E_PORT=<free-port>` for local port conflicts or `CANVAS_E2E_BASE_URL=<url>` for existing Vite. If Chromium is missing, run `cd apps/web && npx playwright install chromium`; no browser binaries are committed. |
+| 2026-05-21 | Remaining gaps | Browser smoke JSON captures a non-blocking React ref warning from `CollapsibleTrigger`/`Button`; no maximum update depth or page errors occurred, so TP-020 criteria pass. Local port 5174 was occupied; verified smoke with `CANVAS_E2E_PORT=5175`. |
 
 ---
 
