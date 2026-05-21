@@ -1,7 +1,7 @@
 # TP-023: CI Failure Artifacts Hardening — Status
 
 **Status:** ✅ Complete
-**Iteration:** 1
+**Iteration:** 2
 **Current Step:** Step 4: Delivery
 **Last Updated:** 2026-05-22
 **Created:** 2026-05-22
@@ -97,3 +97,7 @@ _None yet._
 | 2026-05-21 19:32 | Review R001 | plan Step 3: APPROVE |
 
 | 2026-05-21 19:35 | Exit intercept reprompt | Supervisor provided instructions (391 chars) — reprompting worker |
+| 2026-05-21 19:36 | Exit intercept reprompt | Supervisor provided instructions (109 chars) — reprompting worker |
+| 2026-05-21 19:36 | Worker iter 1 | done in 583s, tools: 90 |
+| 2026-05-21 19:36 | No progress | Iteration 1: 0 new checkboxes (1/3 stall limit) |
+| 2026-05-21 19:36 | Step 0 started | Preflight |
