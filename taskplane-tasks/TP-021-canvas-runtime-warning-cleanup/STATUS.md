@@ -1,10 +1,10 @@
 # TP-021: Canvas Runtime Warning Cleanup — Status
 
-**Current Step:** Step 3: Testing & Verification
+**Current Step:** Step 4: Documentation & Delivery
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** S
 
@@ -45,17 +45,17 @@
 ---
 
 ### Step 3: Testing & Verification
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
-- [ ] FULL web test suite passing
-- [ ] Canvas browser smoke passing
-- [ ] Smoke console artifact has no React ref warning, no maximum update depth error, and no page errors
-- [ ] Web build passing
+- [x] FULL web test suite passing
+- [x] Canvas browser smoke passing
+- [x] Smoke console artifact has no React ref warning, no maximum update depth error, and no page errors
+- [x] Web build passing
 
 ---
 
 ### Step 4: Documentation & Delivery
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Discoveries logged in `STATUS.md`
 - [ ] TP-020 warning gap referenced as resolved
@@ -70,6 +70,7 @@
 | R001 | Step 1 | plan | REQUEST CHANGES | Add concrete isolation/reproduction/component-stack tracing plan before implementation. |
 | R002 | Step 1 | plan | APPROVE | Concrete isolation plan accepted. |
 | R003 | Step 2 | plan | APPROVE | ForwardRef Button fix approved. |
+| R004 | Step 3 | plan | APPROVE | Verification plan accepted. |
 
 ---
 
@@ -99,6 +100,12 @@
 | 2026-05-21 | Step 1 complete | Warning isolated to non-ref-forwarding Button rendered by CanvasInspector CollapsibleTrigger. |
 | 2026-05-21 | Review R003 | Step 2 plan approved. |
 | 2026-05-21 | Step 2 complete | Minimal ref-forwarding Button fix implemented; targeted canvas tests pass. |
+| 2026-05-21 | Review R004 | Step 3 plan approved. |
+| 2026-05-21 | Full web tests | `cd apps/web && npm run test` passed: 22 files, 141 tests. |
+| 2026-05-21 | Canvas smoke | `cd apps/web && CANVAS_E2E_PORT=5177 npm run test:canvas:e2e` passed. |
+| 2026-05-21 | Clean smoke artifact | Latest smoke JSON shows `consoleErrors: []`, `pageErrors: []`; no React ref warning or maximum update depth error. |
+| 2026-05-21 | Web build | `cd apps/web && npm run build` passed. |
+| 2026-05-21 | Step 3 complete | Full tests, canvas smoke, clean smoke artifact review, and web build passed. |
 
 ---
 
@@ -115,3 +122,4 @@ _None yet._
 | 2026-05-21 17:52 | Review R001 | plan Step 1: UNKNOWN |
 | 2026-05-21 17:53 | Review R002 | plan Step 1: APPROVE |
 | 2026-05-21 17:56 | Review R003 | plan Step 2: APPROVE |
+| 2026-05-21 17:57 | Review R004 | plan Step 3: APPROVE |
