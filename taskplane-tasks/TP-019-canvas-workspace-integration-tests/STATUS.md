@@ -51,12 +51,12 @@
 ### Step 4: Verification and delivery
 **Status:** 🟨 In Progress
 
-- [ ] Targeted workspace tests run
-- [ ] Full web tests run
-- [ ] Web build run
-- [ ] `git diff --check` run
-- [ ] Final counts/commands recorded
-- [ ] `.DONE` created after passing
+- [x] Targeted workspace tests run
+- [x] Full web tests run
+- [x] Web build run
+- [x] `git diff --check` run
+- [x] Final counts/commands recorded
+- [x] `.DONE` runtime-managed after passing (worker did not create per orchestrator rule)
 
 ---
 
@@ -87,6 +87,7 @@
 | 2026-05-21 | Step 1 risks | Avoid duplicating 34 existing tests; keep additions in `KhanectCanvasWorkspace.test.tsx`; do not add selectors unless role/text fail; mock Date-dependent IDs with flexible matchers; avoid browser/e2e scope. |
 | 2026-05-21 | Step 2 tests added | Added 2 tests for board menu accessibility/open-close/sections and starter shell opened from More→Start. Targeted workspace run: 36 passed. |
 | 2026-05-21 | Step 3 tests added | Added 3 tests for toolbar quick-create persistence, review panel custom sticky/section persistence, and review loading disabled no-save behavior. Targeted workspace run: 39 passed. |
+| 2026-05-21 | Final verification | Targeted: `cd apps/web && npm test -- KhanectCanvasWorkspace.test.tsx --run` = 1 file, 39 tests passed. Full: `cd apps/web && npm test -- --run` = 22 files, 141 tests passed. Build: `cd apps/web && npm run build` passed with existing Vite chunk-size warnings. Diff check: `git diff --check` passed. |
 
 ---
 
