@@ -1,26 +1,26 @@
 # TP-019: Canvas Workspace Integration Tests — Status
 
-**Current Step:** Step 0: Baseline and integration gap list
-**Status:** ⬜ Not Started
+**Current Step:** Step 1: Plan workspace integration coverage
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** M
 
 ---
 
 ### Step 0: Baseline and integration gap list
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required files and mocks read
-- [ ] Current workspace tests run
-- [ ] Existing coverage inventoried and uncovered gaps recorded
+- [x] Required files and mocks read
+- [x] Current workspace tests run
+- [x] Existing coverage inventoried and uncovered gaps recorded
 
 ---
 
 ### Step 1: Plan workspace integration coverage
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Uncovered default shell/menu tests defined
 - [ ] Uncovered quick action tests defined
@@ -72,9 +72,15 @@
 | Date | Item | Notes |
 |------|------|-------|
 | 2026-05-21 | Task created | Split from failed TP-017 to isolate workspace integration tests. |
+| 2026-05-21 | Baseline workspace tests | `cd apps/web && npm test -- KhanectCanvasWorkspace.test.tsx --run` after `npm ci`: 1 file, 34 tests passed. |
+| 2026-05-21 | Existing workspace coverage inventory | Covers blank shell, lazy board menu, library search/insert, templates insert, frames/export, toolbar tool labels/actions, inspector, evidence, review controls, smart layout, persistence, Mermaid/AI scene, save states, engine commands, image ingestion, shortcuts, mobile notice, navigation. |
+| 2026-05-21 | Uncovered integration gaps | Need non-duplicative tests for board menu launcher accessibility/open-close state and complete section tabs; starter/default panel content via More/Start; quick Sticky/Section/Frame persistence payload metadata; review panel sticky/section actions with custom text/category and loading disabled messaging. |
 
 ---
 
 ## Blockers
 
 _None yet._
+
+| 2026-05-21 11:59 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-21 11:59 | Step 0 started | Baseline and integration gap list |
