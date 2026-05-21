@@ -50,6 +50,8 @@
 
 ## Step 2: Implement durable outbox replay
 
+**Status:** ✅ Complete
+
 - [x] Harden atomic dispatch state transitions
 - [x] Add schema/index support if needed
 - [x] Add replay/dead-letter tests
@@ -106,3 +108,4 @@
 | 2026-05-21 20:37 | Review R001 | code Step 2: UNKNOWN |
 | 2026-05-21 20:39 | Review R001 | code Step 2: UNKNOWN |
 | 2026-05-21 20:40 | Review R001 | code Step 2: UNKNOWN |
+| 2026-05-21 20:43 | Review R001 | code Step 2: APPROVE |
