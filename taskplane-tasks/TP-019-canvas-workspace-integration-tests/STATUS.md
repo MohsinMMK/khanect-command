@@ -42,9 +42,9 @@
 ### Step 3: Implement quick action and insertion tests
 **Status:** 🟨 In Progress
 
-- [ ] Step 0 uncovered quick action/insertion tests added
-- [ ] Existing Library/Templates/Review coverage verified, not duplicated
-- [ ] Persistence callback behavior verified where uncovered
+- [x] Step 0 uncovered quick action/insertion tests added
+- [x] Existing Library/Templates/Review coverage verified, not duplicated
+- [x] Persistence callback behavior verified where uncovered
 
 ---
 
@@ -85,6 +85,7 @@
 | 2026-05-21 | Step 1 accessibility plan | Use role/name queries only. Assert `aria-expanded` and `aria-controls` on Board menu. Assert panel regions by aria-label. Do not add Escape test because component has no Escape handler; record as out-of-scope unless implemented later. |
 | 2026-05-21 | Step 1 risks | Avoid duplicating 34 existing tests; keep additions in `KhanectCanvasWorkspace.test.tsx`; do not add selectors unless role/text fail; mock Date-dependent IDs with flexible matchers; avoid browser/e2e scope. |
 | 2026-05-21 | Step 2 tests added | Added 2 tests for board menu accessibility/open-close/sections and starter shell opened from More→Start. Targeted workspace run: 36 passed. |
+| 2026-05-21 | Step 3 tests added | Added 3 tests for toolbar quick-create persistence, review panel custom sticky/section persistence, and review loading disabled no-save behavior. Targeted workspace run: 39 passed. |
 
 ---
 
