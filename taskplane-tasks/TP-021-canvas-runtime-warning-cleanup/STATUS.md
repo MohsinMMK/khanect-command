@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** S
 
@@ -24,9 +24,12 @@
 ### Step 1: Isolate ref warning source
 **Status:** 🟨 In Progress
 
+- [ ] TP-020 smoke artifact and current canvas smoke reproduction/component stack reviewed for isolation evidence
+- [ ] `CanvasInspector.tsx`, `button.tsx`, and `collapsible.tsx` inspected to map stack to exact source composition
+- [ ] Other `CollapsibleTrigger` usages checked to validate whether warning is canvas-specific `render={<Button />}`
 - [ ] Exact component composition that triggers `CollapsibleTrigger`/`Button` ref warning identified
 - [ ] Cause classified as missing `forwardRef`, invalid `asChild` child, or wrapper prop/ref mismatch
-- [ ] Minimal fix planned without changing visible canvas behavior
+- [ ] Minimal fix planned without changing visible canvas behavior, console filtering, or accessible button semantics
 - [ ] Targeted canvas tests run
 
 ---
@@ -64,6 +67,7 @@
 
 | ID | Step | Type | Result | Notes |
 |----|------|------|--------|-------|
+| R001 | Step 1 | plan | REQUEST CHANGES | Add concrete isolation/reproduction/component-stack tracing plan before implementation. |
 
 ---
 
@@ -96,3 +100,4 @@ _None yet._
 
 - Primary verification command: `cd apps/web && npm run test:canvas:e2e`.
 - Use `CANVAS_E2E_PORT=<free-port>` if default port is occupied.
+| 2026-05-21 17:52 | Review R001 | plan Step 1: UNKNOWN |
