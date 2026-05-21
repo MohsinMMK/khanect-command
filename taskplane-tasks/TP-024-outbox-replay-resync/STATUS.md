@@ -63,9 +63,22 @@
 
 ## Step 3: Implement reconnect resync path
 
+**Status:** 🟨 In Progress
+
 - [ ] Add REST/WebSocket resync behavior
 - [ ] Ensure stable event IDs and idempotent application
 - [ ] Add missed-event and snapshot fallback tests
+- [ ] Address R001 plan review reconnect algorithm details
+
+### Step 3 Plan
+
+- REST snapshot algorithm: parse optional `last_event_id` as UUID; invalid UUID is `cursor_unknown`. Build authoritative full snapshot exactly as existing endpoint does. Build meeting-scoped outbox queryset ordered by `(created_at, id)`. Compute current latest meeting event. If no cursor, return existing event list (limited 500) plus replay metadata with `replay_status="complete"`. If cursor exists and validates in same workspace+meeting scope, return events after cursor tuple only, limit 500, `has_more_events` true when more exist. If cursor unknown/wrong scope, return snapshot with `events=[]`, `replay_status="cursor_unknown"`, `replay_reason`, and latest current cursor so client trusts snapshot and resumes.
+- Replay response fields: `events`, `replay_status`, `replay_reason`, `latest_event_id`, `latest_event_created_at`, `replay_limit`, `has_more_events`. For truncated replay, `latest_event_id`/`latest_event_created_at` are latest included event, not global latest; client pages with that cursor. For complete/no events, latest fields are current latest meeting event if present.
+- Queryset/helper design: factor `meeting_outbox_events(meeting, artifact_ids=None)` or equivalent helper in views. It must prefer indexed `meeting_id=meeting.id`, include legacy fallback `aggregate_type="meeting"/aggregate_id`, artifact aggregate events for snapshot artifacts, and `payload__meeting_id`. Same helper drives cursor validation, latest cursor, and replay list.
+- Serializer contract: REST events use existing `OutboxEventSerializer` stable client-visible fields (`id`, `workspace`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `published_at`, `created_at`) and exclude dispatch internals (`status`, attempts, locks, errors). Event `id` is client idempotency key. REST replay includes failed/dead-letter/unpublished dispatch rows if meeting-scoped because DB events remain source of truth.
+- WebSocket behavior: keep WS notification-only. `MeetingConsumer.connect()` sends `connected` with `meeting_id`, `resync_required=true`, and `snapshot_url=/api/meetings/{id}/snapshot/`; optional client `last_event_id` query is echoed only as guidance, not replayed over WS.
+- WebSocket access: update consumer auth to allow workspace owner OR `WorkspaceMembership` member, matching REST workspace access; reject non-members.
+- Test matrix: valid cursor returns only missed events ordered `(created_at,id)` and `complete`; unknown/wrong-meeting/wrong-workspace cursor returns full snapshot fallback with empty events/latest cursor; >500 after cursor returns first 500, `truncated`, `has_more_events=true`, latest included cursor; failed/dead-letter/unpublished rows still appear in REST replay; WS member can connect and non-member rejected.
 
 ## Step 4: Verification
 
@@ -109,3 +122,4 @@
 | 2026-05-21 20:39 | Review R001 | code Step 2: UNKNOWN |
 | 2026-05-21 20:40 | Review R001 | code Step 2: UNKNOWN |
 | 2026-05-21 20:43 | Review R001 | code Step 2: APPROVE |
+| 2026-05-21 20:43 | Review R001 | plan Step 3: REVISE |
