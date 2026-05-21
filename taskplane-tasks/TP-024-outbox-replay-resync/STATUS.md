@@ -56,8 +56,8 @@
 - [x] Fix R001 code review: status eligible_count must exclude fresh in_progress rows
 - [x] Fix R001 code review: status eligibility must use dispatcher lock timeout
 - [x] Fix R001 code review: correct in_progress_count test expectation
-- [ ] Fix R001 code review: split oldest unpublished vs eligible ages
-- [ ] Update outbox operations doc for state machine
+- [x] Fix R001 code review: split oldest unpublished vs eligible ages
+- [x] Update outbox operations doc for state machine
 
 ## Step 3: Implement reconnect resync path
 

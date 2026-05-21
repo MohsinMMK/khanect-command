@@ -169,4 +169,5 @@ class OutboxDispatcherTests(TestCase):
 
         self.assertEqual(payload["outbox"]["in_progress_count"], 2)
         self.assertEqual(payload["outbox"]["eligible_count"], 0)
+        self.assertGreaterEqual(payload["outbox"]["oldest_unpublished_age_seconds"], 0)
         self.assertEqual(payload["outbox"]["oldest_eligible_age_seconds"], 0)

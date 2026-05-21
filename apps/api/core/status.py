@@ -104,10 +104,12 @@ def outbox_status_summary() -> dict[str, Any]:
     eligible = OutboxEvent.objects.filter(eligible_filter).order_by("created_at")
     sample = list(active[:limit])
     last_error_count = sum(1 for event in sample if event.last_error)
-    oldest = eligible.first()
-    oldest_age = int((now - oldest.created_at).total_seconds()) if oldest else 0
+    oldest_active = active.first()
+    oldest_eligible = eligible.first()
+    oldest_unpublished_age = int((now - oldest_active.created_at).total_seconds()) if oldest_active else 0
+    oldest_eligible_age = int((now - oldest_eligible.created_at).total_seconds()) if oldest_eligible else 0
     dead_letter_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.DEAD_LETTER).count()
-    degraded = bool(dead_letter_count) or bool(last_error_count) or bool(oldest and oldest_age > stale_after)
+    degraded = bool(dead_letter_count) or bool(last_error_count) or bool(oldest_eligible and oldest_eligible_age > stale_after)
     pending_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.PENDING).count()
     failed_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.FAILED).count()
     in_progress_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.IN_PROGRESS).count()
@@ -121,8 +123,8 @@ def outbox_status_summary() -> dict[str, Any]:
         "dead_letter_count": dead_letter_count,
         "eligible_count": eligible.count(),
         "last_error_count": last_error_count,
-        "oldest_unpublished_age_seconds": oldest_age,
-        "oldest_eligible_age_seconds": oldest_age,
+        "oldest_unpublished_age_seconds": oldest_unpublished_age,
+        "oldest_eligible_age_seconds": oldest_eligible_age,
         "degraded_after_seconds": stale_after,
         "status_limit": limit,
     }
