@@ -1,11 +1,11 @@
 # TP-021: Canvas Runtime Warning Cleanup — Status
 
-**Current Step:** Not Started
-**Status:** 🔵 Ready for Execution
+**Current Step:** Step 1: Isolate ref warning source
+**Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
 **Review Counter:** 0
-**Iteration:** 0
+**Iteration:** 1
 **Size:** S
 
 > **Hydration:** Checkboxes represent meaningful outcomes, not individual code changes. Workers expand steps when runtime discoveries warrant it — aim for 2-5 outcome-level items per step, not exhaustive implementation scripts.
@@ -13,16 +13,16 @@
 ---
 
 ### Step 0: Preflight
-**Status:** ⬜ Not Started
+**Status:** ✅ Complete
 
-- [ ] Required files and paths exist
-- [ ] TP-020 `.DONE` exists and warning evidence reviewed
-- [ ] Current warning reproduced or existing TP-020 console artifact used as baseline
+- [x] Required files and paths exist
+- [x] TP-020 `.DONE` exists and warning evidence reviewed
+- [x] Current warning reproduced or existing TP-020 console artifact used as baseline
 
 ---
 
 ### Step 1: Isolate ref warning source
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Exact component composition that triggers `CollapsibleTrigger`/`Button` ref warning identified
 - [ ] Cause classified as missing `forwardRef`, invalid `asChild` child, or wrapper prop/ref mismatch
@@ -80,6 +80,9 @@
 | Time | Event | Notes |
 |------|-------|-------|
 | 2026-05-21 | Task staged | Ready for `/orch taskplane-tasks/TP-021-canvas-runtime-warning-cleanup/PROMPT.md`. |
+| 2026-05-21 17:47 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-21 17:47 | Step 0 started | Preflight |
+| 2026-05-21 | Step 0 complete | Required files present; TP-020 .DONE and smoke JSON warning baseline reviewed. |
 
 ---
 
