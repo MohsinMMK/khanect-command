@@ -1,8 +1,8 @@
 # TP-024: Outbox Replay and WebSocket Resync — Status
 
-**Status:** 🟡 In Progress
+**Status:** ✅ Complete
 **Iteration:** 1
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 5: Delivery
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-21
@@ -15,7 +15,7 @@
 
 ## Step 1: Design replay contract
 
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Define outbox state/retry/dead-letter behavior
 - [x] Define reconnect resync API contract
@@ -91,6 +91,8 @@
 - [x] Run `git diff --check`
 
 ## Step 5: Delivery
+
+**Status:** ✅ Complete
 
 - [x] Update docs if affected
 - [x] Record follow-up gaps
