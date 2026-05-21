@@ -1,10 +1,10 @@
 # TP-021: Canvas Runtime Warning Cleanup — Status
 
-**Current Step:** Step 2: Apply minimal fix
+**Current Step:** Step 3: Testing & Verification
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** S
 
@@ -35,17 +35,17 @@
 ---
 
 ### Step 2: Apply minimal fix
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
-- [ ] Ref-safe component or usage change implemented
-- [ ] Accessible names, keyboard behavior, and button semantics preserved
-- [ ] Broad UI rewrites and shadcn preset churn avoided
-- [ ] Targeted canvas tests passing
+- [x] Ref-safe component or usage change implemented
+- [x] Accessible names, keyboard behavior, and button semantics preserved
+- [x] Broad UI rewrites and shadcn preset churn avoided
+- [x] Targeted canvas tests passing
 
 ---
 
 ### Step 3: Testing & Verification
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] FULL web test suite passing
 - [ ] Canvas browser smoke passing
@@ -69,6 +69,7 @@
 |----|------|------|--------|-------|
 | R001 | Step 1 | plan | REQUEST CHANGES | Add concrete isolation/reproduction/component-stack tracing plan before implementation. |
 | R002 | Step 1 | plan | APPROVE | Concrete isolation plan accepted. |
+| R003 | Step 2 | plan | APPROVE | ForwardRef Button fix approved. |
 
 ---
 
@@ -81,6 +82,7 @@
 | 2026-05-21 | Step 1 cause | Cause classified as missing `forwardRef` on UI `Button`; other `CollapsibleTrigger` usages render native trigger content and do not use `render={<Button />}`. |
 | 2026-05-21 | Step 1 minimal fix plan | Update `Button` wrapper to `React.forwardRef` to pass Base UI trigger refs through without changing `CanvasInspector` text, roles, keyboard behavior, or smoke console filtering. |
 | 2026-05-21 | Step 1 tests | `cd apps/web && npm run test -- src/canvas` passed: 12 files, 100 tests. |
+| 2026-05-21 | Step 2 fix | `Button` now forwards refs to Base UI `ButtonPrimitive`; targeted canvas tests passed: 12 files, 100 tests. |
 
 ---
 
@@ -95,6 +97,8 @@
 | 2026-05-21 | Review R001 | Step 1 plan requested changes; concrete isolation plan added. |
 | 2026-05-21 | Review R002 | Step 1 plan approved. |
 | 2026-05-21 | Step 1 complete | Warning isolated to non-ref-forwarding Button rendered by CanvasInspector CollapsibleTrigger. |
+| 2026-05-21 | Review R003 | Step 2 plan approved. |
+| 2026-05-21 | Step 2 complete | Minimal ref-forwarding Button fix implemented; targeted canvas tests pass. |
 
 ---
 
@@ -110,3 +114,4 @@ _None yet._
 - Use `CANVAS_E2E_PORT=<free-port>` if default port is occupied.
 | 2026-05-21 17:52 | Review R001 | plan Step 1: UNKNOWN |
 | 2026-05-21 17:53 | Review R002 | plan Step 1: APPROVE |
+| 2026-05-21 17:56 | Review R003 | plan Step 2: APPROVE |
