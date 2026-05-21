@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
-**Review Counter:** 5
+**Review Counter:** 6
 **Iteration:** 2
 **Size:** M
 
@@ -41,7 +41,7 @@
 ---
 
 ### Step 3: Implement toolbar/inspector component tests
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Toolbar accessibility/active/quick-create/export tests added
 - [x] Inspector collapsed/default/selection tests added where feasible
@@ -68,6 +68,8 @@
 | R001 | Code | 1 | REVISE then APPROVE | `.reviews/R001-code-step1.md` |
 | R003 | Plan | 2 | APPROVE | `.reviews/R003-plan-step2.md` |
 | R004 | Code | 2 | APPROVE | `.reviews/R004-code-step2.md` |
+| R005 | Plan | 3 | APPROVE | `.reviews/R005-plan-step3.md` |
+| R006 | Code | 3 | APPROVE | `.reviews/R006-code-step3.md` |
 
 ---
 
@@ -99,3 +101,4 @@ _None yet._
 | 2026-05-21 10:20 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-21 10:22 | Review R004 | code Step 2: APPROVE |
 | 2026-05-21 10:23 | Review R005 | plan Step 3: APPROVE |
+| 2026-05-21 10:25 | Review R006 | code Step 3: APPROVE |
