@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from core.consumers import user_can_access_meeting
-from core.models import Meeting, OutboxEvent, Workspace, WorkspaceMembership
+from core.models import GeneratedArtifact, Meeting, OutboxEvent, Workspace, WorkspaceMembership
 
 
 class OutboxReplayResyncTests(TestCase):
@@ -79,6 +79,39 @@ class OutboxReplayResyncTests(TestCase):
         self.assertEqual(len(body["events"]), 500)
         self.assertEqual(body["latest_event_id"], body["events"][-1]["id"])
         self.assertNotEqual(body["latest_event_id"], str(events[-1].id))
+
+    def test_snapshot_replays_legacy_artifact_events_beyond_snapshot_artifact_page(self):
+        artifacts = [
+            GeneratedArtifact.objects.create(
+                workspace=self.workspace,
+                meeting=self.meeting,
+                kind=GeneratedArtifact.Kind.MERMAID,
+                title=f"Artifact {index}",
+            )
+            for index in range(51)
+        ]
+        old_artifact = artifacts[0]
+        legacy_cursor = OutboxEvent.objects.create(
+            workspace=self.workspace,
+            aggregate_type="artifact",
+            aggregate_id=str(old_artifact.id),
+            event_type="artifact.cursor",
+            payload={"artifact_id": str(old_artifact.id)},
+        )
+        missed = OutboxEvent.objects.create(
+            workspace=self.workspace,
+            aggregate_type="artifact",
+            aggregate_id=str(old_artifact.id),
+            event_type="artifact.missed",
+            payload={"artifact_id": str(old_artifact.id)},
+        )
+
+        response = self.client.get(f"/api/meetings/{self.meeting.id}/snapshot/?last_event_id={legacy_cursor.id}")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["replay_status"], "complete")
+        self.assertEqual([event["id"] for event in body["events"]], [str(missed.id)])
 
     def test_snapshot_replays_failed_dead_letter_and_unpublished_events(self):
         cursor = self.make_event(event_type="meeting.cursor")

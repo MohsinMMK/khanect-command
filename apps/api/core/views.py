@@ -355,7 +355,8 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
 
 
 def meeting_outbox_queryset(meeting: Meeting, artifact_ids: list[str] | None = None):
-    artifact_ids = artifact_ids or []
+    if artifact_ids is None:
+        artifact_ids = [str(artifact_id) for artifact_id in GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).values_list("id", flat=True)]
     scope = (
         models.Q(meeting=meeting)
         | models.Q(aggregate_type="meeting", aggregate_id=str(meeting.id))
@@ -409,7 +410,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         commands = MeetingCommand.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         context_uploads = UploadedContext.objects.filter(workspace=meeting.workspace, status="ready").order_by("-created_at")[:50]
         replay_limit = 500
-        events_qs = meeting_outbox_queryset(meeting, artifact_ids)
+        events_qs = meeting_outbox_queryset(meeting)
         latest_current = events_qs.last()
         replay_status = "complete"
         replay_reason = ""

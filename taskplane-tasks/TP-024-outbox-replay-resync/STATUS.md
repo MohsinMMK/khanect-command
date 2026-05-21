@@ -69,7 +69,7 @@
 - [x] Ensure stable event IDs and idempotent application
 - [x] Add missed-event and snapshot fallback tests
 - [x] Address R001 plan review reconnect algorithm details
-- [ ] Fix R001 code review: replay legacy artifact events beyond snapshot artifact page
+- [x] Fix R001 code review: replay legacy artifact events beyond snapshot artifact page
 
 ### Step 3 Plan
 
