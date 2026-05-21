@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 1
 **Size:** S
 
@@ -47,10 +47,10 @@
 ### Step 3: Testing & Verification
 **Status:** 🟨 In Progress
 
-- [ ] FULL web test suite passing
-- [ ] Canvas browser smoke passing
-- [ ] Web build passing
-- [ ] Workflow references correct paths and commands
+- [x] FULL web test suite passing
+- [x] Canvas browser smoke passing
+- [x] Web build passing
+- [x] Workflow references correct paths and commands
 
 ---
 
@@ -83,6 +83,10 @@
 | 2026-05-21 | R001 plan review | Reviewer requested Playwright CI install use `npx playwright install --with-deps chromium` so Ubuntu runner has required system libraries. |
 | 2026-05-21 | R001 plan revision | CI command sequence updated to `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, `npm run build` from `apps/web`. |
 | 2026-05-21 | Step 2 workflow implementation | Added `.github/workflows/web-canvas-smoke.yml` with push/pull_request path filters, read-only contents permission, `npm ci`, Playwright Chromium with deps, web tests, canvas smoke, and build from `apps/web`. |
+| 2026-05-21 | Step 3 web tests | After `cd apps/web && npm ci`, `npm run test` passed: 22 files, 141 tests. |
+| 2026-05-21 | Step 3 canvas smoke | `cd apps/web && npm run test:canvas:e2e` passed. |
+| 2026-05-21 | Step 3 web build | `cd apps/web && npm run build` passed; Vite emitted existing large chunk warning only. |
+| 2026-05-21 | Step 3 workflow validation | Ruby YAML parse passed for `.github/workflows/web-canvas-smoke.yml`; workflow references `apps/web`, `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, and `npm run build`. |
 
 ---
 
@@ -109,3 +113,4 @@ _None yet._
 | 2026-05-21 18:17 | Review R001 | plan Step 1: UNKNOWN |
 | 2026-05-21 18:18 | Review R002 | plan Step 1: APPROVE |
 | 2026-05-21 18:19 | Review R003 | plan Step 2: APPROVE |
+| 2026-05-21 18:20 | Review R004 | plan Step 3: APPROVE |
