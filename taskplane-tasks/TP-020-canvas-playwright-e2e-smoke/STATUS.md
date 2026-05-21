@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 6
+**Review Counter:** 7
 **Iteration:** 2
 **Size:** M
 
@@ -52,6 +52,7 @@
 **Status:** ⬜ Not Started
 
 - [ ] Browser/e2e smoke run
+- [ ] Runtime port conflict handling verified for smoke script
 - [ ] Targeted canvas scripts run if available
 - [ ] Full web tests run
 - [ ] Web build run
@@ -126,3 +127,4 @@ _None yet._
 | 2026-05-21 14:04 | Exit intercept reprompt | Supervisor provided instructions (985 chars) — reprompting worker |
 | 2026-05-21 14:07 | Review R005 | code Step 2: REVISE |
 | 2026-05-21 14:08 | Review R006 | code Step 2: APPROVE |
+| 2026-05-21 14:10 | Review R007 | plan Step 3: APPROVE |

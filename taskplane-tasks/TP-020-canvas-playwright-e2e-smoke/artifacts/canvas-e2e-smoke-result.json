@@ -1,0 +1,36 @@
+{
+  "pass": false,
+  "startedAt": "2026-05-21T14:10:26.825Z",
+  "finishedAt": "2026-05-21T14:12:27.837Z",
+  "durationMs": 121012,
+  "url": "http://127.0.0.1:5174/#/canvas",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "engineStatus": "",
+  "objectCounts": {
+    "before": null,
+    "after": null
+  },
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "at": "2026-05-21T14:10:27.280Z"
+    }
+  ],
+  "pageErrors": [],
+  "unknownApiCalls": [],
+  "screenshotPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T182535/lane-1/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png",
+  "consoleLogPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T182535/lane-1/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-console.log",
+  "assertions": [],
+  "error": {
+    "message": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-khanect-canvas-host][data-canvas-status=\"ready\"]') to be visible\u001b[22m\n",
+    "stack": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-khanect-canvas-host][data-canvas-status=\"ready\"]') to be visible\u001b[22m\n\n    at main (/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T182535/lane-1/apps/web/e2e/canvas-smoke.mjs:167:16)"
+  },
+  "viteExit": {
+    "code": 1,
+    "signal": null
+  }
+}
