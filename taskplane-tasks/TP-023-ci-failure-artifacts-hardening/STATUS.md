@@ -1,9 +1,9 @@
 # TP-023: CI Failure Artifacts Hardening — Status
 
-**Status:** 🟡 In Progress
+**Status:** ✅ Complete
 **Iteration:** 1
-**Current Step:** Step 3: Verification
-**Last Updated:** 2026-05-21
+**Current Step:** Step 4: Delivery
+**Last Updated:** 2026-05-22
 **Created:** 2026-05-22
 
 ---
@@ -39,9 +39,9 @@
 
 ## Step 4: Delivery
 
-- [ ] Artifact behavior documented
-- [ ] Verification evidence recorded
-- [ ] `.DONE` created
+- [x] Artifact behavior documented
+- [x] Verification evidence recorded
+- [x] Runtime-managed `.DONE` left for orchestrator
 
 ---
 
@@ -75,6 +75,9 @@
 | 2026-05-22 | Step 3 web build | `cd apps/web && npm run build` passed; Vite emitted existing large-chunk warning only. |
 | 2026-05-22 | Step 3 diff check | `git diff --check` passed with no whitespace errors. |
 | 2026-05-22 | Step 3 workflow YAML | Ruby YAML parse passed; inspected lines confirm test → smoke → build remains before `Upload canvas smoke failure artifacts`, with `if: failure()` and `retention-days: 7`. |
+| 2026-05-22 | Step 4 artifact behavior | Workflow uploads `canvas-smoke-failure-artifacts` only on failed CI jobs; artifact includes smoke PNG, JSON result, and console log from `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/`; retention is 7 days; no secrets/dependencies/browser cache/build outputs included. |
+| 2026-05-22 | Step 4 verification evidence | Passed: `cd apps/web && npm run test -- --reporter=dot` (22 files, 141 tests), `npm run test:canvas:e2e`, `npm run build`, `git diff --check`, and Ruby YAML parse/inspection. |
+| 2026-05-22 | Step 4 completion marker | Worker did not create `.DONE` per runtime rule; orchestrator owns final `.DONE` creation after task status reaches complete. |
 
 ---
 
