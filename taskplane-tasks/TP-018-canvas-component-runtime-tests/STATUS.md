@@ -1,6 +1,6 @@
 # TP-018: Canvas Component Runtime Tests — Status
 
-**Current Step:** Step 3: Implement toolbar/inspector component tests
+**Current Step:** Step 4: Verification and delivery
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
@@ -50,14 +50,14 @@
 ---
 
 ### Step 4: Verification and delivery
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Targeted component/runtime tests run
-- [ ] Full web tests run
-- [ ] Web build run
-- [ ] `git diff --check` run
-- [ ] Final counts/commands recorded
-- [ ] `.DONE` created after passing
+- [x] Targeted component/runtime tests run
+- [x] Full web tests run
+- [x] Web build run
+- [x] `git diff --check` run
+- [x] Final counts/commands recorded
+- [x] `.DONE` created after passing (runtime-managed; not created by worker per taskplane instructions)
 
 ---
 
@@ -86,6 +86,7 @@
 | 2026-05-21 | Step 1 toolbar/inspector plan | Create dedicated `CanvasToolbar.test.tsx` for toolbar landmark/role names, active `aria-pressed`, tool click, quick-create callbacks, board menu, delete/clear, and PNG/SVG export callbacks. Create `CanvasInspector.test.tsx` for collapsed default/no-selection board state, opens with selected object, evidence/regenerate controls, review comment/annotation/vote callbacks, and role/text queries. |
 | 2026-05-21 | Step 1 npm script decision | No package.json script needed; existing Vitest supports file-targeted runs for focused canvas component/runtime coverage. |
 | 2026-05-21 | Step 1 plan risks | Risks: jsdom/Excalidraw mocks may hide real browser behavior, so keep tests focused on host/component contracts; avoid duplicating existing export-success and crash-regression assertions to reduce brittleness. |
+| 2026-05-21 | Step 4 verification | Targeted canvas tests passed: `npm run test -- src/canvas/CanvasEngineHost.test.tsx src/canvas/CanvasToolbar.test.tsx src/canvas/CanvasInspector.test.tsx src/canvas/KhanectCanvasWorkspace.test.tsx` = 4 files, 58 tests. Full web tests passed: `npm run test` = 22 files, 136 tests. `npm run build` passed after test type casts; Vite large chunk warning only. `git diff --check` passed. |
 
 ---
 

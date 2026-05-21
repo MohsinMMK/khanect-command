@@ -149,7 +149,7 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
     mockApi.getSceneElementsIncludingDeleted.mockReturnValue([
       { id: "rect", type: "rectangle" },
       { id: "text", type: "text" },
-    ]);
+    ] as never);
 
     render(<CanvasEngineHost command={{ id: 12, type: "delete-selected" }} />);
     await act(async () => {});
@@ -179,17 +179,17 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
     await act(async () => {});
     expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 1.1 } } });
 
-    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 3 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 });
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 3 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 } as never);
     rerender(<CanvasEngineHost navigationRequest={{ id: 22, type: "zoom-in" }} />);
     await act(async () => {});
     expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 3 } } });
 
-    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 0.25 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 });
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 0.25 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 } as never);
     rerender(<CanvasEngineHost navigationRequest={{ id: 23, type: "zoom-out" }} />);
     await act(async () => {});
     expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 0.25 } } });
 
-    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 2 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 });
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 2 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 } as never);
     rerender(<CanvasEngineHost navigationRequest={{ id: 24, type: "zoom-reset" }} />);
     await act(async () => {});
     expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 1 } } });
