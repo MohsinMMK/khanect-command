@@ -1,7 +1,7 @@
 # TP-024: Outbox Replay and WebSocket Resync — Status
 
 **Status:** ✅ Complete
-**Iteration:** 1
+**Iteration:** 2
 **Current Step:** Step 5: Delivery
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
@@ -138,3 +138,7 @@
 
 | 2026-05-21 20:54 | Exit intercept reprompt | Supervisor provided instructions (276 chars) — reprompting worker |
 | 2026-05-21 20:54 | Exit intercept reprompt | Supervisor provided instructions (174 chars) — reprompting worker |
+| 2026-05-21 20:55 | Exit intercept close | Supervisor directed session close: "close" |
+| 2026-05-21 20:55 | Worker iter 1 | done in 1746s, tools: 189 |
+| 2026-05-21 20:55 | No progress | Iteration 1: 0 new checkboxes (1/3 stall limit) |
+| 2026-05-21 20:55 | Step 0 started | Preflight |
