@@ -15,10 +15,25 @@
 
 ## Step 1: Design replay contract
 
+**Status:** 🟨 In Progress
+
 - [ ] Define outbox state/retry/dead-letter behavior
 - [ ] Define reconnect resync API contract
 - [ ] Decide schema/index changes
 - [ ] Plan review complete
+
+### Step 1 Contract Draft
+
+- Outbox states: `pending` = eligible when `next_attempt_at <= now`; `in_progress` = claimed briefly by dispatcher via `locked_at`/`locked_by`; `published` = delivered to Channels with `published_at`; `failed` = transient failure, retryable after `next_attempt_at`; `dead_letter` = terminal after max attempts, excluded from automatic dispatch and counted separately from active backlog.
+- Transitions: create -> `pending`; claim eligible `pending|failed` -> `in_progress`; send success -> `published`; send failure with attempts < max -> `failed`; send failure with attempts >= max -> `dead_letter`; stale `in_progress` older than lock timeout -> eligible for reclaim as failed/pending by dispatcher. Success/failure updates must filter by claimed row identity/status to avoid races.
+- Retry fields/defaults: `status` default `pending`; `next_attempt_at` nullable/default now semantics; `last_attempt_at`; `locked_at`; `locked_by`; `dead_lettered_at`; `max_attempts` default 5. Each failure increments `attempts`, stores sanitized/truncated `last_error`, computes exponential-ish retry delay capped for MVP (e.g. 5s, 30s, 2m, 5m), and dead-letters on 5th failed attempt.
+- Dispatcher contract: atomically claim small batch with `select_for_update(skip_locked=True)` and save claim inside short DB transaction; commit; send Channels message outside transaction; atomically mark success/failure for claimed row. Dispatcher selects `pending|failed` rows where `published_at is null`, `dead_lettered_at is null`, `next_attempt_at <= now`, plus stale `in_progress` rows beyond lock timeout. Dead-letter rows do not block active backlog but appear in status/ops.
+- Manual replay: pending/failed rows auto replay. Dead-letter rows require explicit DB/admin intervention in MVP (documented) by resetting status/attempts/next_attempt_at; no public replay endpoint in scope.
+- Reconnect REST contract: `GET /api/meetings/{id}/snapshot/?last_event_id=<uuid>` keeps full snapshot as source of truth and adds replay metadata. Response includes existing snapshot fields plus `events`, `replay_status`, `latest_event_id`, `latest_event_created_at`, `replay_limit`, and optional `replay_reason`.
+- Replay ordering/cursor: use stable event UUID for idempotent client application, but order by `(created_at, id)` for deterministic replay. If `last_event_id` belongs to same workspace+meeting event set, replay events after that tuple, limited to 500. If absent, keep current first-page/full snapshot behavior but include latest cursor. If unknown/not in meeting scope, return snapshot with `replay_status="cursor_unknown"` and events after fallback omitted or capped; client must trust snapshot then resume from latest cursor.
+- Replay statuses: `complete` when all events after cursor fit limit; `truncated` when more than limit, client should refresh snapshot and advance to latest included event; `cursor_unknown` when cursor cannot be validated; `snapshot_required` reserved for future retention/window failures. WebSocket `connected` message may echo guidance to call snapshot with last seen id; database snapshot remains authoritative.
+- Schema/index decision: migration required. Add `status`, `next_attempt_at`, `last_attempt_at`, `locked_at`, `locked_by`, `dead_lettered_at`, `max_attempts`; keep `published_at`, `attempts`, `last_error` for compatibility/observability. Add indexes for dispatcher eligibility `(status, next_attempt_at, created_at)` and deterministic replay `(workspace, created_at, id)` plus existing publish index retained or replaced as appropriate.
+- Tests planned: success marks `published` atomically; transient failure becomes `failed` with retry schedule; max attempts becomes `dead_letter` and excluded from auto dispatch; failed eligible row replays with same event id/payload shape; snapshot with valid `last_event_id` returns missed events ordered by `(created_at,id)` and latest cursor; unknown/truncated cursor returns snapshot guidance.
 
 ## Step 2: Implement durable outbox replay
 
@@ -65,3 +80,4 @@
 
 | 2026-05-21 20:26 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 20:26 | Step 0 started | Preflight |
+| 2026-05-21 20:27 | Review R001 | plan Step 1: UNKNOWN |
