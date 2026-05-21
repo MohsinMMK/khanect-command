@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** S
 
@@ -27,6 +27,7 @@
 - [x] Package manager and lockfile strategy detected for `apps/web`
 - [x] New workflow vs existing workflow decision documented
 - [x] Playwright Chromium install planned without committed browser binaries
+- [ ] R001: Playwright Chromium install includes CI OS dependencies
 - [x] Cache/install strategy planned as simple and deterministic
 - [x] YAML syntax validation approach identified
 
@@ -79,6 +80,7 @@
 | 2026-05-21 | Step 1 browser install plan | CI will run `npx playwright install chromium` after `npm ci` from `apps/web`; browser cache stays on runner and no Playwright binaries are committed. |
 | 2026-05-21 | Step 1 cache/install plan | Use `actions/setup-node@v4` with Node 24 and npm cache keyed to `apps/web/package-lock.json`; avoid extra browser cache complexity for deterministic first CI gate. |
 | 2026-05-21 | Step 1 YAML validation plan | Validate generated workflow with Ruby `YAML.load_file` because Ruby is available locally and no project YAML parser dependency exists. |
+| 2026-05-21 | R001 plan review | Reviewer requested Playwright CI install use `npx playwright install --with-deps chromium` so Ubuntu runner has required system libraries. |
 
 ---
 
@@ -101,4 +103,5 @@ _None yet._
 ## Notes
 
 - Expected local commands: `cd apps/web && npm run test`, `cd apps/web && npm run test:canvas:e2e`, `cd apps/web && npm run build`.
-- CI should install Playwright Chromium with `npx playwright install chromium` or equivalent before smoke.
+- CI should install Playwright Chromium with OS dependencies via `npx playwright install --with-deps chromium` before smoke.
+| 2026-05-21 18:17 | Review R001 | plan Step 1: UNKNOWN |
