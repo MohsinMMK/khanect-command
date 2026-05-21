@@ -1,4 +1,4 @@
-import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KhanectCanvasWorkspace } from "./KhanectCanvasWorkspace";
@@ -110,6 +110,45 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByLabelText("Canvas board menu")).toHaveTextContent("Create, import, export");
     expect(screen.getByLabelText("Canvas template catalog")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close board menu" })).toBeInTheDocument();
+  });
+
+  it("exposes accessible board menu sections and closes without leaving stale state", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    const boardMenuButton = screen.getByRole("button", { name: "Board menu" });
+    expect(boardMenuButton).toHaveAttribute("aria-expanded", "false");
+    expect(boardMenuButton).toHaveAttribute("aria-controls", "canvas-board-menu");
+
+    await user.click(boardMenuButton);
+
+    expect(boardMenuButton).toHaveAttribute("aria-expanded", "true");
+    const sections = screen.getByLabelText("Canvas board menu sections");
+    for (const name of ["Start", "Frames", "Templates", "Library", "Review", "Layout", "Mermaid", "AI JSON"]) {
+      expect(sections).toContainElement(screen.getByRole("button", { name }));
+    }
+
+    await user.click(screen.getByRole("button", { name: "Close board menu" }));
+
+    expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
+    expect(boardMenuButton).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows default starter shell controls from the board menu without replacing canvas content", async () => {
+    const user = userEvent.setup();
+    render(<KhanectCanvasWorkspace />);
+
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(screen.getByText("Blank canvas")).toBeInTheDocument();
+    expect(screen.getByText("Tool: select")).toBeInTheDocument();
+    expect(screen.getByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).toBeInTheDocument();
+    expect(screen.getByText(/Edits save to a versioned meeting scene/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload image" })).toBeDisabled();
+    expect(screen.getAllByText("Paste or drop images here. URLs unsupported.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("PNG/SVG export smoke ready").length).toBeGreaterThan(0);
+    expect(mockHost.latestProps?.command).toBeNull();
   });
 
   it("renders searchable technical library and inserts editable library symbols", async () => {
@@ -740,6 +779,105 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getAllByText("Draw something before exporting Khanect Canvas.").length).toBeGreaterThan(0);
 
     confirmSpy.mockRestore();
+  });
+
+  it("persists toolbar quick-create Sticky, Section, and Frame payloads", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({
+      scene: scene({
+        scene_json: {
+          elements: [{ id: "manual-note", type: "text", text: "Manual survives" }],
+          appState: { zoom: { value: 1 } },
+          files: {},
+        } as CanvasSceneJson,
+      }),
+      saveState: "saved",
+      scheduleSave,
+    });
+    render(<KhanectCanvasWorkspace />);
+
+    await user.click(screen.getByRole("button", { name: "Add sticky note" }));
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "manual-note", text: "Manual survives" }),
+        expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "review_widget", review: expect.objectContaining({ kind: "sticky", stickyCategory: "theme" }) }) }) }),
+        expect.objectContaining({ text: "Follow up with owner on open question" }),
+      ]),
+    }));
+    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+
+    await user.click(screen.getByRole("button", { name: "Add section" }));
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "manual-note", text: "Manual survives" }),
+        expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "review_widget", review: expect.objectContaining({ kind: "section", sectionType: "decisions" }) }) }) }),
+      ]),
+      khanect: expect.objectContaining({ reviewWidgets: expect.objectContaining({ sectionWidgets: expect.objectContaining({ decisions: expect.any(String) }) }) }),
+    }));
+
+    await user.click(screen.getByRole("button", { name: "Add frame" }));
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ id: "manual-note", text: "Manual survives" }),
+        expect.objectContaining({ type: "frame", customData: expect.objectContaining({ khanect: expect.objectContaining({ frame: expect.objectContaining({ name: "Beta readiness frame" }) }) }) }),
+        expect.objectContaining({ type: "text", text: "Beta readiness frame" }),
+      ]),
+      khanect: expect.objectContaining({ exports: expect.objectContaining({ frames: expect.any(Array) }) }),
+    }));
+    expect(scheduleSave).toHaveBeenCalledTimes(3);
+  });
+
+  it("persists review panel sticky text and section widget insertions", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ saveState: "saved", scheduleSave });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Review");
+
+    const reviewPanel = screen.getByLabelText("Review widgets panel");
+    await user.clear(within(reviewPanel).getByLabelText("Sticky note text"));
+    await user.type(within(reviewPanel).getByLabelText("Sticky note text"), "Decision: approve beta rollout");
+    await user.click(within(reviewPanel).getByRole("button", { name: "Add sticky note" }));
+
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ text: "Decision: approve beta rollout" }),
+        expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ review: expect.objectContaining({ kind: "sticky", priority: "medium" }) }) }) }),
+      ]),
+    }));
+    expect(screen.getByRole("status")).toHaveTextContent("Added sticky note.");
+
+    await user.click(within(reviewPanel).getByRole("button", { name: "Risks" }));
+
+    expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
+      elements: expect.arrayContaining([
+        expect.objectContaining({ text: "Decision: approve beta rollout" }),
+        expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ review: expect.objectContaining({ kind: "section", sectionType: "risks" }) }) }) }),
+        expect.objectContaining({ text: "Risks\n\nAdd notes here" }),
+      ]),
+      khanect: expect.objectContaining({ reviewWidgets: expect.objectContaining({ sectionWidgets: expect.objectContaining({ risks: expect.any(String) }) }) }),
+    }));
+    expect(screen.getByRole("status")).toHaveTextContent("Added Risks section widget.");
+    expect(scheduleSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps review insertions disabled while meeting scene is loading", async () => {
+    const user = userEvent.setup();
+    const scheduleSave = vi.fn();
+    setPersistence({ saveState: "loading", scheduleSave });
+    render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
+    await openCanvasPanel(user, "Review");
+
+    const reviewPanel = screen.getByLabelText("Review widgets panel");
+    expect(screen.getByText("Loading saved canvas scene…")).toBeInTheDocument();
+    expect(within(reviewPanel).getByRole("button", { name: "Add sticky note" })).toBeDisabled();
+    expect(within(reviewPanel).getByRole("button", { name: "Cluster stickies" })).toBeDisabled();
+    expect(within(reviewPanel).getByRole("button", { name: "Decisions" })).toBeDisabled();
+
+    await user.click(within(reviewPanel).getByRole("button", { name: "Add sticky note" }));
+
+    expect(scheduleSave).not.toHaveBeenCalled();
   });
 
   it("does not clear canvas when confirmation is cancelled", async () => {
