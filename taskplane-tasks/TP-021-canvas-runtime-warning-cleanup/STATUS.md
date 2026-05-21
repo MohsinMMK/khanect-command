@@ -1,10 +1,10 @@
 # TP-021: Canvas Runtime Warning Cleanup — Status
 
-**Current Step:** Step 1: Isolate ref warning source
+**Current Step:** Step 2: Apply minimal fix
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** S
 
@@ -22,20 +22,20 @@
 ---
 
 ### Step 1: Isolate ref warning source
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
-- [ ] TP-020 smoke artifact and current canvas smoke reproduction/component stack reviewed for isolation evidence
-- [ ] `CanvasInspector.tsx`, `button.tsx`, and `collapsible.tsx` inspected to map stack to exact source composition
-- [ ] Other `CollapsibleTrigger` usages checked to validate whether warning is canvas-specific `render={<Button />}`
-- [ ] Exact component composition that triggers `CollapsibleTrigger`/`Button` ref warning identified
-- [ ] Cause classified as missing `forwardRef`, invalid `asChild` child, or wrapper prop/ref mismatch
-- [ ] Minimal fix planned without changing visible canvas behavior, console filtering, or accessible button semantics
-- [ ] Targeted canvas tests run
+- [x] TP-020 smoke artifact and current canvas smoke reproduction/component stack reviewed for isolation evidence
+- [x] `CanvasInspector.tsx`, `button.tsx`, and `collapsible.tsx` inspected to map stack to exact source composition
+- [x] Other `CollapsibleTrigger` usages checked to validate whether warning is canvas-specific `render={<Button />}`
+- [x] Exact component composition that triggers `CollapsibleTrigger`/`Button` ref warning identified
+- [x] Cause classified as missing `forwardRef`, invalid `asChild` child, or wrapper prop/ref mismatch
+- [x] Minimal fix planned without changing visible canvas behavior, console filtering, or accessible button semantics
+- [x] Targeted canvas tests run
 
 ---
 
 ### Step 2: Apply minimal fix
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Ref-safe component or usage change implemented
 - [ ] Accessible names, keyboard behavior, and button semantics preserved
@@ -68,6 +68,7 @@
 | ID | Step | Type | Result | Notes |
 |----|------|------|--------|-------|
 | R001 | Step 1 | plan | REQUEST CHANGES | Add concrete isolation/reproduction/component-stack tracing plan before implementation. |
+| R002 | Step 1 | plan | APPROVE | Concrete isolation plan accepted. |
 
 ---
 
@@ -76,6 +77,10 @@
 | Date | Item | Notes |
 |------|------|-------|
 | 2026-05-21 | Task created | Follow-up from TP-020 remaining gap: browser smoke JSON captured non-blocking React ref warning from `CollapsibleTrigger`/`Button`. |
+| 2026-05-21 | Step 1 isolation | Reproduced with `CANVAS_E2E_PORT=5176 npm run test:canvas:e2e`; stack maps to `CanvasInspector.tsx` collapsed inspector trigger using `<CollapsibleTrigger render={<Button ... />}>` with non-ref-forwarding `Button`. |
+| 2026-05-21 | Step 1 cause | Cause classified as missing `forwardRef` on UI `Button`; other `CollapsibleTrigger` usages render native trigger content and do not use `render={<Button />}`. |
+| 2026-05-21 | Step 1 minimal fix plan | Update `Button` wrapper to `React.forwardRef` to pass Base UI trigger refs through without changing `CanvasInspector` text, roles, keyboard behavior, or smoke console filtering. |
+| 2026-05-21 | Step 1 tests | `cd apps/web && npm run test -- src/canvas` passed: 12 files, 100 tests. |
 
 ---
 
@@ -87,6 +92,9 @@
 | 2026-05-21 17:47 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 17:47 | Step 0 started | Preflight |
 | 2026-05-21 | Step 0 complete | Required files present; TP-020 .DONE and smoke JSON warning baseline reviewed. |
+| 2026-05-21 | Review R001 | Step 1 plan requested changes; concrete isolation plan added. |
+| 2026-05-21 | Review R002 | Step 1 plan approved. |
+| 2026-05-21 | Step 1 complete | Warning isolated to non-ref-forwarding Button rendered by CanvasInspector CollapsibleTrigger. |
 
 ---
 
@@ -101,3 +109,4 @@ _None yet._
 - Primary verification command: `cd apps/web && npm run test:canvas:e2e`.
 - Use `CANVAS_E2E_PORT=<free-port>` if default port is occupied.
 | 2026-05-21 17:52 | Review R001 | plan Step 1: UNKNOWN |
+| 2026-05-21 17:53 | Review R002 | plan Step 1: APPROVE |
