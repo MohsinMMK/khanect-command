@@ -83,7 +83,7 @@ const canvasTools: Array<{
   },
 ];
 
-interface CanvasToolbarProps {
+export interface CanvasToolbarProps {
   activeTool: CanvasToolId;
   onToolChange: (tool: CanvasToolId) => void;
   onDeleteSelected: () => void;

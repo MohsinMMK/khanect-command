@@ -1,10 +1,10 @@
 # TP-018: Canvas Component Runtime Tests — Status
 
-**Current Step:** Step 2: Implement CanvasEngineHost runtime tests
+**Current Step:** Step 3: Implement toolbar/inspector component tests
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
-**Review Counter:** 4
+**Review Counter:** 5
 **Iteration:** 2
 **Size:** M
 
@@ -41,11 +41,11 @@
 ---
 
 ### Step 3: Implement toolbar/inspector component tests
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Toolbar accessibility/active/quick-create/export tests added
-- [ ] Inspector collapsed/default/selection tests added where feasible
-- [ ] Role/text queries used where possible
+- [x] Toolbar accessibility/active/quick-create/export tests added
+- [x] Inspector collapsed/default/selection tests added where feasible
+- [x] Role/text queries used where possible
 
 ---
 
@@ -98,3 +98,4 @@ _None yet._
 | 2026-05-21 10:19 | Review R002 | code Step 1: APPROVE |
 | 2026-05-21 10:20 | Review R003 | plan Step 2: APPROVE |
 | 2026-05-21 10:22 | Review R004 | code Step 2: APPROVE |
+| 2026-05-21 10:23 | Review R005 | plan Step 3: APPROVE |
