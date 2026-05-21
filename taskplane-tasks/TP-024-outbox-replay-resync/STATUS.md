@@ -92,9 +92,9 @@
 
 ## Step 5: Delivery
 
-- [ ] Update docs if affected
-- [ ] Record follow-up gaps
-- [ ] Create `.DONE`
+- [x] Update docs if affected
+- [x] Record follow-up gaps
+- [x] Defer `.DONE` creation to runtime (agent must not create `.DONE`)
 
 ## Reviews
 
