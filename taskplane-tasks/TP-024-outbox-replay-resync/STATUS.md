@@ -63,7 +63,7 @@
 
 ## Step 3: Implement reconnect resync path
 
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Add REST/WebSocket resync behavior
 - [x] Ensure stable event IDs and idempotent application
@@ -126,3 +126,4 @@
 | 2026-05-21 20:43 | Review R001 | plan Step 3: REVISE |
 | 2026-05-21 20:45 | Review R001 | plan Step 3: APPROVE |
 | 2026-05-21 20:48 | Review R001 | code Step 3: REVISE |
+| 2026-05-21 20:50 | Review R001 | code Step 3: APPROVE |
