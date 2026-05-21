@@ -57,9 +57,9 @@
 ### Step 4: Documentation & Delivery
 **Status:** 🟨 In Progress
 
-- [ ] Discoveries logged in `STATUS.md`
-- [ ] Final workflow trigger and command sequence documented
-- [ ] CI caveats recorded only if future work remains
+- [x] Discoveries logged in `STATUS.md`
+- [x] Final workflow trigger and command sequence documented
+- [x] CI caveats recorded only if future work remains
 
 ---
 
@@ -87,6 +87,7 @@
 | 2026-05-21 | Step 3 canvas smoke | `cd apps/web && npm run test:canvas:e2e` passed. |
 | 2026-05-21 | Step 3 web build | `cd apps/web && npm run build` passed; Vite emitted existing large chunk warning only. |
 | 2026-05-21 | Step 3 workflow validation | Ruby YAML parse passed for `.github/workflows/web-canvas-smoke.yml`; workflow references `apps/web`, `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, and `npm run build`. |
+| 2026-05-21 | Step 4 documentation | STATUS discoveries now record package strategy, workflow decision, Playwright OS-deps revision, implementation path, and verification outputs. |
 
 ---
 
@@ -108,8 +109,10 @@ _None yet._
 
 ## Notes
 
-- Expected local commands: `cd apps/web && npm run test`, `cd apps/web && npm run test:canvas:e2e`, `cd apps/web && npm run build`.
-- CI should install Playwright Chromium with OS dependencies via `npx playwright install --with-deps chromium` before smoke.
+- Final workflow: `.github/workflows/web-canvas-smoke.yml` runs on `push` and `pull_request` when `apps/web/**` or the workflow file changes.
+- Final CI command sequence from `apps/web`: `npm ci`; `npx playwright install --with-deps chromium`; `npm run test`; `npm run test:canvas:e2e`; `npm run build`.
+- Local verification passed: `cd apps/web && npm run test`; `cd apps/web && npm run test:canvas:e2e`; `cd apps/web && npm run build`; Ruby YAML parse for workflow.
+- No new CI caveats or future-work items discovered; `taskplane-tasks/CONTEXT.md` unchanged.
 | 2026-05-21 18:17 | Review R001 | plan Step 1: UNKNOWN |
 | 2026-05-21 18:18 | Review R002 | plan Step 1: APPROVE |
 | 2026-05-21 18:19 | Review R003 | plan Step 2: APPROVE |
