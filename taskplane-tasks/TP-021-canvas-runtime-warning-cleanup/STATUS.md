@@ -110,6 +110,8 @@
 | 2026-05-21 | Step 3 complete | Full tests, canvas smoke, clean smoke artifact review, and web build passed. |
 | 2026-05-21 | Step 4 complete | Discoveries, TP-020 warning-gap resolution, and verification commands documented. |
 | 2026-05-21 | Task complete | TP-021 complete; runtime should create `.DONE`. |
+| 2026-05-21 18:00 | Worker iter 1 | done in 749s, tools: 99 |
+| 2026-05-21 18:00 | Task complete | .DONE created |
 
 ---
 
