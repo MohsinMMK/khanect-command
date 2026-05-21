@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 4
+**Review Counter:** 5
 **Iteration:** 2
 **Size:** M
 
@@ -43,6 +43,8 @@
 - [x] Auth/session/API deterministic or documented
 - [x] Required assertions implemented
 - [x] Screenshot + JSON artifact output implemented
+- [ ] R005 board menu locator uses actual aside/complementary selector
+- [ ] R005 sticky note click scoped to intended Review panel button
 
 ---
 
@@ -119,3 +121,4 @@ _None yet._
 | 2026-05-21 13:56 | Review R004 | plan Step 2: APPROVE |
 
 | 2026-05-21 14:04 | Exit intercept reprompt | Supervisor provided instructions (985 chars) — reprompting worker |
+| 2026-05-21 14:07 | Review R005 | code Step 2: REVISE |
