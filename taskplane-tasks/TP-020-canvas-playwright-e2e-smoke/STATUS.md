@@ -1,11 +1,11 @@
 # TP-020: Canvas Playwright E2E Smoke — Status
 
-**Current Step:** Step 1: Plan deterministic E2E smoke
+**Current Step:** Step 2: Implement browser smoke
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 1
-**Iteration:** 1
+**Review Counter:** 3
+**Iteration:** 2
 **Size:** M
 
 ---
@@ -21,7 +21,7 @@
 ---
 
 ### Step 1: Plan deterministic E2E smoke
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Mocked auth/API or prerequisite strategy defined
 - [x] Server lifecycle defined
@@ -36,7 +36,7 @@
 ---
 
 ### Step 2: Implement browser smoke
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Committed Playwright smoke script/test added
 - [ ] npm script added
@@ -74,6 +74,8 @@
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
 | R001 | plan | Step 1 | REVISE | `.reviews/R001-plan-step1.md` |
+| R002 | plan | Step 1 | APPROVE | `.reviews/R002-plan-step1.md` |
+| R003 | code | Step 1 | APPROVE | `.reviews/R003-code-step1.md` |
 
 ---
 
@@ -105,4 +107,12 @@ _None yet._
 | 2026-05-21 12:55 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 12:55 | Step 0 started | Baseline browser proof review |
 | 2026-05-21 | Step 0 complete | Baseline artifacts/scripts/prerequisites recorded |
+| 2026-05-21 | Review R001 | plan Step 1: REVISE |
+| 2026-05-21 | Review R002 | plan Step 1: APPROVE |
+| 2026-05-21 | Review R003 | code Step 1: APPROVE |
+| 2026-05-21 | Step 1 complete | Deterministic smoke plan approved |
 | 2026-05-21 12:59 | Review R001 | plan Step 1: UNKNOWN |
+| 2026-05-21 13:00 | Review R002 | plan Step 1: APPROVE |
+| 2026-05-21 13:01 | Review R003 | code Step 1: APPROVE |
+
+| 2026-05-21 13:55 | Worker iter 1 | done in 3595s, tools: 56 |
