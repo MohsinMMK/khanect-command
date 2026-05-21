@@ -17,11 +17,11 @@
 
 **Status:** 🟨 In Progress
 
-- [ ] Define outbox state/retry/dead-letter behavior
-- [ ] Define reconnect resync API contract
-- [ ] Decide schema/index changes
-- [ ] Address R001 plan review clarifications
-- [ ] Plan review complete
+- [x] Define outbox state/retry/dead-letter behavior
+- [x] Define reconnect resync API contract
+- [x] Decide schema/index changes
+- [x] Address R001 plan review clarifications
+- [x] Plan review complete
 
 ### Step 1 Contract Draft
 
@@ -77,7 +77,7 @@
 
 | Step | Type | Status | Notes |
 |------|------|--------|-------|
-| Step 1 | Plan | Pending | Plan-review checkpoint |
+| Step 1 | Plan | APPROVE | R001 approved after clarifications |
 | Step 4 | Code | Pending | Review whole implementation before delivery |
 
 ## Discoveries
@@ -95,3 +95,4 @@
 | 2026-05-21 20:26 | Step 0 started | Preflight |
 | 2026-05-21 20:27 | Review R001 | plan Step 1: UNKNOWN |
 | 2026-05-21 20:29 | Review R001 | plan Step 1: REVISE |
+| 2026-05-21 20:30 | Review R001 | plan Step 1: APPROVE |
