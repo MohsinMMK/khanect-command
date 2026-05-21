@@ -55,7 +55,7 @@
 - [x] Add replay/dead-letter tests
 - [x] Fix R001 code review: status eligible_count must exclude fresh in_progress rows
 - [x] Fix R001 code review: status eligibility must use dispatcher lock timeout
-- [ ] Fix R001 code review: correct in_progress_count test expectation
+- [x] Fix R001 code review: correct in_progress_count test expectation
 
 ## Step 3: Implement reconnect resync path
 
