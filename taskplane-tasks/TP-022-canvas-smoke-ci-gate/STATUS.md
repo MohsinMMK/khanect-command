@@ -1,10 +1,10 @@
 # TP-022: Canvas Smoke CI Gate — Status
 
-**Current Step:** Step 1: Design CI gate
+**Current Step:** Step 2: Implement workflow
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 1
+**Review Counter:** 2
 **Iteration:** 1
 **Size:** S
 
@@ -22,7 +22,7 @@
 ---
 
 ### Step 1: Design CI gate
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Package manager and lockfile strategy detected for `apps/web`
 - [x] New workflow vs existing workflow decision documented
@@ -34,7 +34,7 @@
 ---
 
 ### Step 2: Implement workflow
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] CI workflow added for web tests/build/canvas smoke on pull request and push
 - [ ] Dependencies installed from correct app directory with lockfile-safe command where possible
@@ -106,3 +106,4 @@ _None yet._
 - Expected local commands: `cd apps/web && npm run test`, `cd apps/web && npm run test:canvas:e2e`, `cd apps/web && npm run build`.
 - CI should install Playwright Chromium with OS dependencies via `npx playwright install --with-deps chromium` before smoke.
 | 2026-05-21 18:17 | Review R001 | plan Step 1: UNKNOWN |
+| 2026-05-21 18:18 | Review R002 | plan Step 1: APPROVE |
