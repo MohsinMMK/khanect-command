@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 1: Plan artifact strategy
+**Current Step:** Step 2: Implement workflow hardening
 **Last Updated:** 2026-05-21
 **Created:** 2026-05-22
 
@@ -24,10 +24,10 @@
 
 ## Step 2: Implement workflow hardening
 
-- [ ] Add failure-only artifact upload step
-- [ ] Keep TP-022 command sequence intact
-- [ ] Use maintained official actions where possible
-- [ ] Add minimal deterministic smoke output only if necessary
+- [x] Add failure-only artifact upload step
+- [x] Keep TP-022 command sequence intact
+- [x] Use maintained official actions where possible
+- [x] Add minimal deterministic smoke output only if necessary
 
 ## Step 3: Verification
 
@@ -50,6 +50,7 @@
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
 | R001 | plan | Step 1 | APPROVE | `.reviews/R001-plan-step1.md` |
+| R002 | plan | Step 2 | APPROVE | `.reviews/R002-plan-step2.md` |
 
 ---
 
@@ -64,6 +65,10 @@
 | 2026-05-22 | Step 1 failure-only plan | Add artifact upload after build step with `if: failure()` so successful runs upload nothing; keep web test → canvas smoke → build sequence unchanged. |
 | 2026-05-22 | Step 1 retention plan | Use `retention-days: 7`: enough for failure diagnosis, not long-term storage. |
 | 2026-05-22 | Step 1 artifact exclusions | Do not upload `.env*`, secrets, `node_modules`, Playwright browser cache, Vite `dist`, package caches, or broad task/workspace directories; upload only known smoke outputs. |
+| 2026-05-22 | Step 2 workflow implementation | Added failure-only `actions/upload-artifact@v4` step named `canvas-smoke-failure-artifacts` for three deterministic canvas smoke files with 7-day retention. |
+| 2026-05-22 | Step 2 command sequence | Existing TP-022 sequence remains unchanged before artifact upload: `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, `npm run build`. |
+| 2026-05-22 | Step 2 official actions | Workflow continues to use `actions/checkout@v4`, `actions/setup-node@v4`, and now `actions/upload-artifact@v4`; no third-party action added. |
+| 2026-05-22 | Step 2 smoke output decision | No smoke script change needed: existing script already creates deterministic PNG, JSON result, and console log paths before running browser assertions. |
 
 ---
 
@@ -74,4 +79,6 @@ _None yet._
 | 2026-05-21 19:26 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 19:26 | Step 0 started | Preflight |
 | 2026-05-22 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-22 | Review R002 | plan Step 2: APPROVE |
 | 2026-05-21 19:28 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-21 19:29 | Review R001 | plan Step 2: APPROVE |
