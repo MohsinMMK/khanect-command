@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 3
+**Review Counter:** 4
 **Iteration:** 2
 **Size:** M
 
@@ -38,11 +38,11 @@
 ### Step 2: Implement browser smoke
 **Status:** 🟨 In Progress
 
-- [ ] Committed Playwright smoke script/test added
-- [ ] npm script added
-- [ ] Auth/session/API deterministic or documented
-- [ ] Required assertions implemented
-- [ ] Screenshot + JSON artifact output implemented
+- [x] Committed Playwright smoke script/test added
+- [x] npm script added
+- [x] Auth/session/API deterministic or documented
+- [x] Required assertions implemented
+- [x] Screenshot + JSON artifact output implemented
 
 ---
 
@@ -116,3 +116,6 @@ _None yet._
 | 2026-05-21 13:01 | Review R003 | code Step 1: APPROVE |
 
 | 2026-05-21 13:55 | Worker iter 1 | done in 3595s, tools: 56 |
+| 2026-05-21 13:56 | Review R004 | plan Step 2: APPROVE |
+
+| 2026-05-21 14:04 | Exit intercept reprompt | Supervisor provided instructions (985 chars) — reprompting worker |

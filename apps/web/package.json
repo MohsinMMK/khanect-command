@@ -9,6 +9,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:phase12": "tsx src/phase12-smoke.test.ts",
+    "test:canvas:e2e": "node e2e/canvas-smoke.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
@@ -46,6 +47,7 @@
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "jsdom": "^29.1.1",
+    "playwright": "^1.60.0",
     "vitest": "^4.1.6"
   }
 }
