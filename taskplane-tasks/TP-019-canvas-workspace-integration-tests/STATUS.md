@@ -22,11 +22,11 @@
 ### Step 1: Plan workspace integration coverage
 **Status:** 🟨 In Progress
 
-- [ ] Uncovered default shell/menu tests defined
-- [ ] Uncovered quick action tests defined
-- [ ] Uncovered insertion/persistence tests defined
-- [ ] Accessibility assertions defined
-- [ ] Plan/risks recorded
+- [x] Uncovered default shell/menu tests defined
+- [x] Uncovered quick action tests defined
+- [x] Uncovered insertion/persistence tests defined
+- [x] Accessibility assertions defined
+- [x] Plan/risks recorded
 
 ---
 
@@ -75,6 +75,11 @@
 | 2026-05-21 | Baseline workspace tests | `cd apps/web && npm test -- KhanectCanvasWorkspace.test.tsx --run` after `npm ci`: 1 file, 34 tests passed. |
 | 2026-05-21 | Existing workspace coverage inventory | Covers blank shell, lazy board menu, library search/insert, templates insert, frames/export, toolbar tool labels/actions, inspector, evidence, review controls, smart layout, persistence, Mermaid/AI scene, save states, engine commands, image ingestion, shortcuts, mobile notice, navigation. |
 | 2026-05-21 | Uncovered integration gaps | Need non-duplicative tests for board menu launcher accessibility/open-close state and complete section tabs; starter/default panel content via More/Start; quick Sticky/Section/Frame persistence payload metadata; review panel sticky/section actions with custom text/category and loading disabled messaging. |
+| 2026-05-21 | Step 1 default/menu plan | Add one accessibility-focused menu test: assert Board menu `aria-expanded` false→true→false, `aria-controls`, all section buttons visible (Start, Frames, Templates, Library, Review, Layout, Mermaid, AI JSON), clicking Close removes menu. Also add one Start/default shell test opened through More/Start to protect blank-canvas parity copy, status badges, upload affordance, shortcut copy without duplicating hidden blank shell assertions. |
+| 2026-05-21 | Step 1 quick action plan | Add quick-create persistence test with idle persistence and saved/manual seed scene: toolbar Add sticky note/section/frame should each call `scheduleSave`, send replace-scene, preserve prior elements, and include expected `customData.khanect` metadata (`review.stickyCategory` or section/frame metadata). |
+| 2026-05-21 | Step 1 insertion/persistence plan | Add review panel insertion test for custom sticky text plus a specific section widget, verifying scene payload text/metadata and callback count. Add loading-state no-save coverage for Review panel disabled/waiting text where not already covered by Library/Templates/Frames/Layout. |
+| 2026-05-21 | Step 1 accessibility plan | Use role/name queries only. Assert `aria-expanded` and `aria-controls` on Board menu. Assert panel regions by aria-label. Do not add Escape test because component has no Escape handler; record as out-of-scope unless implemented later. |
+| 2026-05-21 | Step 1 risks | Avoid duplicating 34 existing tests; keep additions in `KhanectCanvasWorkspace.test.tsx`; do not add selectors unless role/text fail; mock Date-dependent IDs with flexible matchers; avoid browser/e2e scope. |
 
 ---
 
