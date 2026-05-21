@@ -1,15 +1,17 @@
 # TP-024: Outbox Replay and WebSocket Resync — Status
 
-**Status:** Ready  
+**Status:** 🟡 In Progress
+**Iteration:** 1
+**Current Step:** Step 0: Preflight
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
-**Last Updated:** 2026-05-22
+**Last Updated:** 2026-05-21
 
 ## Step 0: Preflight
 
-- [ ] Confirm working tree status at task start
-- [ ] Inspect current outbox/resync implementation
-- [ ] Identify replay/resync gaps
+- [x] Confirm working tree status at task start
+- [x] Inspect current outbox/resync implementation
+- [x] Identify replay/resync gaps
 
 ## Step 1: Design replay contract
 
@@ -54,8 +56,12 @@
 
 | Date | Item | Notes |
 |------|------|-------|
+| 2026-05-22 | Preflight gaps | `OutboxEvent` only has `published_at`, `attempts`, `last_error`; no explicit pending/failed/dead-letter state, retry scheduling, max-attempt cap, or attempt timestamps. `dispatch_pending_events()` holds DB transaction while sending Channels messages and calls `dispatch_event()` inside same lock. Failures persist `last_error` but failed rows remain same unpublished queue forever. Snapshot returns first 500 matching outbox events ordered ascending, but no `since`/`last_event_id` replay contract, no gap detection, and WebSocket connect only sends `connected`. Stable event UUID exists and serializer preserves it. |
 
 ## Blockers
 
 | Date | Blocker | Resolution |
 |------|---------|------------|
+
+| 2026-05-21 20:26 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-21 20:26 | Step 0 started | Preflight |
