@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 1
-**Review Counter:** 2
+**Review Counter:** 3
 **Iteration:** 1
 **Size:** S
 
@@ -36,11 +36,11 @@
 ### Step 2: Implement workflow
 **Status:** 🟨 In Progress
 
-- [ ] CI workflow added for web tests/build/canvas smoke on pull request and push
-- [ ] Dependencies installed from correct app directory with lockfile-safe command where possible
-- [ ] Playwright Chromium installed before canvas smoke
-- [ ] `npm run test`, `npm run test:canvas:e2e`, and `npm run build` wired
-- [ ] Secrets, deploy steps, and remote pushes avoided
+- [x] CI workflow added for web tests/build/canvas smoke on pull request and push
+- [x] Dependencies installed from correct app directory with lockfile-safe command where possible
+- [x] Playwright Chromium installed before canvas smoke
+- [x] `npm run test`, `npm run test:canvas:e2e`, and `npm run build` wired
+- [x] Secrets, deploy steps, and remote pushes avoided
 
 ---
 
@@ -82,6 +82,7 @@
 | 2026-05-21 | Step 1 YAML validation plan | Validate generated workflow with Ruby `YAML.load_file` because Ruby is available locally and no project YAML parser dependency exists. |
 | 2026-05-21 | R001 plan review | Reviewer requested Playwright CI install use `npx playwright install --with-deps chromium` so Ubuntu runner has required system libraries. |
 | 2026-05-21 | R001 plan revision | CI command sequence updated to `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, `npm run build` from `apps/web`. |
+| 2026-05-21 | Step 2 workflow implementation | Added `.github/workflows/web-canvas-smoke.yml` with push/pull_request path filters, read-only contents permission, `npm ci`, Playwright Chromium with deps, web tests, canvas smoke, and build from `apps/web`. |
 
 ---
 
@@ -107,3 +108,4 @@ _None yet._
 - CI should install Playwright Chromium with OS dependencies via `npx playwright install --with-deps chromium` before smoke.
 | 2026-05-21 18:17 | Review R001 | plan Step 1: UNKNOWN |
 | 2026-05-21 18:18 | Review R002 | plan Step 1: APPROVE |
+| 2026-05-21 18:19 | Review R003 | plan Step 2: APPROVE |

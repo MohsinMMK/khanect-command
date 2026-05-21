@@ -1,0 +1,50 @@
+name: Web Canvas Smoke
+
+on:
+  push:
+    paths:
+      - "apps/web/**"
+      - ".github/workflows/web-canvas-smoke.yml"
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - ".github/workflows/web-canvas-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  web-canvas-smoke:
+    name: Web tests, canvas smoke, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run web tests
+        run: npm run test
+
+      - name: Run canvas browser smoke
+        run: npm run test:canvas:e2e
+
+      - name: Build web app
+        run: npm run build
