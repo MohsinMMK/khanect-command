@@ -1,10 +1,10 @@
 # TP-019: Canvas Workspace Integration Tests — Status
 
-**Current Step:** Step 1: Plan workspace integration coverage
+**Current Step:** Step 2: Implement default shell and board menu tests
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 2
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -20,7 +20,7 @@
 ---
 
 ### Step 1: Plan workspace integration coverage
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Uncovered default shell/menu tests defined
 - [x] Uncovered quick action tests defined
@@ -31,7 +31,7 @@
 ---
 
 ### Step 2: Implement default shell and board menu tests
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
 - [ ] Step 0 uncovered default shell/menu tests added
 - [ ] Existing shell/menu coverage verified, not duplicated
@@ -64,6 +64,7 @@
 
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
+| 1 | Plan | 1 | APPROVE | n/a |
 
 ---
 
@@ -89,3 +90,4 @@ _None yet._
 
 | 2026-05-21 11:59 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 11:59 | Step 0 started | Baseline and integration gap list |
+| 2026-05-21 12:03 | Review R001 | plan Step 1: APPROVE |
