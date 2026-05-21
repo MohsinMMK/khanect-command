@@ -1,36 +1,70 @@
 {
-  "pass": false,
-  "startedAt": "2026-05-21T14:10:26.825Z",
-  "finishedAt": "2026-05-21T14:12:27.837Z",
-  "durationMs": 121012,
-  "url": "http://127.0.0.1:5174/#/canvas",
+  "pass": true,
+  "startedAt": "2026-05-21T14:13:10.259Z",
+  "finishedAt": "2026-05-21T14:13:12.691Z",
+  "durationMs": 2432,
+  "url": "http://127.0.0.1:5175/#/canvas",
   "viewport": {
     "width": 1440,
     "height": 1000
   },
-  "engineStatus": "",
+  "engineStatus": "ready",
   "objectCounts": {
-    "before": null,
-    "after": null
+    "before": 0,
+    "after": 2
   },
   "consoleErrors": [
     {
       "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "at": "2026-05-21T14:10:27.280Z"
+      "text": "Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?%s%s \n\nCheck the render method of `CollapsibleTrigger`. \n    at Button (http://127.0.0.1:5175/src/components/ui/button.tsx:32:19)\n    at CollapsibleTrigger (http://127.0.0.1:5175/node_modules/.vite/deps/@base-ui_react_collapsible.js?v=c6116908:76:77)\n    at CollapsibleTrigger (http://127.0.0.1:5175/src/components/ui/collapsible.tsx:16:34)\n    at div\n    at div\n    at CollapsibleRoot (http://127.0.0.1:5175/node_modules/.vite/deps/@base-ui_react_collapsible.js?v=c6116908:25:10)\n    at Collapsible (http://127.0.0.1:5175/src/components/ui/collapsible.tsx:5:27)\n    at aside\n    at CanvasInspector (http://127.0.0.1:5175/src/canvas/CanvasInspector.tsx:74:35)\n    at section\n    at div\n    at main\n    at KhanectCanvasWorkspace (http://127.0.0.1:5175/src/canvas/KhanectCanvasWorkspace.tsx:66:42)\n    at App (http://127.0.0.1:5175/src/main.tsx:89:30)\n    at FloatingDelayGroup (http://127.0.0.1:5175/node_modules/.vite/deps/@base-ui_react_tooltip.js?v=ee0f8279:68:10)\n    at TooltipProvider (http://127.0.0.1:5175/node_modules/.vite/deps/@base-ui_react_tooltip.js?v=ee0f8279:1559:10)\n    at TooltipProvider (http://127.0.0.1:5175/src/components/ui/tooltip.tsx:6:28)",
+      "at": "2026-05-21T14:13:11.724Z"
     }
   ],
   "pageErrors": [],
   "unknownApiCalls": [],
   "screenshotPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T182535/lane-1/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png",
   "consoleLogPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T182535/lane-1/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-console.log",
-  "assertions": [],
-  "error": {
-    "message": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-khanect-canvas-host][data-canvas-status=\"ready\"]') to be visible\u001b[22m\n",
-    "stack": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-khanect-canvas-host][data-canvas-status=\"ready\"]') to be visible\u001b[22m\n\n    at main (/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T182535/lane-1/apps/web/e2e/canvas-smoke.mjs:167:16)"
-  },
-  "viteExit": {
-    "code": 1,
-    "signal": null
-  }
+  "assertions": [
+    {
+      "name": "canvas ready",
+      "detail": "ready",
+      "at": "2026-05-21T14:13:12.418Z"
+    },
+    {
+      "name": "crash fallback text absent",
+      "detail": "",
+      "at": "2026-05-21T14:13:12.421Z"
+    },
+    {
+      "name": "inspector collapsed by default",
+      "detail": "Open control visible",
+      "at": "2026-05-21T14:13:12.427Z"
+    },
+    {
+      "name": "templates section reachable",
+      "detail": "",
+      "at": "2026-05-21T14:13:12.493Z"
+    },
+    {
+      "name": "library section reachable",
+      "detail": "",
+      "at": "2026-05-21T14:13:12.524Z"
+    },
+    {
+      "name": "review section reachable",
+      "detail": "",
+      "at": "2026-05-21T14:13:12.551Z"
+    },
+    {
+      "name": "visible object creation succeeds",
+      "detail": "0 -> 2",
+      "at": "2026-05-21T14:13:12.598Z"
+    },
+    {
+      "name": "no maximum update depth/page errors",
+      "detail": "",
+      "at": "2026-05-21T14:13:12.598Z"
+    }
+  ],
+  "error": null
 }

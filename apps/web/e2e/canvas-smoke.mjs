@@ -15,7 +15,8 @@ const artifactDir = path.resolve(process.env.CANVAS_E2E_ARTIFACT_DIR ?? defaultA
 const screenshotPath = path.join(artifactDir, 'canvas-e2e-smoke.png');
 const resultPath = path.join(artifactDir, 'canvas-e2e-smoke-result.json');
 const consoleLogPath = path.join(artifactDir, 'canvas-e2e-console.log');
-const baseUrl = process.env.CANVAS_E2E_BASE_URL ?? 'http://127.0.0.1:5174';
+const vitePort = process.env.CANVAS_E2E_PORT ?? '5174';
+const baseUrl = process.env.CANVAS_E2E_BASE_URL ?? `http://127.0.0.1:${vitePort}`;
 const pageUrl = new URL('/#/canvas', baseUrl).toString();
 const viewport = { width: 1440, height: 1000 };
 const maxReadyMs = 120_000;
@@ -79,7 +80,7 @@ function waitForHttpReady(url, timeoutMs = maxReadyMs) {
 
 function startViteIfNeeded() {
   if (process.env.CANVAS_E2E_BASE_URL) return null;
-  const child = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', '5174', '--strictPort'], {
+  const child = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', vitePort, '--strictPort'], {
     cwd: webRoot,
     env: { ...process.env, BROWSER: 'none' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -140,7 +141,17 @@ async function main() {
   let browser;
   let page;
   try {
-    await waitForHttpReady(baseUrl);
+    const serverReady = waitForHttpReady(baseUrl);
+    if (vite) {
+      await Promise.race([
+        serverReady,
+        new Promise((_, reject) => {
+          vite.once('exit', (code, signal) => reject(new Error(`Vite exited before ready at ${baseUrl}: code=${code} signal=${signal}`)));
+        }),
+      ]);
+    } else {
+      await serverReady;
+    }
     browser = await chromium.launch({
       headless: true,
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,

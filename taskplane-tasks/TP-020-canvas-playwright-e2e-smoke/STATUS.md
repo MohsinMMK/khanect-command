@@ -49,15 +49,15 @@
 ---
 
 ### Step 3: Verify browser smoke and full quality gates
-**Status:** ⬜ Not Started
+**Status:** 🟨 In Progress
 
-- [ ] Browser/e2e smoke run
-- [ ] Runtime port conflict handling verified for smoke script
-- [ ] Targeted canvas scripts run if available
-- [ ] Full web tests run
-- [ ] Web build run
-- [ ] `git diff --check` run
-- [ ] Output/artifact paths recorded
+- [x] Browser/e2e smoke run
+- [x] Runtime port conflict handling verified for smoke script
+- [x] Targeted canvas scripts run if available
+- [x] Full web tests run
+- [x] Web build run
+- [x] `git diff --check` run
+- [x] Output/artifact paths recorded
 
 ---
 
@@ -82,6 +82,7 @@
 | R004 | plan | Step 2 | APPROVE | `.reviews/R004-plan-step2.md` |
 | R005 | code | Step 2 | REVISE | `.reviews/R005-code-step2.md` |
 | R006 | code | Step 2 | APPROVE | `.reviews/R006-code-step2.md` |
+| R007 | plan | Step 3 | APPROVE | `.reviews/R007-plan-step3.md` |
 
 ---
 
@@ -103,6 +104,7 @@
 | 2026-05-21 | R001 auth/API revision | Route mocks will return `/api/auth/csrf/` `{csrfToken:"test"}`, `/api/health/` `{service:"canvas-e2e",status:"ok",dependencies:{}}`, and `/api/auth/session/` `{authenticated:true,user:{id:1,username:"canvas-e2e",email:"canvas-e2e@example.test"},active_workspace:null,workspaces:[]}` so canvas route renders without meetings/settings calls. Unknown `/api/*` returns deterministic `{}` and is captured in JSON. |
 | 2026-05-21 | R001 browser revision | Script will use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when set; otherwise launch bundled Chromium. If launch fails due missing executable/browser install, print exact remediation `cd apps/web && npx playwright install chromium` and exit nonzero; script will not auto-download browsers or commit binaries. |
 | 2026-05-21 | R001 selector/JSON revision | Fixed viewport `1440x1000`, navigate to `/#/canvas`, wait for `[data-khanect-canvas-host][data-canvas-status="ready"]`. Before click, parse `Canvas minimap overview` object count; click visible toolbar `Add sticky note`; after click require count > before and status `Added sticky note.`. JSON includes pass/fail, timings, URL, engine status, object counts before/after, console errors, page errors, unknown API calls, screenshot path. |
+| 2026-05-21 | Step 3 verification outputs | Browser smoke passed via `cd apps/web && CANVAS_E2E_PORT=5175 npm run test:canvas:e2e`; artifacts: `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png`, `canvas-e2e-smoke-result.json`, `canvas-e2e-console.log`. Targeted canvas tests passed 56/56; full web tests passed 141/141; web build passed; `git diff --check` passed. |
 
 ---
 
