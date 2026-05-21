@@ -1,10 +1,10 @@
 # TP-020: Canvas Playwright E2E Smoke — Status
 
-**Current Step:** Step 3: Verify browser smoke and full quality gates
+**Current Step:** Step 4: Final test/evidence review and delivery
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 7
+**Review Counter:** 8
 **Iteration:** 2
 **Size:** M
 
@@ -49,7 +49,7 @@
 ---
 
 ### Step 3: Verify browser smoke and full quality gates
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Browser/e2e smoke run
 - [x] Runtime port conflict handling verified for smoke script
@@ -83,6 +83,7 @@
 | R005 | code | Step 2 | REVISE | `.reviews/R005-code-step2.md` |
 | R006 | code | Step 2 | APPROVE | `.reviews/R006-code-step2.md` |
 | R007 | plan | Step 3 | APPROVE | `.reviews/R007-plan-step3.md` |
+| R008 | code | Step 3 | APPROVE | `.reviews/R008-code-step3.md` |
 
 ---
 
@@ -130,3 +131,4 @@ _None yet._
 | 2026-05-21 14:07 | Review R005 | code Step 2: REVISE |
 | 2026-05-21 14:08 | Review R006 | code Step 2: APPROVE |
 | 2026-05-21 14:10 | Review R007 | plan Step 3: APPROVE |
+| 2026-05-21 14:16 | Review R008 | code Step 3: APPROVE |
