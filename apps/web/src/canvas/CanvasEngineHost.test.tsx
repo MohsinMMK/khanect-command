@@ -11,6 +11,7 @@ const mockApi = vi.hoisted(() => ({
   setActiveTool: vi.fn(),
   setToast: vi.fn(),
   addFiles: vi.fn(),
+  scrollToContent: vi.fn(),
 }));
 
 const exportMocks = vi.hoisted(() => ({
@@ -113,6 +114,112 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
     }));
     expect(latestProps?.renderTopRightUI).toEqual(expect.any(Function));
     expect(latestProps?.detectScroll).toBe(false);
+  });
+
+  it("maps shell active tools to Excalidraw unless view mode is enabled", () => {
+    const { rerender } = render(<CanvasEngineHost activeTool="rectangle" />);
+
+    expect(mockApi.setActiveTool).toHaveBeenCalledWith({ type: "rectangle" });
+
+    mockApi.setActiveTool.mockClear();
+    rerender(<CanvasEngineHost activeTool="arrow" mode="view" />);
+
+    expect(mockApi.setActiveTool).not.toHaveBeenCalled();
+  });
+
+  it("executes clear commands through the engine reset API", async () => {
+    render(<CanvasEngineHost command={{ id: 10, type: "clear" }} />);
+    await act(async () => {});
+
+    expect(mockApi.resetScene).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an honest delete toast when no objects are selected", async () => {
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, width: 1000, height: 800, scrollX: 0, scrollY: 0 });
+
+    render(<CanvasEngineHost command={{ id: 11, type: "delete-selected" }} />);
+    await act(async () => {});
+
+    expect(mockApi.setToast).toHaveBeenCalledWith({ message: "Select objects first, then delete." });
+    expect(mockApi.updateScene).not.toHaveBeenCalled();
+  });
+
+  it("marks selected objects deleted and clears selection", async () => {
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: { rect: true }, width: 1000, height: 800, scrollX: 0, scrollY: 0 });
+    mockApi.getSceneElementsIncludingDeleted.mockReturnValue([
+      { id: "rect", type: "rectangle" },
+      { id: "text", type: "text" },
+    ] as never);
+
+    render(<CanvasEngineHost command={{ id: 12, type: "delete-selected" }} />);
+    await act(async () => {});
+
+    expect(mockApi.updateScene).toHaveBeenCalledWith(expect.objectContaining({
+      elements: [
+        expect.objectContaining({ id: "rect", isDeleted: true }),
+        expect.objectContaining({ id: "text" }),
+      ],
+      appState: { selectedElementIds: {} },
+      captureUpdate: "IMMEDIATELY",
+    }));
+  });
+
+  it("routes zoom-fit to Excalidraw scrollToContent", async () => {
+    const elements = [{ id: "rect", type: "rectangle" }];
+    mockApi.getSceneElements.mockReturnValue(elements as never);
+
+    render(<CanvasEngineHost navigationRequest={{ id: 20, type: "zoom-fit" }} />);
+    await act(async () => {});
+
+    expect(mockApi.scrollToContent).toHaveBeenCalledWith(elements, { fitToViewport: true, animate: true });
+  });
+
+  it("clamps zoom commands and resets zoom through updateScene", async () => {
+    const { rerender } = render(<CanvasEngineHost navigationRequest={{ id: 21, type: "zoom-in" }} />);
+    await act(async () => {});
+    expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 1.1 } } });
+
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 3 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 } as never);
+    rerender(<CanvasEngineHost navigationRequest={{ id: 22, type: "zoom-in" }} />);
+    await act(async () => {});
+    expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 3 } } });
+
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 0.25 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 } as never);
+    rerender(<CanvasEngineHost navigationRequest={{ id: 23, type: "zoom-out" }} />);
+    await act(async () => {});
+    expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 0.25 } } });
+
+    mockApi.getAppState.mockReturnValue({ selectedElementIds: {}, zoom: { value: 2 }, width: 1000, height: 800, scrollX: 0, scrollY: 0 } as never);
+    rerender(<CanvasEngineHost navigationRequest={{ id: 24, type: "zoom-reset" }} />);
+    await act(async () => {});
+    expect(mockApi.updateScene).toHaveBeenLastCalledWith({ appState: { zoom: { value: 1 } } });
+  });
+
+  it("reports unavailable instead of exporting an empty scene", async () => {
+    const onExportStatusChange = vi.fn();
+    mockApi.getSceneElements.mockReturnValue([]);
+
+    render(<CanvasEngineHost exportRequest={{ id: 30, format: "png" }} onExportStatusChange={onExportStatusChange} />);
+    await act(async () => {});
+
+    expect(onExportStatusChange).toHaveBeenCalledWith({
+      state: "unavailable",
+      format: "png",
+      message: "Draw something before exporting Khanect Canvas.",
+    });
+    expect(exportMocks.exportToBlob).not.toHaveBeenCalled();
+  });
+
+  it("reports export errors from Excalidraw export helpers", async () => {
+    const onExportStatusChange = vi.fn();
+    mockApi.getSceneElements.mockReturnValue([{ id: "rect", type: "rectangle" }] as never);
+    exportMocks.exportToBlob.mockRejectedValueOnce(new Error("Disk full"));
+
+    render(<CanvasEngineHost exportRequest={{ id: 31, format: "png" }} onExportStatusChange={onExportStatusChange} />);
+    await act(async () => {});
+
+    expect(onExportStatusChange).toHaveBeenCalledWith({ state: "exporting", format: "png" });
+    expect(onExportStatusChange).toHaveBeenCalledWith({ state: "error", format: "png", message: "Disk full" });
   });
 
   it("passes library elements into PNG export", async () => {
