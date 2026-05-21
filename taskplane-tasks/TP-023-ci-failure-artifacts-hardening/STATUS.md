@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Plan artifact strategy
 **Last Updated:** 2026-05-21
 **Created:** 2026-05-22
 
@@ -16,11 +16,11 @@
 
 ## Step 1: Plan artifact strategy
 
-- [ ] Decide exact artifact paths to upload
-- [ ] Ensure upload happens only on failure
-- [ ] Choose retention period
-- [ ] Avoid sensitive/large artifact paths
-- [ ] Plan review complete
+- [x] Decide exact artifact paths to upload
+- [x] Ensure upload happens only on failure
+- [x] Choose retention period
+- [x] Avoid sensitive/large artifact paths
+- [x] Plan review complete
 
 ## Step 2: Implement workflow hardening
 
@@ -47,7 +47,9 @@
 
 ## Reviews
 
-_Pending orchestrator review._
+| # | Type | Step | Verdict | File |
+|---|------|------|---------|------|
+| R001 | plan | Step 1 | APPROVE | `.reviews/R001-plan-step1.md` |
 
 ---
 
@@ -58,6 +60,10 @@ _Pending orchestrator review._
 | 2026-05-22 | Step 0 working tree | `git status --short` showed only runtime STATUS.md modification at task start; no source/workflow changes present before implementation. |
 | 2026-05-22 | Existing workflow/smoke behavior | `.github/workflows/web-canvas-smoke.yml` runs `npm ci`, `npx playwright install --with-deps chromium`, `npm run test`, `npm run test:canvas:e2e`, then `npm run build` from `apps/web`; smoke script writes deterministic PNG/JSON/log artifacts and exits nonzero on failed assertions. |
 | 2026-05-22 | Existing canvas smoke artifacts | `npm run test:canvas:e2e` defaults to `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/` and writes `canvas-e2e-smoke.png`, `canvas-e2e-smoke-result.json`, and `canvas-e2e-console.log`; current artifact dir contained PNG and JSON from prior run. |
+| 2026-05-22 | Step 1 artifact path plan | Upload only `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png`, `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke-result.json`, and `taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-console.log`. |
+| 2026-05-22 | Step 1 failure-only plan | Add artifact upload after build step with `if: failure()` so successful runs upload nothing; keep web test → canvas smoke → build sequence unchanged. |
+| 2026-05-22 | Step 1 retention plan | Use `retention-days: 7`: enough for failure diagnosis, not long-term storage. |
+| 2026-05-22 | Step 1 artifact exclusions | Do not upload `.env*`, secrets, `node_modules`, Playwright browser cache, Vite `dist`, package caches, or broad task/workspace directories; upload only known smoke outputs. |
 
 ---
 
@@ -67,3 +73,5 @@ _None yet._
 
 | 2026-05-21 19:26 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 19:26 | Step 0 started | Preflight |
+| 2026-05-22 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-21 19:28 | Review R001 | plan Step 1: APPROVE |
