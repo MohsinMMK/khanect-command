@@ -98,6 +98,8 @@
 | 2026-05-21 | Task staged | Ready for `/orch taskplane-tasks/TP-022-canvas-smoke-ci-gate/PROMPT.md`. |
 | 2026-05-21 18:15 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 18:15 | Step 0 started | Preflight |
+| 2026-05-21 18:22 | Worker iter 1 | done in 404s, tools: 94 |
+| 2026-05-21 18:22 | Task complete | .DONE created |
 
 ---
 
