@@ -4,7 +4,7 @@
 **Status:** 🟡 In Progress
 **Last Updated:** 2026-05-21
 **Review Level:** 3
-**Review Counter:** 0
+**Review Counter:** 1
 **Iteration:** 1
 **Size:** M
 
@@ -29,6 +29,9 @@
 - [x] Dependency choice defined
 - [x] Selectors/assertions and flake controls defined
 - [x] Plan/risks recorded
+- [ ] R001 exact auth/API mock responses specified
+- [ ] R001 browser install/system browser failure strategy specified
+- [ ] R001 object creation selectors and JSON fields specified
 
 ---
 
@@ -70,6 +73,7 @@
 
 | # | Type | Step | Verdict | File |
 |---|------|------|---------|------|
+| R001 | plan | Step 1 | REVISE | `.reviews/R001-plan-step1.md` |
 
 ---
 
@@ -87,6 +91,7 @@
 | 2026-05-21 | Step 1 dependency plan | Add `playwright` as web devDependency and lockfile entry. Do not add browser binaries to git. Use package API from a Node script; avoid `@playwright/test` config until broader E2E suite exists. |
 | 2026-05-21 | Step 1 assertions/flake plan | Use reliable roles/labels plus `data-canvas-status=ready`; assert absent paused/unavailable text and max-depth console; click visible `Add sticky note`; verify minimap/object count or sticky text; open Board menu and click Templates/Library/Review; assert inspector placeholder has `Inspector` and `Open` before expansion. Timeouts bounded with status waits. |
 | 2026-05-21 | Step 1 risks | Risk: Playwright browsers may be absent locally; mitigation is clear script failure/help and no committed binaries. Risk: Vite strict port conflict; mitigation is `CANVAS_E2E_BASE_URL`. Risk: Excalidraw async rendering; mitigation is status locator waits and user-visible toolbar path. |
+| 2026-05-21 | R001 suggestions | Use fixed large viewport, explicit `/#/canvas`, max-depth/page-error console filtering, and JSON fields for pass/fail/timings/URL/status/object counts/console errors/screenshot. |
 
 ---
 
@@ -97,3 +102,4 @@ _None yet._
 | 2026-05-21 12:55 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-21 12:55 | Step 0 started | Baseline browser proof review |
 | 2026-05-21 | Step 0 complete | Baseline artifacts/scripts/prerequisites recorded |
+| 2026-05-21 12:59 | Review R001 | plan Step 1: UNKNOWN |
