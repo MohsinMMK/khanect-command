@@ -117,7 +117,11 @@ class IdempotencyMiddleware:
             return JsonResponse({"detail": "Idempotency-Key request is still in progress"}, status=409)
 
         request.idempotency_record = reservation["record"]
-        response = self.get_response(request)
+        try:
+            response = self.get_response(request)
+        except Exception:
+            release_idempotency(request)
+            raise
         self._finish_after_response(request, response)
         return response
 

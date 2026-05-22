@@ -36,8 +36,8 @@
 - [x] R001 Step2 handle audio file rollback/cleanup risk
 - [x] Ensure duplicate async job creation returns existing job/result
 - [x] Add transaction boundaries around key + write + outbox where applicable
-- [ ] R001 code release idempotency reservation when downstream view raises
-- [ ] R001 code delete saved audio file if DB create fails inside `store_audio_file()`
+- [x] R001 code release idempotency reservation when downstream view raises
+- [x] R001 code delete saved audio file if DB create fails inside `store_audio_file()`
 
 ## Step 3: Add coverage tests
 

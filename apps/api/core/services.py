@@ -556,14 +556,21 @@ def store_audio_file(*, workspace, meeting, file_obj, start_ms: int = 0, end_ms:
     storage = FileSystemStorage(location=media_root)
     saved_path = storage.save(relative_path, file_obj)
     absolute_path = str((media_root / saved_path).resolve())
-    return AudioChunk.objects.create(
-        workspace=workspace,
-        meeting=meeting,
-        storage_path=absolute_path,
-        start_ms=start_ms,
-        end_ms=end_ms,
-        status="queued",
-    )
+    try:
+        return AudioChunk.objects.create(
+            workspace=workspace,
+            meeting=meeting,
+            storage_path=absolute_path,
+            start_ms=start_ms,
+            end_ms=end_ms,
+            status="queued",
+        )
+    except Exception:
+        try:
+            Path(absolute_path).unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def request_audio_transcription(audio_chunk: AudioChunk) -> JobRun:
