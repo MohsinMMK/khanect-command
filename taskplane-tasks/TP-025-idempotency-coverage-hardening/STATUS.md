@@ -38,6 +38,7 @@
 - [x] Add transaction boundaries around key + write + outbox where applicable
 - [x] R001 code release idempotency reservation when downstream view raises
 - [x] R001 code delete saved audio file if DB create fails inside `store_audio_file()`
+- [ ] R001 code reject required meeting actions when active workspace differs from meeting workspace
 
 ## Step 3: Add coverage tests
 
@@ -146,3 +147,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 07:49 | Review R001 | plan Step 2: REVISE |
 | 2026-05-22 07:50 | Review R001 | plan Step 2: APPROVE |
 | 2026-05-22 07:57 | Review R001 | code Step 2: REVISE |
+| 2026-05-22 08:00 | Review R001 | code Step 2: REVISE |

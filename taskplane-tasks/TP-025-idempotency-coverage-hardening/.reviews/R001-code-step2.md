@@ -4,13 +4,17 @@ Decision: REVISE
 
 ## Blocking findings
 
-1. `IdempotencyMiddleware` leaves reserved keys locked when view raises unhandled exception. `self.get_response(request)` at `apps/api/core/middleware.py:120` has no `try/except/finally`, so `_finish_after_response()` only runs when response object returns. Any non-DRF exception after reservation leaves row with `locked_until` for 10 minutes, causing same retry to get 409 `in progress` instead of being released/retriable. Contract says 5xx never cached and reservation released. Fix: wrap downstream call; on exception call `release_idempotency(request)` then re-raise.
+1. Meeting action idempotency scope can differ from actual meeting workspace. Middleware reserves key under active workspace from `X-Workspace-Id`/session (`apps/api/core/middleware.py:98-108`), but meeting actions use `meeting.workspace` and do not require active workspace match (`apps/api/core/views.py:487-505`, `apps/api/core/views.py:544-580`, `apps/api/core/views.py:582-597`). `MeetingViewSet.get_queryset()` only checks owned/member workspaces, not active workspace (`apps/api/core/views.py:234-241`). Result: user owning workspaces A+B can POST to meeting in B while active workspace A; first key stored under A and domain row/job/outbox created in B. Retry same request/key with active workspace B misses replay and creates duplicate command/job/research/generation/workflow. This breaks required duplicate suppression and workspace isolation semantics. Fix: required meeting actions must either reject when `meeting.workspace_id != active_workspace.id` before domain write, or scope/finalize idempotency by actual `meeting.workspace` consistently. Apply to `commands`, `generate`, `research`, and `agentic_workflows`.
 
-2. Audio upload rollback cleanup misses file-saved / DB-create-failed window. `store_audio_file()` saves file at `apps/api/core/services.py:557`, then creates `AudioChunk` at `apps/api/core/services.py:559`. `AudioChunkViewSet.create()` only deletes when `chunk` exists (`apps/api/core/views.py:742-747`). If `AudioChunk.objects.create()` or transaction/finalize path fails before function returns chunk, saved file is orphaned and retry creates another file. Step contract explicitly required audio rollback cleanup. Fix: make `store_audio_file()` delete `saved_path` on any exception after storage save, or return/track saved path before DB create.
+## Notes
+
+- Previous blockers fixed: downstream exceptions release reservation; `store_audio_file()` cleans saved file if DB create fails.
+- No tests added yet; Step 3 expected to cover replay/conflict/counts, including active-workspace mismatch case above.
 
 ## Verification
 
-- Ran required git diff name-only and full diff.
-- Read changed middleware/views/services/model context.
+- Ran required `git diff --name-only` and full backend diff.
+- Read changed middleware/views/services plus model and task status context.
 - `python3 -m compileall apps/api/core` passed.
+- `cd apps/api && python manage.py check` not runnable: `python: command not found`.
 - `cd apps/api && python3 manage.py check` not runnable locally: `ModuleNotFoundError: No module named 'django'`.
