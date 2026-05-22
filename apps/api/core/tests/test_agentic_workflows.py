@@ -17,6 +17,7 @@ class AgenticWorkflowTests(TestCase):
         self.meeting = Meeting.objects.create(workspace=self.workspace, title="War Room")
         self.other_meeting = Meeting.objects.create(workspace=self.other_workspace, title="Foreign")
         self.client.login(username="agent-user", password="pass")
+        self.client.post(f"/api/workspaces/{self.workspace.id}/switch/")
 
     def test_start_endpoint_creates_agentic_job_and_workflow(self):
         with patch("core.tasks.run_agentic_workflow.apply_async") as apply_async:
@@ -25,6 +26,7 @@ class AgenticWorkflowTests(TestCase):
                     f"/api/meetings/{self.meeting.id}/agentic-workflows/",
                     {"workflow_type": "war_room", "prompt": "Should we launch public beta?"},
                     content_type="application/json",
+                    HTTP_IDEMPOTENCY_KEY="agentic-happy",
                 )
 
         self.assertEqual(response.status_code, 202)

@@ -33,10 +33,12 @@ class AudioChunkApiTests(TestCase):
 
     @patch("core.tasks.transcribe_audio_chunk.apply_async")
     def test_audio_chunk_upload_stores_file_and_queues_stt_job(self, apply_async):
-        response = self.client.post(
-            "/api/audio-chunks/",
-            {"meeting": str(self.meeting.id), "start_ms": "0", "end_ms": "5000", "file": self.audio_file()},
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                "/api/audio-chunks/",
+                {"meeting": str(self.meeting.id), "start_ms": "0", "end_ms": "5000", "file": self.audio_file()},
+                HTTP_IDEMPOTENCY_KEY="audio-happy",
+            )
 
         self.assertEqual(response.status_code, 201)
         chunk = AudioChunk.objects.get(id=response.json()["id"])
@@ -54,6 +56,7 @@ class AudioChunkApiTests(TestCase):
         response = self.client.post(
             "/api/audio-chunks/",
             {"meeting": str(self.other_meeting.id), "start_ms": "0", "end_ms": "5000", "file": self.audio_file()},
+            HTTP_IDEMPOTENCY_KEY="audio-cross-workspace",
         )
 
         self.assertEqual(response.status_code, 403)
@@ -65,6 +68,7 @@ class AudioChunkApiTests(TestCase):
         response = self.client.post(
             "/api/audio-chunks/",
             {"meeting": str(self.meeting.id), "start_ms": "0", "end_ms": "5000", "file": self.audio_file()},
+            HTTP_IDEMPOTENCY_KEY="audio-ended-meeting",
         )
 
         self.assertEqual(response.status_code, 400)

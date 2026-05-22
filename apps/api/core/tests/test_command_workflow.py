@@ -64,9 +64,9 @@ class CommandWorkflowTests(TestCase):
 
     def test_command_endpoint_rejects_invalid_cross_workspace_and_wrong_segment(self):
         other_segment = TranscriptSegment.objects.create(workspace=self.other_workspace, meeting=self.other_meeting, text="Other")
-        empty = self.post_json(f"/api/meetings/{self.meeting.id}/commands/", {"command_text": "   "})
-        other = self.post_json(f"/api/meetings/{self.other_meeting.id}/commands/", {"command_text": "summarize"})
-        bad_segment = self.post_json(f"/api/meetings/{self.meeting.id}/commands/", {"command_text": "summarize", "transcript_segment": str(other_segment.id)})
+        empty = self.post_json(f"/api/meetings/{self.meeting.id}/commands/", {"command_text": "   "}, HTTP_IDEMPOTENCY_KEY="command-empty")
+        other = self.post_json(f"/api/meetings/{self.other_meeting.id}/commands/", {"command_text": "summarize"}, HTTP_IDEMPOTENCY_KEY="command-other")
+        bad_segment = self.post_json(f"/api/meetings/{self.meeting.id}/commands/", {"command_text": "summarize", "transcript_segment": str(other_segment.id)}, HTTP_IDEMPOTENCY_KEY="command-bad-segment")
 
         self.assertEqual(empty.status_code, 400)
         self.assertEqual(other.status_code, 404)
@@ -98,10 +98,10 @@ class CommandWorkflowTests(TestCase):
             research = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="research CPU whisper benchmarks")
             artifact = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="create chart artifact")
 
-        with patch("core.tasks.run_searxng_search.apply_async") as research_apply, patch("core.tasks.generate_artifact.delay") as artifact_delay:
+        with patch("core.tasks.run_searxng_search.apply_async") as research_apply, patch("core.tasks.generate_artifact.apply_async") as artifact_apply:
             with self.captureOnCommitCallbacks(execute=True):
                 process_meeting_command(str(research.id), str(research.job_id))
-            process_meeting_command(str(artifact.id), str(artifact.job_id))
+                process_meeting_command(str(artifact.id), str(artifact.job_id))
 
         research.refresh_from_db()
         artifact.refresh_from_db()
@@ -111,7 +111,7 @@ class CommandWorkflowTests(TestCase):
         self.assertEqual(artifact.command_type, MeetingCommand.CommandType.ARTIFACT_REQUEST)
         self.assertEqual(artifact.status, MeetingCommand.Status.COMPLETED)
         self.assertTrue(GeneratedArtifact.objects.filter(id=artifact.result["artifact_id"]).exists())
-        artifact_delay.assert_called_once()
+        artifact_apply.assert_called_once()
 
     def test_canvas_command_creates_bounded_canvas_artifact_job_and_scene(self):
         TranscriptSegment.objects.create(workspace=self.workspace, meeting=self.meeting, speaker="A", text="API sends jobs to worker queue")
@@ -119,8 +119,9 @@ class CommandWorkflowTests(TestCase):
         with patch("core.tasks.process_meeting_command.apply_async"):
             command = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="draw architecture from this discussion", source="typed")
 
-        with patch("core.tasks.generate_artifact.delay") as artifact_delay:
-            process_meeting_command(str(command.id), str(command.job_id))
+        with patch("core.tasks.generate_artifact.apply_async") as artifact_apply:
+            with self.captureOnCommitCallbacks(execute=True):
+                process_meeting_command(str(command.id), str(command.job_id))
 
         command.refresh_from_db()
         artifact = GeneratedArtifact.objects.get(id=command.result["artifact_id"])
@@ -129,7 +130,7 @@ class CommandWorkflowTests(TestCase):
         self.assertEqual(command.command_type, MeetingCommand.CommandType.ARTIFACT_REQUEST)
         self.assertEqual(command.result["kind"], GeneratedArtifact.Kind.CANVAS)
         self.assertEqual(job.input["bounded_context"]["segment_count"], 2)
-        artifact_delay.assert_called_once()
+        artifact_apply.assert_called_once()
 
         content = generate_artifact(str(artifact.id), str(job.id))
         artifact.refresh_from_db()

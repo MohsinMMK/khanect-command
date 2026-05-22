@@ -136,6 +136,7 @@ class AuthWorkspaceTests(TestCase):
         artifact_response = self.post_json(
             "/api/artifacts/",
             {"meeting": str(meeting.id), "kind": "chart", "title": "Chart", "workspace": str(self.workspace_b.id)},
+            HTTP_IDEMPOTENCY_KEY="auth-artifact",
         )
         self.assertEqual(artifact_response.status_code, 201)
         artifact = GeneratedArtifact.objects.get(id=artifact_response.json()["id"])
@@ -148,12 +149,14 @@ class AuthWorkspaceTests(TestCase):
         segment_response = self.post_json(
             "/api/transcript-segments/",
             {"meeting": str(other_meeting.id), "speaker": "Alice", "text": "No leak"},
+            HTTP_IDEMPOTENCY_KEY="auth-cross-segment",
         )
         self.assertEqual(segment_response.status_code, 403)
 
         artifact_response = self.post_json(
             "/api/artifacts/",
             {"meeting": str(other_meeting.id), "kind": "chart", "title": "No leak"},
+            HTTP_IDEMPOTENCY_KEY="auth-cross-artifact",
         )
         self.assertEqual(artifact_response.status_code, 403)
 

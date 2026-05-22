@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -65,16 +66,18 @@ class MeetingDashboardTests(TestCase):
 
     def test_ended_meeting_rejects_new_transcript(self):
         meeting = Meeting.objects.create(workspace=self.workspace, title="Ended", status=Meeting.Status.ENDED)
-        response = self.post_json("/api/transcript-segments/", {"meeting": str(meeting.id), "text": "Too late"})
+        response = self.post_json("/api/transcript-segments/", {"meeting": str(meeting.id), "text": "Too late"}, HTTP_IDEMPOTENCY_KEY="ended-transcript")
         self.assertEqual(response.status_code, 400)
 
     def test_artifact_job_and_events_visible_in_snapshot(self):
         meeting = Meeting.objects.create(workspace=self.workspace, title="Artifact Meeting")
-        response = self.post_json(
-            "/api/artifacts/",
-            {"meeting": str(meeting.id), "kind": "chart", "title": "Chart"},
-            HTTP_IDEMPOTENCY_KEY="dash-artifact",
-        )
+        with patch("core.tasks.generate_artifact.apply_async"):
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.post_json(
+                    "/api/artifacts/",
+                    {"meeting": str(meeting.id), "kind": "chart", "title": "Chart"},
+                    HTTP_IDEMPOTENCY_KEY="dash-artifact",
+                )
         self.assertEqual(response.status_code, 201)
         artifact = GeneratedArtifact.objects.get(id=response.json()["id"])
         job = JobRun.objects.get(input__artifact_id=str(artifact.id))
@@ -101,5 +104,5 @@ class MeetingDashboardTests(TestCase):
             response = method(path)
             self.assertEqual(response.status_code, 404)
 
-        artifact = self.post_json("/api/artifacts/", {"meeting": str(other_meeting.id), "kind": "chart", "title": "Nope"})
+        artifact = self.post_json("/api/artifacts/", {"meeting": str(other_meeting.id), "kind": "chart", "title": "Nope"}, HTTP_IDEMPOTENCY_KEY="dash-cross-artifact")
         self.assertEqual(artifact.status_code, 403)

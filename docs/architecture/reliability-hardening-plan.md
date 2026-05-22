@@ -28,8 +28,9 @@ Never lose meeting data. Never block live meeting UI on slow AI. Every async job
    - Derived summaries/artifacts can be rebuilt.
 
 2. **Idempotent writes**
-   - Client sends `idempotency_key` for commands, uploads, audio chunks, and transcript chunks.
-   - Backend enforces uniqueness per meeting/session.
+   - Client sends `Idempotency-Key` header for commands, audio chunks, transcript chunks, artifact creation, and meeting-scoped async job requests (`generate`, `research`, `agentic-workflows`).
+   - Backend scopes keys by authenticated user, active workspace, method, path, and canonical payload hash.
+   - Required write paths reject missing keys, replay successful duplicate responses, reject incompatible payload reuse with `409`, and avoid duplicate domain rows, jobs, outbox events, and worker enqueues.
 
 3. **Outbox pattern for realtime events**
    - DB commit writes domain object + outbox event in same transaction.
