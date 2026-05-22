@@ -56,7 +56,7 @@
 
 ## Step 4: Add queue/dead-letter tests
 
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Revise Step 4 plan with route, JobRun, task, outbox, migration test matrix
 - [x] Resolve R001 Step 4 retry/backoff, nonretryable task-path, router, migration test plan
@@ -143,3 +143,4 @@
 | 2026-05-22 11:42 | Review R001 | code Step 4: REVISE |
 | 2026-05-22 11:45 | Review R001 | code Step 4: REVISE |
 | 2026-05-22 11:47 | Review R001 | code Step 4: REVISE |
+| 2026-05-22 11:50 | Review R001 | code Step 4: APPROVE |
