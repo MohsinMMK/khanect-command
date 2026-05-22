@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 3: Surface honest provider status
+**Current Step:** Step 4: Add integration tests
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -152,3 +152,4 @@ Open-circuit behavior:
 | 2026-05-22 09:21 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 09:22 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 09:23 | Review R001 | plan Step 3: APPROVE |
+| 2026-05-22 09:27 | Review R001 | code Step 3: APPROVE |
