@@ -76,8 +76,10 @@ Open-circuit behavior:
 - Split broad task handlers with dedicated `ProviderCircuitOpen` branches; open-circuit skips fail/degrade job/entity but never call `record_provider_failure`.
 - Provider attempt boundary: validate local inputs/config first; call `assert_provider_available`; attempt provider/model/generator; record success immediately on provider success; record provider failure only for attempted provider/generator exceptions, not DB/event/persistence errors after success.
 - OpenAI summary order: validate credential/capability, build `openai:{workspace_id}`, `assert_provider_available`, decrypt/call provider, sanitize errors.
-- Embeddings: disabled mode uses fallback with no ProviderHealth; enabled mode checks `embedding` before model load/call; open circuit falls back no increment; live embedding exception records one failure; success records success; vector DB errors after embedding do not mark provider failed.
+- Existing pre-call protected routes requiring explicit `ProviderCircuitOpen` branch: `transcribe_audio_chunk`, `generate_with_ollama`, Ollama branch in `update_meeting_summary`, and `run_searxng_search`; branch marks job/entity failed with safe message and does not increment failure count.
+- Embeddings: disabled mode uses fallback with no ProviderHealth; enabled mode checks `embedding` before model load/call; open circuit falls back no increment; live embedding exception records one failure. `ingest_context` records `embedding` success immediately after `embed_texts` returns, before chunk writes/upload save. `retrieve_context` records `embedding` success immediately after `embed_query` returns, before `CosineDistance` query. Vector DB errors after embedding do not mark provider failed.
 - Artifacts: check `artifacts` before `generate_artifact_content`; open circuit marks artifact/job unavailable without failure increment; generator exception records `artifacts` failure; success records `artifacts` success.
+- Agno: validate workflow/job first, call `assert_provider_available("agno")` before `build_agentic_plan`/agent simulation, open circuit marks workflow/job failed with safe provider-unavailable message without `record_provider_failure`, attempted agent exceptions record `agno` failure, success records `agno` success before unrelated persistence/event failures can taint health.
 - Step 4 tests will verify open circuit no provider call/no failure increment, success reset, repeated failure opens, sanitized status/errors.
 - [ ] Record provider success/failure around existing paths
 - [ ] Ensure sanitized user/log errors
@@ -131,3 +133,4 @@ Open-circuit behavior:
 | 2026-05-22 09:02 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 09:03 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-22 09:05 | Review R001 | plan Step 2: REVISE |
+| 2026-05-22 09:06 | Review R001 | plan Step 2: REVISE |
