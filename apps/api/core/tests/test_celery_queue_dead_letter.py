@@ -238,6 +238,30 @@ class TaskDuplicateBehaviorTests(TestCase):
         self.chunk.refresh_from_db()
         self.assertEqual(self.chunk.status, "queued")
 
+    def test_provider_return_after_newer_attempt_skips_domain_and_outbox(self):
+        job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="stt.transcribe",
+            provider="faster-whisper",
+            max_attempts=3,
+            input={"audio_chunk_id": str(self.chunk.id), "meeting_id": str(self.meeting.id)},
+        )
+        before_events = OutboxEvent.objects.count()
+
+        def provider_return(_path):
+            JobRun.objects.filter(id=job.id).update(attempts=2, status=JobRun.Status.RUNNING)
+            return ProviderResult(True, {"text": "hello", "segments": [], "language": "en", "language_probability": 0.9})
+
+        provider = Mock()
+        provider.return_value.transcribe_chunk.side_effect = provider_return
+        with patch("core.tasks.FasterWhisperProvider", provider):
+            result = transcribe_audio_chunk(str(self.chunk.id), str(job.id))
+        self.assertEqual(result["reason"], "attempt_mismatch")
+        self.assertEqual(TranscriptSegment.objects.count(), 0)
+        self.assertEqual(OutboxEvent.objects.count(), before_events)
+        self.chunk.refresh_from_db()
+        self.assertEqual(self.chunk.status, "queued")
+
     def test_nonretryable_command_mismatch_dead_letters_without_retry(self):
         command = MeetingCommand.objects.create(
             workspace=self.workspace,

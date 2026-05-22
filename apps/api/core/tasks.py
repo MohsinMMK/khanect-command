@@ -127,6 +127,8 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
             error = "faster-whisper returned empty transcript"
             record_provider_failure("faster-whisper", error)
             raise RuntimeError(error)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("faster-whisper")
         segment = create_transcript_segment(
             workspace=audio_chunk.workspace,
@@ -161,6 +163,8 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("faster-whisper")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         audio_chunk.status = "failed"
         audio_chunk.last_error = error[:4000]
         audio_chunk.attempts += 1
@@ -183,6 +187,8 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
         _retry_after_failure(self, job, RuntimeError(error), "stt")
     except Exception as exc:
         error = safe_provider_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         audio_chunk.status = "failed"
         audio_chunk.last_error = error[:4000]
         audio_chunk.attempts += 1
