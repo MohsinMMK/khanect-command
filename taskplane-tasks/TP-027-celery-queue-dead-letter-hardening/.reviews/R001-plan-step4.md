@@ -1,42 +1,19 @@
 # R001 Plan Review — Step 4: Add queue/dead-letter tests
 
-Decision: REVISE
+Verdict: APPROVE
 
-## Must fix before implementation
+Plan now covers required Step 4 surface:
+- Celery route resolution for all reliability queues plus unknown/default fallback.
+- JobRun state machine: queued/failed start, fresh/stale running, terminal skip, exhausted dead-letter, expected-attempt guard.
+- Representative task behavior: provider skip on duplicate/terminal, retryable failure, nonretryable terminal path.
+- Outbox durability: payload/replay preservation, max-attempt dead-letter, capped delay, stale/fresh in-progress reclaim.
+- Migration/default coverage for OutboxEvent max_attempts=10.
 
-1. Add Celery retry/backoff tests, not only `JobRun` transition tests.
-   - Step 1 policy required bound tasks + `self.retry(countdown=..., max_retries=...)` for retryable provider failures.
-   - Current Step 4 matrix does not assert retry helper/countdown/max_retries behavior.
-   - Add tests for representative `stt`, `llm`, `research`, `artifacts` retryable failures: first failed attempt schedules expected countdown; exhausted attempt does not retry and leaves `dead_letter`.
+Required execution notes:
+1. Tests must use real Celery router API, not only `settings.CELERY_TASK_ROUTES`; otherwise route config could drift from runtime behavior.
+2. Retry tests must fail if tasks are not `bind=True` / no retry helper exists. Step 1 policy promised countdown/max_retries behavior; Step 4 should enforce it.
+3. Stale `expected_attempt` tests must assert no domain side effects, not only no JobRun transition/event. Old worker completion must not create transcript/artifact/command mutation after newer attempt owns job.
+4. Update any existing outbox tests still assuming max_attempts=5, or new suite will conflict with old regression expectations.
+5. Migration test should prefer direct migration-function or MigrationExecutor coverage. File-inspection fallback acceptable only with recorded reason in STATUS.
 
-2. Add nonretryable task-path tests.
-   - Status mentions terminal nonretryable at helper/transition level, but plan needs concrete task coverage.
-   - Cover command/job mismatch or validation/unsupported path: no provider call, no Celery retry, `JobRun` terminal/dead-letter per Step 1 policy.
-
-3. Add stale attempt-token race coverage through public helpers and at least one task path.
-   - Matrix covers stale `expected_attempt` no-op, good.
-   - Also assert stale completion emits no success/failure event or domain mutation. This protects “old attempt cannot overwrite newer running/succeeded/dead-letter state”.
-
-4. Add route tests through actual Celery router, not settings dict only.
-   - Use `app.amqp.router.route(...)` or equivalent resolution for named tasks.
-   - Keep settings assertions for queue declarations, but route resolution catches Celery config drift.
-
-5. Add migration/default coverage explicitly.
-   - Plan says model default max_attempts=10, good.
-   - Also test data migration behavior if feasible: nonterminal old rows with max_attempts=5 become 10; terminal rows remain unchanged. If migration tests too heavy, record reason and cover model/default plus migration file inspection.
-
-## Good plan pieces
-
-- Queue matrix covers required queues plus unknown/default fallback.
-- `JobRun` helper matrix covers queued/failed starts, fresh/stale running, terminal skip, exhaustion, and attempt mismatch.
-- Outbox matrix covers replay preservation, capped delay, dead-letter exclusion, reclaim behavior, and max_attempts default.
-- Representative STT duplicate tests align with idempotency/duplicate-delivery risk.
-
-## Required STATUS update
-
-Before coding Step 4, update Step 4 test matrix with:
-- Celery retry/countdown/max_retries assertions by category.
-- Nonretryable task-path assertion.
-- Actual router resolution method.
-- Migration/default coverage decision.
-
+No extra scope needed. Proceed with tests.

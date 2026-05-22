@@ -60,10 +60,10 @@
 
 - [x] Revise Step 4 plan with route, JobRun, task, outbox, migration test matrix
 - [x] Resolve R001 Step 4 retry/backoff, nonretryable task-path, router, migration test plan
-- [ ] Create `test_celery_queue_dead_letter.py`
-- [ ] Cover route resolution
-- [ ] Cover retry exhaustion to dead-letter
-- [ ] Cover outbox failure preserving replay state
+- [x] Create `test_celery_queue_dead_letter.py`
+- [x] Cover route resolution
+- [x] Cover retry exhaustion to dead-letter
+- [x] Cover outbox failure preserving replay state
 
 ## Step 5: Verification
 
@@ -122,3 +122,4 @@
 | 2026-05-22 10:52 | Review R001 | code Step 3: APPROVE |
 | 2026-05-22 10:53 | Review R001 | plan Step 4: REVISE |
 | 2026-05-22 10:55 | Review R001 | plan Step 4: REVISE |
+| 2026-05-22 10:56 | Review R001 | plan Step 4: APPROVE |
