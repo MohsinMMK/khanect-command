@@ -3,16 +3,28 @@ import { createRoot } from 'react-dom/client';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Activity03Icon,
+  Add02Icon,
+  AiBrain01Icon,
   AiBrain03Icon,
+  AiSettingIcon,
   ArrowRight02Icon,
+  Calendar01Icon,
+  CheckmarkCircle01Icon,
   Database02Icon,
+  Delete02Icon,
   File02Icon,
+  Home01Icon,
   InformationCircleIcon,
   LockKeyIcon,
   Logout01Icon,
   Radio01Icon,
+  Search02Icon,
   ServerStack01Icon,
+  Settings01Icon,
   Shield02Icon,
+  Task01Icon,
+  UserIcon,
+  UserGroupIcon,
   WorkflowSquare03Icon,
 } from '@hugeicons/core-free-icons';
 import {
@@ -383,10 +395,10 @@ export function App() {
     const setupPanel = (
       <Tabs defaultValue="team" className="gap-4">
         <TabsList>
-          <TabsTrigger value="team">Team space</TabsTrigger>
-          <TabsTrigger value="ai">AI</TabsTrigger>
-          <TabsTrigger value="account">Account</TabsTrigger>
-          <TabsTrigger value="system">System</TabsTrigger>
+          <TabsTrigger value="team"><HugeiconsIcon icon={UserGroupIcon} size={16} /> Team space</TabsTrigger>
+          <TabsTrigger value="ai"><HugeiconsIcon icon={AiBrain01Icon} size={16} /> AI</TabsTrigger>
+          <TabsTrigger value="account"><HugeiconsIcon icon={UserIcon} size={16} /> Account</TabsTrigger>
+          <TabsTrigger value="system"><HugeiconsIcon icon={Settings01Icon} size={16} /> System</TabsTrigger>
         </TabsList>
 
         <TabsContent value="team">
@@ -427,7 +439,7 @@ export function App() {
                       <Input id="workspace-slug-shell" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
                       <FieldDescription>Leave blank to auto-generate.</FieldDescription>
                     </Field>
-                    <Button type="submit" disabled={busy || !workspaceName.trim()}>Create team space</Button>
+                    <Button type="submit" disabled={busy || !workspaceName.trim()}><HugeiconsIcon icon={Add02Icon} size={16} /> Create team space</Button>
                   </FieldGroup>
                 </form>
               </CardContent>
@@ -483,9 +495,9 @@ export function App() {
                     </Field>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    <Button type="submit" disabled={busy || !session?.active_workspace}>Save AI settings</Button>
-                    <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test key</Button>
-                    <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove key</Button>
+                    <Button type="submit" disabled={busy || !session?.active_workspace}><HugeiconsIcon icon={CheckmarkCircle01Icon} size={16} /> Save AI settings</Button>
+                    <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}><HugeiconsIcon icon={AiSettingIcon} size={16} /> Test key</Button>
+                    <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}><HugeiconsIcon icon={Delete02Icon} size={16} /> Remove key</Button>
                   </div>
                   <p className="text-sm text-muted-foreground" role="status">
                     {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
@@ -518,7 +530,7 @@ export function App() {
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">Logout if this is a shared machine.</p>
-                <Button variant="outline" onClick={submitLogout} disabled={busy}>Logout</Button>
+                <Button variant="outline" onClick={submitLogout} disabled={busy}><HugeiconsIcon icon={Logout01Icon} size={16} /> Logout</Button>
               </CardContent>
             </Card>
           </section>
@@ -534,9 +546,9 @@ export function App() {
               <Table>
                 <TableHeader><TableRow><TableHead>Signal</TableHead><TableHead>Status</TableHead><TableHead>What it means</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  <TableRow><TableCell>API</TableCell><TableCell><Badge variant="outline">{health?.status ?? 'checking'}</Badge></TableCell><TableCell>Backend reachable.</TableCell></TableRow>
-                  <TableRow><TableCell>Realtime</TableCell><TableCell><Badge variant="outline">Best effort</Badge></TableCell><TableCell>Meeting page resyncs from REST snapshot.</TableCell></TableRow>
-                  <TableRow><TableCell>AI provider</TableCell><TableCell><Badge variant="outline">{providerLabel}</Badge></TableCell><TableCell>Workspace selected AI mode.</TableCell></TableRow>
+                  <TableRow><TableCell><HugeiconsIcon icon={ServerStack01Icon} size={16} /> API</TableCell><TableCell><Badge variant="outline">{health?.status ?? 'checking'}</Badge></TableCell><TableCell>Backend reachable.</TableCell></TableRow>
+                  <TableRow><TableCell><HugeiconsIcon icon={Radio01Icon} size={16} /> Realtime</TableCell><TableCell><Badge variant="outline">Best effort</Badge></TableCell><TableCell>Meeting page resyncs from REST snapshot.</TableCell></TableRow>
+                  <TableRow><TableCell><HugeiconsIcon icon={AiBrain03Icon} size={16} /> AI provider</TableCell><TableCell><Badge variant="outline">{providerLabel}</Badge></TableCell><TableCell>Workspace selected AI mode.</TableCell></TableRow>
                 </TableBody>
               </Table>
             </CardContent>
@@ -546,11 +558,11 @@ export function App() {
     );
 
     const commandActions = [
-      { id: 'start' as AppTab, label: 'Go to Dashboard', description: 'Overview and recent meetings', shortcut: 'D' },
-      { id: 'meetings' as AppTab, label: 'Go to Meetings', description: 'Create meetings and run workbench', shortcut: 'M' },
-      { id: 'canvas' as AppTab, label: 'Go to Canvas', description: 'Open standalone canvas workspace', shortcut: 'C' },
-      { id: 'settings' as AppTab, label: 'Go to Settings', description: 'Team, AI, account, system', shortcut: 'S' },
-      { id: 'help' as AppTab, label: 'Go to Help', description: 'Product map and terminology', shortcut: 'H' },
+      { id: 'start' as AppTab, label: 'Go to Dashboard', description: 'Overview and recent meetings', shortcut: 'D', icon: Activity03Icon as HugeiconGlyph },
+      { id: 'meetings' as AppTab, label: 'Go to Meetings', description: 'Create meetings and run workbench', shortcut: 'M', icon: File02Icon as HugeiconGlyph },
+      { id: 'canvas' as AppTab, label: 'Go to Canvas', description: 'Open standalone canvas workspace', shortcut: 'C', icon: WorkflowSquare03Icon as HugeiconGlyph },
+      { id: 'settings' as AppTab, label: 'Go to Settings', description: 'Team, AI, account, system', shortcut: 'S', icon: Settings01Icon as HugeiconGlyph },
+      { id: 'help' as AppTab, label: 'Go to Help', description: 'Product map and terminology', shortcut: 'H', icon: InformationCircleIcon as HugeiconGlyph },
     ];
     const newUserSteps = [
       { title: 'Create team space', done: workspaceReady, action: 'Open Settings', tab: 'settings' as AppTab, detail: 'Team space keeps meetings, memory, and AI settings together.' },
@@ -636,23 +648,23 @@ export function App() {
             <Separator orientation="vertical" className="min-h-6" />
             <Breadcrumb>
               <BreadcrumbList>
-                <BreadcrumbItem>Khanect Command</BreadcrumbItem>
+                <BreadcrumbItem><HugeiconsIcon icon={Home01Icon} size={16} /> Khanect Command</BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem><BreadcrumbPage>{pageTitle}</BreadcrumbPage></BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
             <div className="ml-auto flex items-center gap-2">
-              <Badge variant="outline" className="font-mono">API: {health?.status ?? (error ? 'check failed' : 'checking')}</Badge>
-              <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>Guide</Button>
-              <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}>Search</Button>
-              <Button size="sm" onClick={() => goTo('meetings')} disabled={!workspaceReady}>New meeting</Button>
-              <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}>Logout</Button>
+              <Badge variant="outline" className="font-mono"><HugeiconsIcon icon={ServerStack01Icon} size={14} /> API: {health?.status ?? (error ? 'check failed' : 'checking')}</Badge>
+              <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}><HugeiconsIcon icon={InformationCircleIcon} size={16} /> Guide</Button>
+              <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}><HugeiconsIcon icon={Search02Icon} size={16} /> Search</Button>
+              <Button size="sm" onClick={() => goTo('meetings')} disabled={!workspaceReady}><HugeiconsIcon icon={Add02Icon} size={16} /> New meeting</Button>
+              <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}><HugeiconsIcon icon={Logout01Icon} size={16} /> Logout</Button>
             </div>
           </header>
 
           <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <section className="flex flex-col gap-2">
-              <Badge variant="secondary" className="w-fit">{setupScore}/3 ready</Badge>
+              <Badge variant="secondary" className="w-fit"><HugeiconsIcon icon={Task01Icon} size={14} /> {setupScore}/3 ready</Badge>
               <h1 className="font-heading text-3xl font-medium tracking-tight">{pageTitle}</h1>
               <p className="text-muted-foreground">
                 {pageDescription}
@@ -666,7 +678,7 @@ export function App() {
                   <AlertTitle>Recommended path: create team space → create meeting → paste transcript → generate summary.</AlertTitle>
                   <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <span>Technical health details moved out of your way. Main work now happens in Meetings.</span>
-                    <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>Open new-user guide</Button>
+                    <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}><HugeiconsIcon icon={InformationCircleIcon} size={16} /> Open new-user guide</Button>
                   </AlertDescription>
                 </Alert>
                 <Card>
@@ -683,7 +695,7 @@ export function App() {
                             <Badge variant={step.done ? 'default' : 'secondary'} className="w-fit">{index + 1}</Badge>
                             <CardTitle>{step.title}</CardTitle>
                             <CardDescription>{step.detail}</CardDescription>
-                            <Button variant="ghost" size="sm" className="justify-start" onClick={() => goTo(step.tab)}>{step.action}</Button>
+                            <Button variant="ghost" size="sm" className="justify-start" onClick={() => goTo(step.tab)}><HugeiconsIcon icon={ArrowRight02Icon} size={16} /> {step.action}</Button>
                           </CardContent>
                         </Card>
                       ))}
@@ -693,15 +705,18 @@ export function App() {
                         ['1', 'Team space', workspaceReady ? session?.active_workspace?.name ?? 'Selected' : 'Create or select team space', workspaceReady],
                         ['2', 'AI', providerReady ? providerLabel : 'Add OpenAI key or choose Local', providerReady],
                         ['3', 'Meeting', meetingReady ? selectedMeeting?.title ?? 'Selected' : 'Create meeting', meetingReady],
-                      ].map(([step, title, text, ready]) => (
+                      ].map(([step, title, text, ready]) => {
+                        const stepIcons: Record<string, HugeiconGlyph> = { '1': UserGroupIcon, '2': AiBrain01Icon, '3': Calendar01Icon };
+                        return (
                         <Card key={String(step)}>
                           <CardContent className="flex flex-col gap-2">
+                            <HugeiconsIcon icon={stepIcons[String(step)]} size={24} />
                             <Badge variant={ready ? 'default' : 'secondary'} className="w-fit">Step {step}</Badge>
                             <CardTitle>{title}</CardTitle>
                             <CardDescription>{text}</CardDescription>
                           </CardContent>
                         </Card>
-                      ))}
+                      )})}
                     </div>
                   </CardContent>
                 </Card>
@@ -725,7 +740,10 @@ export function App() {
                         </TableBody>
                       </Table>
                     ) : (
-                      <Empty><EmptyHeader><EmptyTitle>No meetings yet</EmptyTitle><EmptyDescription>Go to Meetings and create first meeting.</EmptyDescription></EmptyHeader></Empty>
+                      <Empty>
+                        <EmptyMedia variant="icon"><HugeiconsIcon icon={File02Icon} size={24} /></EmptyMedia>
+                        <EmptyHeader><EmptyTitle>No meetings yet</EmptyTitle><EmptyDescription>Go to Meetings and create first meeting.</EmptyDescription></EmptyHeader>
+                      </Empty>
                     )}
                   </CardContent>
                 </Card>
@@ -773,6 +791,7 @@ export function App() {
                 <CommandGroup heading="Navigation">
                   {commandActions.map((action) => (
                     <CommandItem key={action.id} value={`${action.label} ${action.description}`} onSelect={() => goTo(action.id)}>
+                      <HugeiconsIcon icon={action.icon} size={16} />
                       <span>{action.label}</span>
                       <span className="text-muted-foreground">{action.description}</span>
                       <CommandShortcut>{action.shortcut}</CommandShortcut>
@@ -781,16 +800,19 @@ export function App() {
                 </CommandGroup>
                 <CommandGroup heading="Meeting actions">
                   <CommandItem value="new user guide onboarding help" onSelect={() => { setGuideOpen(true); setCommandOpen(false); }}>
+                    <HugeiconsIcon icon={InformationCircleIcon} size={16} />
                     <span>Open new-user guide</span>
                     <span className="text-muted-foreground">See first-run workflow.</span>
                     <CommandShortcut>G</CommandShortcut>
                   </CommandItem>
                   <CommandItem value="new meeting create" disabled={!workspaceReady} onSelect={() => goTo('meetings')}>
+                    <HugeiconsIcon icon={Add02Icon} size={16} />
                     <span>New meeting</span>
                     <span className="text-muted-foreground">Open Meetings and create a call.</span>
                     <CommandShortcut>N</CommandShortcut>
                   </CommandItem>
                   <CommandItem value="ai settings openai local provider" onSelect={() => goTo('settings')}>
+                    <HugeiconsIcon icon={AiBrain01Icon} size={16} />
                     <span>AI settings</span>
                     <span className="text-muted-foreground">Configure Local or OpenAI BYOK.</span>
                     <CommandShortcut>A</CommandShortcut>
@@ -814,7 +836,7 @@ export function App() {
                       <div className="flex flex-1 flex-col gap-2">
                         <CardTitle>{step.title}</CardTitle>
                         <CardDescription>{step.detail}</CardDescription>
-                        <Button variant="outline" size="sm" className="w-fit" onClick={() => { goTo(step.tab); setGuideOpen(false); }}>{step.action}</Button>
+                        <Button variant="outline" size="sm" className="w-fit" onClick={() => { goTo(step.tab); setGuideOpen(false); }}><HugeiconsIcon icon={ArrowRight02Icon} size={16} /> {step.action}</Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -848,7 +870,7 @@ export function App() {
             <a href="#process">PROCESS</a>
             <a href="#access">ACCESS</a>
           </div>
-          <button type="button" className="nav-cta" onClick={() => setShowLogin(true)}>SIGN IN</button>
+          <button type="button" className="nav-cta" onClick={() => setShowLogin(true)}><HugeiconsIcon icon={LockKeyIcon} size={16} /> SIGN IN</button>
         </nav>
       )}
 
@@ -1067,9 +1089,9 @@ export function App() {
                           </Field>
                         )}
                         <div className="flex flex-wrap gap-2">
-                          <Button type="submit" disabled={busy || !session?.active_workspace}>Save provider</Button>
-                          <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}>Test key</Button>
-                          <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}>Remove key</Button>
+                          <Button type="submit" disabled={busy || !session?.active_workspace}><HugeiconsIcon icon={CheckmarkCircle01Icon} size={16} /> Save provider</Button>
+                          <Button type="button" variant="outline" onClick={testOpenAiProvider} disabled={busy || aiProvider !== 'openai' || !aiSettings?.credential?.configured}><HugeiconsIcon icon={AiSettingIcon} size={16} /> Test key</Button>
+                          <Button type="button" variant="ghost" onClick={removeOpenAiProvider} disabled={busy || !aiSettings?.credential?.configured}><HugeiconsIcon icon={Delete02Icon} size={16} /> Remove key</Button>
                         </div>
                         <p className="text-sm text-muted-foreground" role="status">
                           {providerStatus || (aiSettings?.credential?.configured ? `OpenAI configured · ${aiSettings.credential.last_validation_status || 'untested'}` : 'No OpenAI key configured.')}
@@ -1159,6 +1181,7 @@ export function App() {
 
           <section className="landing-grid" aria-label="Khanect Command capabilities">
             <article className="landing-card index-card">
+              <AppIcon icon={Database02Icon} size={32} />
               <span>01</span>
               <h2>MEETING MEMORY</h2>
               <p>Transcript chunks, decisions, action items, summaries, commands, and artifacts stay tied to server-validated workspaces.</p>
@@ -1209,14 +1232,14 @@ export function App() {
               <h2>Beta sign in</h2>
               <p>Access is invite-only. Use a Khanect-issued account.</p>
               <label>
-                Username
+                <HugeiconsIcon icon={UserIcon} size={16} /> Username
                 <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
               </label>
               <label>
-                Password
+                <HugeiconsIcon icon={LockKeyIcon} size={16} /> Password
                 <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
               </label>
-              <button type="submit" disabled={busy}>Sign in</button>
+              <button type="submit" disabled={busy}><HugeiconsIcon icon={ArrowRight02Icon} size={16} /> Sign in</button>
             </form>
           </section>
         </>

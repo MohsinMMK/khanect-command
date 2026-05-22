@@ -1,7 +1,9 @@
 import type { OutboxEvent } from '../api';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Activity03Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 
 function summarize(event: OutboxEvent): string {
   if (event.event_type === 'transcript.segment.created') return event.payload.segment?.text ?? 'Transcript segment added';
@@ -24,6 +26,7 @@ export function ActivityFeed({ events }: { events: OutboxEvent[] }) {
       <CardContent className="flex max-h-80 flex-col gap-3 overflow-auto">
         {events.length === 0 && (
           <Empty>
+            <EmptyMedia variant="icon"><HugeiconsIcon icon={Activity03Icon} size={24} /></EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No activity yet</EmptyTitle>
               <EmptyDescription>Outbox events appear here as they arrive.</EmptyDescription>

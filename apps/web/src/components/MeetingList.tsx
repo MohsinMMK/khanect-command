@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { AddCircleIcon } from '@hugeicons/core-free-icons';
+import { AddCircleIcon, Calendar01Icon } from '@hugeicons/core-free-icons';
 import type { Meeting } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -78,6 +78,7 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
               onClick={() => onSelect(meeting.id)}
               disabled={busy}
             >
+              <HugeiconsIcon icon={Calendar01Icon} size={16} />
               <span>{meeting.title}</span>
               <Badge variant={meeting.id === selectedMeetingId ? 'secondary' : 'outline'}>{meeting.status}</Badge>
             </Button>

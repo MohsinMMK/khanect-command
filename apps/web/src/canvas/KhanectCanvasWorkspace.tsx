@@ -1,6 +1,6 @@
 import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, Calendar01Icon, CodeIcon, Comment01Icon, File02Icon, FramerIcon, Image01Icon, LayoutGridIcon, MagicWandIcon, MaximizeIcon, Menu01Icon, NoteAddIcon, PlayIcon, Presentation01Icon, StickyNoteIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -455,7 +455,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               {exportLabel(exportStatus)}
             </Badge>
             <Button variant="ghost" size="sm" onClick={onOpenMeetings} className="hidden h-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 sm:inline-flex">
-              Open Meetings
+              <HugeiconsIcon icon={Calendar01Icon} size={14} /> Open Meetings
             </Button>
           </div>
         </header>
@@ -492,7 +492,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             />
             <div className="pointer-events-auto absolute left-4 top-4 z-30 flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/90 p-1 text-zinc-900 shadow-lg backdrop-blur" aria-label="Canvas board menu launcher">
               <Button type="button" size="sm" variant={activePanel ? "secondary" : "outline"} aria-expanded={Boolean(activePanel)} aria-controls="canvas-board-menu" onClick={() => setActivePanel(activePanel ? null : "templates")} className="h-9 rounded-full px-3 text-xs font-semibold">
-                Board menu
+                <HugeiconsIcon icon={Menu01Icon} size={14} /> Board menu
               </Button>
               <span className="hidden px-2 text-[11px] text-zinc-500 sm:inline" aria-live="polite">{saveLabel(persistence.saveState)} · {statusLabel(engineStatus)}</span>
             </div>
@@ -505,10 +505,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">{sceneElementCount} objects</p>
               </div>
               <div className="flex items-center gap-1">
-                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">−</Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs">Reset</Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">+</Button>
-                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs">Fit</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> −</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Reset</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> +</Button>
+                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Fit</Button>
               </div>
             </div>
             {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(25rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
@@ -520,18 +520,18 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)} aria-label="Close board menu" className="h-8 rounded-full px-2">×</Button>
               </div>
               <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Canvas board menu sections">
-                {[
-                  ["starter", "Start"],
-                  ["frames", "Frames"],
-                  ["templates", "Templates"],
-                  ["library", "Library"],
-                  ["review", "Review"],
-                  ["layout", "Layout"],
-                  ["mermaid", "Mermaid"],
-                  ["ai", "AI JSON"],
-                ].map(([panel, label]) => (
+                {([
+                  ["starter", "Start", PlayIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["frames", "Frames", FramerIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["templates", "Templates", LayoutGridIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["library", "Library", File02Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["review", "Review", Comment01Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["layout", "Layout", LayoutGridIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["mermaid", "Mermaid", WorkflowSquare03Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["ai", "AI JSON", AiBrain01Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                ]).map(([panel, label, icon]) => (
                   <Button key={panel} type="button" size="sm" variant={activePanel === panel ? "secondary" : "ghost"} aria-controls={`canvas-panel-${panel}`} onClick={() => setActivePanel(panel as CanvasPanelId)} className="h-8 shrink-0 rounded-full px-3 text-xs">
-                    {label}
+                    <HugeiconsIcon icon={icon} size={14} /> {label}
                   </Button>
                 ))}
               </div>
@@ -546,7 +546,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
               <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={engineStatus !== "ready"}>
-                  Upload image
+                  <HugeiconsIcon icon={Image01Icon} size={14} /> Upload image
                 </Button>
                 <span className="text-[11px] text-zinc-500">Paste or drop images here. URLs unsupported.</span>
               </div>
@@ -566,9 +566,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 onChange={(event) => setFrameName(event.target.value)}
               />
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame export actions">
-                <Button type="button" size="sm" variant="outline" onClick={requestNamedFrame} disabled={!canRenderEngine}>Add named frame</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine}>Export slides</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}>Export Markdown</Button>
+                <Button type="button" size="sm" variant="outline" onClick={requestNamedFrame} disabled={!canRenderEngine}><HugeiconsIcon icon={FramerIcon} size={14} /> Add named frame</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine}><HugeiconsIcon icon={Presentation01Icon} size={14} /> Export slides</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}><HugeiconsIcon icon={CodeIcon} size={14} /> Export Markdown</Button>
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
               {frameMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
@@ -581,9 +581,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <h2 className="font-heading text-sm font-semibold">Clean generated diagrams</h2>
               <p className="mt-1 text-xs text-zinc-600">Auto-layout and tidy move generated shapes and labels while preserving manual edits, image files, evidence refs, and custom metadata.</p>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Smart layout actions">
-                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("left-to-right")} disabled={!canRenderEngine}>Left-to-right</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("top-down")} disabled={!canRenderEngine}>Top-down</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("tidy")} disabled={!canRenderEngine}>Tidy</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("left-to-right")} disabled={!canRenderEngine}><HugeiconsIcon icon={ArrowRightDoubleIcon} size={14} /> Left-to-right</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("top-down")} disabled={!canRenderEngine}><HugeiconsIcon icon={ArrowDownDoubleIcon} size={14} /> Top-down</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("tidy")} disabled={!canRenderEngine}><HugeiconsIcon icon={MagicWandIcon} size={14} /> Tidy</Button>
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Smart layout waits for saved scene load.</p> : null}
               {layoutMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{layoutMessage}</p> : null}
@@ -633,8 +633,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 onChange={(event) => setStickyText(event.target.value)}
               />
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Review widget actions">
-                <Button type="button" size="sm" variant="outline" onClick={requestStickyNote} disabled={!canRenderEngine}>Add sticky note</Button>
-                <Button type="button" size="sm" variant="outline" onClick={requestClusterStickies} disabled={!canRenderEngine}>Cluster stickies</Button>
+                <Button type="button" size="sm" variant="outline" onClick={requestStickyNote} disabled={!canRenderEngine}><HugeiconsIcon icon={StickyNoteIcon} size={14} /> Add sticky note</Button>
+                <Button type="button" size="sm" variant="outline" onClick={requestClusterStickies} disabled={!canRenderEngine}><HugeiconsIcon icon={LayoutGridIcon} size={14} /> Cluster stickies</Button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Section widget catalog">
                 {SECTION_WIDGETS.map((section) => (
@@ -678,7 +678,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <>
                   <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
                   <Button type="button" size="sm" className="mt-3" onClick={requestMermaidRender} disabled={!mermaidSource.isMermaid || persistence.saveState === "loading"}>
-                    Render supported Mermaid
+                    <HugeiconsIcon icon={WorkflowSquare03Icon} size={14} /> Render supported Mermaid
                   </Button>
                 </>
               ) : (
@@ -701,7 +701,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 spellCheck={false}
               />
               <Button type="button" size="sm" className="mt-3" onClick={requestAiSceneRender} disabled={persistence.saveState === "loading"}>
-                Render AI scene JSON
+                <HugeiconsIcon icon={AiBrain01Icon} size={14} /> Render AI scene JSON
               </Button>
               {aiSceneRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{aiSceneRenderMessage}</p> : null}
             </section> : null}

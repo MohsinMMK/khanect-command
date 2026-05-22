@@ -1,4 +1,19 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Activity03Icon,
+  AiBrain01Icon,
+  Calendar01Icon,
+  File02Icon,
+  FolderSearchIcon,
+  Message02Icon,
+  Microphone,
+  PlayIcon,
+  Presentation01Icon,
+  Search01Icon,
+  StopIcon,
+  WorkflowSquare03Icon,
+} from '@hugeicons/core-free-icons';
 import {
   createTranscriptSegment,
   endMeeting,
@@ -266,8 +281,8 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
             <div className="flex flex-wrap items-center gap-2">
               <Badge data-status={state.meeting.status}>{state.meeting.status}</Badge>
               <Badge variant="outline" data-status={state.connectionStatus}>{state.connectionStatus}</Badge>
-              <Button onClick={() => onOpenCanvas?.(state.meeting!)} disabled={isBusy}>Open Khanect Canvas</Button>
-              <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}>End meeting</Button>
+              <Button onClick={() => onOpenCanvas?.(state.meeting!)} disabled={isBusy}><HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Open Khanect Canvas</Button>
+              <Button onClick={finishMeeting} disabled={isBusy || state.meeting.status === 'ended'}><HugeiconsIcon icon={StopIcon} size={16} /> End meeting</Button>
             </div>
           </div>
         </CardHeader>
@@ -275,15 +290,15 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
           <Progress value={meetingProgress} />
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-xl border p-3">
-              <p className="text-sm text-muted-foreground">Transcript chunks</p>
+              <p className="text-sm text-muted-foreground"><HugeiconsIcon icon={File02Icon} size={14} /> Transcript chunks</p>
               <p className="text-2xl font-medium">{state.segments.length}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-sm text-muted-foreground">Commands</p>
+              <p className="text-sm text-muted-foreground"><HugeiconsIcon icon={Message02Icon} size={14} /> Commands</p>
               <p className="text-2xl font-medium">{state.commands.length}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-sm text-muted-foreground">Outputs</p>
+              <p className="text-sm text-muted-foreground"><HugeiconsIcon icon={Presentation01Icon} size={14} /> Outputs</p>
               <p className="text-2xl font-medium">{state.artifacts.length}</p>
             </div>
           </div>
@@ -301,7 +316,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>1. Capture</CardTitle>
+              <CardTitle><HugeiconsIcon icon={Microphone} size={16} /> 1. Capture</CardTitle>
               <CardDescription>Paste notes or transcript first. This creates meeting memory.</CardDescription>
             </CardHeader>
           </Card>
@@ -311,16 +326,16 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>2. Understand</CardTitle>
+              <CardTitle><HugeiconsIcon icon={Search01Icon} size={16} /> 2. Understand</CardTitle>
               <CardDescription>Search current meeting memory and watch live activity/job state.</CardDescription>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="memory">
                 <TabsList>
-                  <TabsTrigger value="memory">Memory</TabsTrigger>
-                  <TabsTrigger value="war-room">War Room</TabsTrigger>
-                  <TabsTrigger value="activity">Activity</TabsTrigger>
-                  <TabsTrigger value="jobs">Jobs</TabsTrigger>
+                  <TabsTrigger value="memory"><HugeiconsIcon icon={FolderSearchIcon} size={16} /> Memory</TabsTrigger>
+                  <TabsTrigger value="war-room"><HugeiconsIcon icon={AiBrain01Icon} size={16} /> War Room</TabsTrigger>
+                  <TabsTrigger value="activity"><HugeiconsIcon icon={Activity03Icon} size={16} /> Activity</TabsTrigger>
+                  <TabsTrigger value="jobs"><HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Jobs</TabsTrigger>
                 </TabsList>
                 <TabsContent value="memory" className="pt-4">
                   <MeetingMemorySearch segments={state.segments} decisions={state.decisions} actionItems={state.actionItems} summary={state.summary} artifacts={state.artifacts} commands={state.commands} contextUploads={state.contextUploads} researchTasks={state.researchTasks} researchResults={state.researchResults} />
@@ -346,7 +361,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>3. Act</CardTitle>
+              <CardTitle><HugeiconsIcon icon={PlayIcon} size={16} /> 3. Act</CardTitle>
               <CardDescription>Run commands and generate outputs from meeting memory.</CardDescription>
             </CardHeader>
           </Card>

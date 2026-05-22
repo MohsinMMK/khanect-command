@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { AiSearch02Icon, ChevronsDownUpIcon, FolderSearchIcon } from '@hugeicons/core-free-icons';
+import { AiSearch02Icon, ChevronsDownUpIcon, FolderSearchIcon, SearchRemoveIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { ActionItem, GeneratedArtifact, MeetingCommand, MeetingDecision, MeetingSummary, ResearchResult, ResearchTask, TranscriptSegment, UploadedContext } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 
 export type MeetingMemorySearchProps = {
@@ -169,6 +169,7 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
         <div className="mt-4 flex max-h-96 flex-col gap-3 overflow-auto" aria-live="polite">
           {!trimmedQuery && (
             <Empty>
+              <EmptyMedia variant="icon"><HugeiconsIcon icon={FolderSearchIcon} size={24} /></EmptyMedia>
               <EmptyHeader>
                 <EmptyTitle>Search meeting memory</EmptyTitle>
                 <EmptyDescription>Enter search text to scan current loaded snapshot.</EmptyDescription>
@@ -177,6 +178,7 @@ export function MeetingMemorySearch({ segments, decisions, actionItems, summary,
           )}
           {trimmedQuery && results.length === 0 && (
             <Empty>
+              <EmptyMedia variant="icon"><HugeiconsIcon icon={SearchRemoveIcon} size={24} /></EmptyMedia>
               <EmptyHeader>
                 <EmptyTitle>No matches</EmptyTitle>
                 <EmptyDescription>No current snapshot matches. Try another term or resync meeting data.</EmptyDescription>

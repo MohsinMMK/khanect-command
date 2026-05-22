@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Delete01Icon, Delete02Icon, Download04Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -157,19 +159,19 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
 
       <div className="flex gap-1" role="toolbar" aria-label="Khanect Canvas edit actions">
         <Button type="button" variant="ghost" size="sm" title="Delete selected objects" onClick={onDeleteSelected} className="h-10 rounded-full px-3 text-xs text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950">
-          Delete
+          <HugeiconsIcon icon={Delete02Icon} size={14} /> Delete
         </Button>
         <Button type="button" variant="ghost" size="sm" title="Clear canvas" onClick={onClearCanvas} className="h-10 rounded-full px-3 text-xs text-red-700 hover:bg-red-50 hover:text-red-800">
-          Clear
+          <HugeiconsIcon icon={Delete01Icon} size={14} /> Clear
         </Button>
       </div>
 
       <div className="mx-1 h-8 w-px shrink-0 bg-zinc-200" aria-hidden="true" />
 
       <div className="flex gap-1" role="toolbar" aria-label="Khanect Canvas secondary actions">
-        <Button type="button" variant="outline" size="sm" title="Open templates, library, review, and export menu" onClick={onOpenBoardMenu} className="h-10 rounded-full border-zinc-200 bg-white px-3 text-xs text-zinc-700 hover:bg-zinc-100">More</Button>
-        <Button type="button" variant="outline" size="sm" title="Export PNG" onClick={() => onExport("png")} className="h-10 rounded-full border-zinc-200 bg-white px-3 text-xs text-zinc-700 hover:bg-zinc-100">PNG</Button>
-        <Button type="button" variant="outline" size="sm" title="Export SVG" onClick={() => onExport("svg")} className="h-10 rounded-full border-zinc-200 bg-white px-3 text-xs text-zinc-700 hover:bg-zinc-100">SVG</Button>
+        <Button type="button" variant="outline" size="sm" title="Open templates, library, review, and export menu" onClick={onOpenBoardMenu} className="h-10 rounded-full border-zinc-200 bg-white px-3 text-xs text-zinc-700 hover:bg-zinc-100"><HugeiconsIcon icon={Menu01Icon} size={14} /> More</Button>
+        <Button type="button" variant="outline" size="sm" title="Export PNG" onClick={() => onExport("png")} className="h-10 rounded-full border-zinc-200 bg-white px-3 text-xs text-zinc-700 hover:bg-zinc-100"><HugeiconsIcon icon={Download04Icon} size={14} /> PNG</Button>
+        <Button type="button" variant="outline" size="sm" title="Export SVG" onClick={() => onExport("svg")} className="h-10 rounded-full border-zinc-200 bg-white px-3 text-xs text-zinc-700 hover:bg-zinc-100"><HugeiconsIcon icon={Download04Icon} size={14} /> SVG</Button>
       </div>
 
       <div className="hidden min-w-36 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 xl:block">

@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlayIcon, TerminalIcon } from '@hugeicons/core-free-icons';
 import type { MeetingCommand } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -66,7 +68,7 @@ export function CommandPanel({ commands, onSubmit, busy = false }: Props) {
               />
               <FieldDescription>{commandText.length}/2000</FieldDescription>
             </Field>
-            <Button type="submit" disabled={busy || !commandText.trim()}>Run command</Button>
+            <Button type="submit" disabled={busy || !commandText.trim()}><HugeiconsIcon icon={PlayIcon} size={16} /> Run command</Button>
           </FieldGroup>
         </form>
         <div className="mt-4 flex flex-wrap gap-2" aria-label="Command examples">
@@ -76,6 +78,7 @@ export function CommandPanel({ commands, onSubmit, busy = false }: Props) {
         </div>
         {commands.length === 0 && (
           <Empty>
+            <EmptyMedia variant="icon"><HugeiconsIcon icon={TerminalIcon} size={24} /></EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No commands yet</EmptyTitle>
               <EmptyDescription>Run a command to queue async meeting work.</EmptyDescription>

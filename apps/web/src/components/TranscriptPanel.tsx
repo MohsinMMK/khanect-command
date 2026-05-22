@@ -1,12 +1,12 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { AiMicIcon, MicOff01Icon, RecordIcon, Square01Icon } from '@hugeicons/core-free-icons';
+import { AiMicIcon, DocumentAttachmentIcon, MicOff01Icon, NoteAddIcon, RecordIcon, Square01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { Meeting, TranscriptSegment } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Progress, ProgressLabel } from '@/components/ui/progress';
@@ -221,14 +221,15 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
               <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={ended ? 'Meeting ended' : 'Add transcript text'} disabled={ended || busy} />
             </Field>
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={ended || busy || !text.trim()}>Add transcript</Button>
-              <Button type="button" variant="outline" disabled={ended || busy} onClick={() => { setSpeaker('Team'); setText(sampleTranscript); }}>Use sample transcript</Button>
+              <Button type="submit" disabled={ended || busy || !text.trim()}><HugeiconsIcon icon={NoteAddIcon} size={16} /> Add transcript</Button>
+              <Button type="button" variant="outline" disabled={ended || busy} onClick={() => { setSpeaker('Team'); setText(sampleTranscript); }}><HugeiconsIcon icon={DocumentAttachmentIcon} size={16} /> Use sample transcript</Button>
             </div>
           </FieldGroup>
         </form>
         <div className="mt-4 flex max-h-[32rem] flex-col gap-3 overflow-auto">
           {segments.length === 0 && (
             <Empty>
+              <EmptyMedia variant="icon"><HugeiconsIcon icon={NoteAddIcon} size={24} /></EmptyMedia>
               <EmptyHeader>
                 <EmptyTitle>No transcript yet</EmptyTitle>
                 <EmptyDescription>Add transcript text to build meeting memory.</EmptyDescription>

@@ -1,12 +1,12 @@
 import { FormEvent, useState } from 'react';
-import { AiBrain01Icon, AiFileIcon, AlertDiamondIcon, CheckmarkCircle01Icon, ChartEvaluationIcon, SentIcon, ShieldUserIcon, TimeQuarterPassIcon } from '@hugeicons/core-free-icons';
+import { AiBrain01Icon, AiFileIcon, AlertDiamondIcon, Cancel01Icon, CheckmarkCircle01Icon, ChartEvaluationIcon, SentIcon, ShieldUserIcon, StairsIcon, TimeQuarterPassIcon, WorkflowSquare03Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { AgentActivity, ApprovalRequest, MemoryProposal, SimulationOutput, ToolCall, WorkflowRun } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Progress, ProgressLabel } from '@/components/ui/progress';
@@ -132,20 +132,20 @@ export function AgentWarRoomPanel({ workflows, toolCalls, agentActivity, approva
 
         <div className="grid gap-2 md:grid-cols-4">
           <div className="rounded-2xl border bg-muted/30 p-3">
-            <p className="text-muted-foreground text-sm">Latest workflow</p>
+            <p className="text-muted-foreground text-sm"><HugeiconsIcon icon={WorkflowSquare03Icon} size={14} /> Latest workflow</p>
             <p className="font-medium">{latestWorkflow ? workflowLabel(latestWorkflow.workflow_type) : 'none'}</p>
           </div>
           <div className="rounded-2xl border bg-muted/30 p-3">
-            <p className="text-muted-foreground text-sm">Team steps</p>
+            <p className="text-muted-foreground text-sm"><HugeiconsIcon icon={StairsIcon} size={14} /> Team steps</p>
             <p className="font-medium">{toolCalls.length}</p>
           </div>
           <div className="rounded-2xl border bg-muted/30 p-3">
-            <p className="text-muted-foreground text-sm">Approvals</p>
+            <p className="text-muted-foreground text-sm"><HugeiconsIcon icon={CheckmarkCircle01Icon} size={14} /> Approvals</p>
             <p className="font-medium">{pendingApprovals.length} pending</p>
           </div>
           <div className="rounded-2xl border bg-muted/30 p-3">
             <Progress value={confidence}>
-              <ProgressLabel>Confidence</ProgressLabel>
+              <ProgressLabel><HugeiconsIcon icon={ChartEvaluationIcon} size={14} /> Confidence</ProgressLabel>
             </Progress>
             <p className="text-muted-foreground text-sm tabular-nums">{confidence}% average</p>
           </div>
@@ -157,6 +157,7 @@ export function AgentWarRoomPanel({ workflows, toolCalls, agentActivity, approva
           <div className="flex flex-col gap-3">
             {agentActivity.length === 0 && (
               <Empty>
+                <EmptyMedia variant="icon"><HugeiconsIcon icon={AiBrain01Icon} size={24} /></EmptyMedia>
                 <EmptyHeader>
                   <EmptyTitle>No agent team run yet</EmptyTitle>
                   <EmptyDescription>Start War Room to create auditable parallel agent activity.</EmptyDescription>
@@ -223,8 +224,8 @@ export function AgentWarRoomPanel({ workflows, toolCalls, agentActivity, approva
                   disabled={busy}
                 />
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={() => resolve(approval, 'approved')} disabled={busy}>Approve</Button>
-                  <Button type="button" variant="outline" onClick={() => resolve(approval, 'rejected')} disabled={busy}>Reject</Button>
+                  <Button type="button" onClick={() => resolve(approval, 'approved')} disabled={busy}><HugeiconsIcon icon={CheckmarkCircle01Icon} size={16} /> Approve</Button>
+                  <Button type="button" variant="outline" onClick={() => resolve(approval, 'rejected')} disabled={busy}><HugeiconsIcon icon={Cancel01Icon} size={16} /> Reject</Button>
                 </div>
               </article>
             ))}

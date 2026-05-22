@@ -3,7 +3,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity03Icon,
   AiBrain03Icon,
+  ArrowDown01Icon,
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  ArrowUp01Icon,
+  Comment01Icon,
   Database02Icon,
+  NoteIcon,
   WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -132,7 +138,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 [writing-mode:vertical-rl]">Inspector</p>
           )}
           <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100" />}>
-            {open ? "Collapse" : "Open"}
+            {open ? <HugeiconsIcon icon={ArrowLeft02Icon} size={16} /> : <HugeiconsIcon icon={ArrowRight02Icon} size={16} />} {open ? "Collapse" : "Open"}
           </CollapsibleTrigger>
         </div>
 
@@ -190,12 +196,12 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Review</p>
               <p className="mt-1 text-xs leading-5 text-zinc-600">Comments: {commentCount}. Annotations: {annotationCount}. Votes: {totalVotes}.</p>
               <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
-              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}>Add comment</Button>
+              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}><HugeiconsIcon icon={Comment01Icon} size={14} /> Add comment</Button>
               <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object annotation" value={annotationText} onChange={(event) => setAnnotationText(event.target.value)} disabled={!selectedElements.length} />
-              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddAnnotation?.(annotationText)} disabled={!selectedElements.length || !onAddAnnotation}>Add annotation</Button>
+              <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddAnnotation?.(annotationText)} disabled={!selectedElements.length || !onAddAnnotation}><HugeiconsIcon icon={NoteIcon} size={14} /> Add annotation</Button>
               <div className="mt-2 flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote up</Button>
-                <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}>Vote down</Button>
+                <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowUp01Icon} size={14} /> Vote up</Button>
+                <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowDown01Icon} size={14} /> Vote down</Button>
                 <select className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object priority" value={priority} onChange={(event) => setPriority(event.target.value as CanvasReviewPriority)} disabled={!selectedElements.length}>
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>

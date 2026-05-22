@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ClipboardCopyIcon, Download01Icon, FileDownloadIcon, Presentation01Icon } from '@hugeicons/core-free-icons';
+import { ClipboardCopyIcon, Download01Icon, FileDownloadIcon, Presentation01Icon, Rocket01Icon, WorkflowSquare03Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { GeneratedArtifact, Meeting } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -125,20 +125,20 @@ function ArtifactPreview({ artifact, onOpenCanvasScene, onAttachCanvasScene, onO
       )}
       {artifact.kind === 'mermaid' && onOpenArtifactInCanvas ? (
         <Button variant="default" type="button" onClick={() => void onOpenArtifactInCanvas(artifact.id)} disabled={!canUseContent}>
-          Open in Khanect Canvas
+          <HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Open in Khanect Canvas
         </Button>
       ) : null}
       {canOpenCanvasScene ? (
         <Button variant="default" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")}>
-          Open completed canvas
+          <HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Open completed canvas
         </Button>
       ) : artifact.canvas_scene ? (
         <Button variant="outline" type="button" onClick={() => onOpenCanvasScene?.(artifact.canvas_scene || "")} disabled={!onOpenCanvasScene || artifact.status !== 'ready'}>
-          Open attached canvas scene
+          <HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Open attached canvas scene
         </Button>
       ) : onAttachCanvasScene && artifact.status !== 'failed' ? (
         <Button variant="outline" type="button" onClick={() => void onAttachCanvasScene(artifact.id)}>
-          Attach current canvas scene
+          <HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Attach current canvas scene
         </Button>
       ) : artifact.status === 'failed' ? (
         <p className="text-destructive">Canvas scene unavailable because artifact generation failed.</p>
@@ -214,11 +214,12 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene
               <FieldLabel>Title</FieldLabel>
               <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Artifact title" disabled={busy} />
             </Field>
-            <Button type="submit" disabled={busy}>Request</Button>
+            <Button type="submit" disabled={busy}><HugeiconsIcon icon={Rocket01Icon} size={16} /> Request</Button>
           </FieldGroup>
         </form>
         {artifacts.length === 0 && (
           <Empty>
+            <EmptyMedia variant="icon"><HugeiconsIcon icon={Presentation01Icon} size={24} /></EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No artifacts yet</EmptyTitle>
               <EmptyDescription>Request one to generate a previewable artifact asynchronously.</EmptyDescription>
