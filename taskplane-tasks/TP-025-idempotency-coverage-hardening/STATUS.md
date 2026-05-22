@@ -38,7 +38,7 @@
 - [x] Add transaction boundaries around key + write + outbox where applicable
 - [x] R001 code release idempotency reservation when downstream view raises
 - [x] R001 code delete saved audio file if DB create fails inside `store_audio_file()`
-- [ ] R001 code reject required meeting actions when active workspace differs from meeting workspace
+- [x] R001 code reject required meeting actions when active workspace differs from meeting workspace
 
 ## Step 3: Add coverage tests
 

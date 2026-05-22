@@ -382,6 +382,13 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     def perform_create(self, serializer):
         serializer.save(workspace=self.require_active_workspace())
 
+    def require_meeting_active_workspace(self, request, meeting: Meeting) -> None:
+        workspace = get_active_workspace(request)
+        if workspace is None:
+            raise ValidationError({"workspace": "Create or switch to a workspace first."})
+        if meeting.workspace_id != workspace.id:
+            raise PermissionDenied("Meeting is not in the active workspace.")
+
     @action(detail=True, methods=["post"])
     def end(self, _request, pk=None):
         meeting = self.get_object()
@@ -487,6 +494,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     @action(detail=True, methods=["post"], url_path="agentic-workflows")
     def agentic_workflows(self, request, pk=None):
         meeting = self.get_object()
+        self.require_meeting_active_workspace(request, meeting)
         workflow_type = str(request.data.get("workflow_type") or "").strip()
         if workflow_type not in AGENTIC_WORKFLOW_TYPES:
             raise ValidationError({"workflow_type": f"Must be one of: {', '.join(sorted(AGENTIC_WORKFLOW_TYPES))}."})
@@ -544,6 +552,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     @action(detail=True, methods=["post"])
     def commands(self, request, pk=None):
         meeting = self.get_object()
+        self.require_meeting_active_workspace(request, meeting)
         command_text = str(request.data.get("command_text") or request.data.get("text") or "").strip()
         if not command_text:
             raise ValidationError({"command_text": "Command text is required."})
@@ -569,6 +578,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     @action(detail=True, methods=["post"])
     def generate(self, request, pk=None):
         meeting = self.get_object()
+        self.require_meeting_active_workspace(request, meeting)
         prompt = str(request.data.get("prompt", "")).strip()
         if not prompt:
             raise ValidationError({"prompt": "Prompt is required."})
@@ -582,6 +592,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     @action(detail=True, methods=["post"])
     def research(self, request, pk=None):
         meeting = self.get_object()
+        self.require_meeting_active_workspace(request, meeting)
         query = str(request.data.get("query", "")).strip()
         if not query:
             raise ValidationError({"query": "Query is required."})
