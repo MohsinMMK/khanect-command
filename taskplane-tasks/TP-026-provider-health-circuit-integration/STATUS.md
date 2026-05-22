@@ -1,15 +1,31 @@
 # TP-026: Provider Health Circuit Integration — Status
 
-**Status:** Ready  
+**Status:** 🟡 In Progress
+**Iteration:** 1
+**Current Step:** Step 0: Preflight
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
 
 ## Step 0: Preflight
 
-- [ ] Confirm working tree status at task start
-- [ ] Inspect provider health helpers and provider call paths
-- [ ] Map provider paths already protected by circuit helpers
+- [x] Confirm working tree status at task start
+- [x] Inspect provider health helpers and provider call paths
+- [x] Map provider paths already protected by circuit helpers
+
+**Provider call-path matrix:**
+
+| Provider | Path | Current protection |
+|----------|------|--------------------|
+| faster-whisper | `tasks.transcribe_audio_chunk` -> `FasterWhisperProvider.transcribe_chunk` | Has pre-call `assert_provider_available`; records success/failure in task. |
+| ollama | `tasks.generate_with_ollama` -> `OllamaProvider.generate` | Has pre-call `assert_provider_available`; records success/failure in task. |
+| ollama summary | `tasks.update_meeting_summary` when workspace uses Ollama | Has pre-call `assert_provider_available`; records success/failure in task. |
+| openai workspace summary | `tasks.update_meeting_summary` when workspace uses OpenAI | Records success/failure as `openai:{workspace_id}`; missing pre-call circuit check. |
+| searxng | `tasks.run_searxng_search` -> `SearxngProvider.search` | Has pre-call `assert_provider_available`; records success/failure in task. |
+| agno | `tasks.process_agentic_workflow` simulation/agent path | Records success/failure as `agno`; missing pre-call circuit check. |
+| embeddings | `services.ingest_context` and `services.retrieve_context` -> `embed_texts`/`embed_query` | Uses fallback on exception; missing circuit check and success/failure records. |
+| artifacts | `tasks.generate_artifact` -> deterministic/PPTX/canvas generators | No provider-health circuit integration yet; should use `artifacts` provider key for expensive artifact jobs. |
+| status APIs | `status.provider_statuses`, `ProviderHealthSerializer` | Status helper sanitizes `has_error`; authenticated serializer exposes `last_error`. |
 
 ## Step 1: Design circuit integration contract
 
@@ -68,3 +84,6 @@
 
 | Date | Blocker | Resolution |
 |------|---------|------------|
+
+| 2026-05-22 08:58 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-22 08:58 | Step 0 started | Preflight |
