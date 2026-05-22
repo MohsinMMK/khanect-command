@@ -61,6 +61,7 @@ Open-circuit behavior:
 - Embedding paths fall back to deterministic local vectors and record degraded health instead of failing upload/search.
 - Successful provider call resets failure count and closes circuit.
 - [ ] Plan review complete
+- [ ] Address R001 contract revision: open-circuit accounting, status inclusion, embedding disabled/failure semantics, artifact scope, sanitized message policy
 
 ## Step 2: Integrate circuit checks into providers
 
@@ -114,3 +115,4 @@ Open-circuit behavior:
 
 | 2026-05-22 08:58 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-22 08:58 | Step 0 started | Preflight |
+| 2026-05-22 09:02 | Review R001 | plan Step 1: REVISE |
