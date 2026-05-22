@@ -28,6 +28,9 @@
 - [x] Resolve R001 retry-doc drift decision
 - [x] Resolve R001 terminal duplicate-delivery task guard
 - [x] Resolve R001 retry helper contract
+- [ ] Resolve R001 outbox migration contradiction
+- [ ] Resolve R001 `start_job` duplicate running contract
+- [ ] Clarify R001 retry countdown index and nonretryable tests
 - [ ] Plan review complete
 
 ## Step 2: Implement Celery queue routing
@@ -91,3 +94,4 @@
 | 2026-05-22 10:30 | Step 0 started | Preflight |
 | 2026-05-22 10:33 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:35 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 10:36 | Review R001 | plan Step 1: REVISE |
