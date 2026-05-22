@@ -57,11 +57,15 @@ Safe status fields:
 
 Open-circuit behavior:
 - `assert_provider_available` raises `ProviderCircuitOpen` before expensive work.
+- Open-circuit skips do not call `record_provider_failure`, do not increment `failure_count`, and do not refresh `circuit_open_until`; only real attempted provider calls can move health worse.
 - Async jobs mark job/entity failed or degraded with sanitized message and emit normal failure events.
-- Embedding paths fall back to deterministic local vectors and record degraded health instead of failing upload/search.
+- Embedding paths: `EMBEDDINGS_ENABLED=False` means intentional fallback and no ProviderHealth write; live embedding exception records one `embedding` failure then falls back; open `embedding` circuit skips model load/call and falls back without incrementing health.
+- Artifact paths: `artifacts` circuit protects generated artifact jobs only (`generate_artifact`) because PPTX/canvas/file generation can consume CPU/disk. Deterministic template failures update artifact/job state and record `artifacts` failure only when generation was attempted; open circuit skips generation without extending circuit.
+- Status/readiness `EXPECTED_PROVIDERS` includes stable global providers: `faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, `agno`. Workspace-scoped OpenAI rows stay private as `openai:{workspace_id}` and are excluded from public/global readiness; authenticated provider-health list may show exact rows visible to admin APIs but without raw errors.
+- User/job/event/provider error strings must use `safe_error` or bounded generic provider-unavailable text for provider/circuit failures; no secrets, prompts, request payloads, or stack traces in status/events.
 - Successful provider call resets failure count and closes circuit.
 - [ ] Plan review complete
-- [ ] Address R001 contract revision: open-circuit accounting, status inclusion, embedding disabled/failure semantics, artifact scope, sanitized message policy
+- [x] Address R001 contract revision: open-circuit accounting, status inclusion, embedding disabled/failure semantics, artifact scope, sanitized message policy
 
 ## Step 2: Integrate circuit checks into providers
 
