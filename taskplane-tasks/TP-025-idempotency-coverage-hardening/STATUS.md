@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Design idempotency contract
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -15,10 +15,10 @@
 
 ## Step 1: Design idempotency contract
 
-- [ ] Define key sources for required paths
-- [ ] Define scope rules
-- [ ] Define replay/conflict/in-progress semantics
-- [ ] Decide schema/index changes
+- [x] Define key sources for required paths
+- [x] Define scope rules
+- [x] Define replay/conflict/in-progress semantics
+- [x] Decide schema/index changes
 - [ ] Plan review complete
 
 ## Step 2: Implement backend idempotency enforcement
@@ -47,6 +47,30 @@
 - [ ] Update docs if affected
 - [ ] Record remaining non-idempotent paths
 - [ ] Create `.DONE`
+
+## Idempotency Contract
+
+### Key sources
+
+| Path | Required key source |
+|------|---------------------|
+| Commands | `Idempotency-Key` header on `POST /api/meetings/{id}/commands/` |
+| Audio chunks | `Idempotency-Key` header on multipart `POST /api/audio-chunks/`; client should use meeting/session chunk ordinal or capture UUID. |
+| Transcript chunks | `Idempotency-Key` header on `POST /api/transcript-segments/`; client should use meeting/session segment ordinal or capture UUID. |
+| Artifact jobs | `Idempotency-Key` header on `POST /api/artifacts/`. |
+| Generic job creation | `Idempotency-Key` header on `POST /api/meetings/{id}/generate/`, `research/`, and `agentic-workflows/`. |
+
+### Scope rules
+
+Scope remains `(user, active workspace, HTTP method, canonical path, key)`. Path gives object type and meeting detail path when applicable. Active workspace prevents cross-workspace replay. Request-body hash prevents same key masking different meeting/object/payload. For multipart audio, hash includes encoded multipart body; clients should keep same key and same payload on retry.
+
+### Replay/conflict/in-progress semantics
+
+First request reserves key, performs write, enqueues async work after DB commit, and stores JSON response for replay. Exact duplicate returns original response/status and must not create extra domain rows, jobs, or outbox events. Same key with different body returns HTTP 409. Concurrent duplicate before response capture returns HTTP 409 `Idempotency-Key request is still in progress`; client retries later with same key. Async job endpoints return existing queued/running/succeeded resource payload on replay through stored response.
+
+### Schema/index decision
+
+No migration required for coverage hardening. Existing `IdempotencyKey` fields and unique constraint cover required key scope. Implementation should add test-backed guarantees and tighten transaction/on-commit usage where service paths currently enqueue inside transactions (`request_artifact`, `request_audio_transcription`) rather than change schema.
 
 ## Reviews
 
