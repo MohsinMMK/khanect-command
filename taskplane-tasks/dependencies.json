@@ -1,9 +1,5 @@
 {
   "version": 1,
   "source": "prompt",
-  "tasks": {
-    "TP-027": [
-      "TP-026"
-    ]
-  }
+  "tasks": {}
 }
