@@ -20,9 +20,9 @@
 - [x] Define replay/conflict/in-progress semantics
 - [x] Decide schema/index changes
 - [ ] Plan review complete
-- [ ] R001 define missing-key, active-workspace, null-workspace behavior
-- [ ] R001 define in-progress TTL/recovery and atomic finalize pattern
-- [ ] R001 define stable payload hashing and async replay freshness semantics
+- [x] R001 define missing-key, active-workspace, null-workspace behavior
+- [x] R001 define in-progress TTL/recovery and atomic finalize pattern
+- [x] R001 define stable payload hashing and async replay freshness semantics
 
 ## Step 2: Implement backend idempotency enforcement
 
@@ -65,11 +65,27 @@
 
 ### Scope rules
 
-Scope remains `(user, active workspace, HTTP method, canonical path, key)`. Path gives object type and meeting detail path when applicable. Active workspace prevents cross-workspace replay. Request-body hash prevents same key masking different meeting/object/payload. For multipart audio, hash includes encoded multipart body; clients should keep same key and same payload on retry.
+Scope remains `(user, active workspace, HTTP method, canonical path, key)`. Path gives object type and meeting detail path when applicable. Active workspace prevents cross-workspace replay. Request-body hash prevents same key masking different meeting/object/payload.
+
+### Required-key and active-workspace behavior
+
+Required MVP write paths must reject missing `Idempotency-Key` with HTTP 428 `Idempotency-Key header is required.` rather than relying on best-effort duplicate prevention. Required paths also require an active workspace before key reservation; if no active workspace can be resolved, return HTTP 400 `Create or switch to a workspace first.` and do not create an `IdempotencyKey`. This avoids PostgreSQL nullable-workspace uniqueness gaps.
 
 ### Replay/conflict/in-progress semantics
 
-First request reserves key, performs write, enqueues async work after DB commit, and stores JSON response for replay. Exact duplicate returns original response/status and must not create extra domain rows, jobs, or outbox events. Same key with different body returns HTTP 409. Concurrent duplicate before response capture returns HTTP 409 `Idempotency-Key request is still in progress`; client retries later with same key. Async job endpoints return existing queued/running/succeeded resource payload on replay through stored response.
+First request reserves key with `locked_until`, performs write, enqueues async work after DB commit, and stores JSON response for replay. Exact duplicate returns original response/status and must not create extra domain rows, jobs, outbox events, or Celery enqueues. Same key with different canonical payload hash returns HTTP 409. Concurrent duplicate before response capture returns HTTP 409 `Idempotency-Key request is still in progress`; client retries later with same key. If `locked_until` expires before response capture, next identical retry may take over and run request again; service/view logic must be duplicate-safe enough for required paths or return current existing resource where available.
+
+### Atomic finalize pattern
+
+Middleware owns HTTP key reservation/replay. Step 2 should wrap required view writes in `transaction.atomic()` where missing and defer Celery enqueue with `transaction.on_commit()`. Response capture remains middleware-level after view commit, but `locked_until` prevents permanent stuck keys and tests must prove replay does not duplicate rows/events/enqueues for normal successful retries.
+
+### Stable payload hashing
+
+JSON required paths hash a canonical JSON representation after parsing when possible, falling back to raw body only for invalid/non-JSON requests. Multipart audio hashes method/path plus validated form fields and uploaded file name/size/content SHA-256, ignoring multipart boundary bytes so equivalent retries do not false-conflict.
+
+### Async replay freshness
+
+Replay returns stored first response snapshot and status. For async resources, clients must follow returned command/job/artifact/audio/transcript ids with GET or meeting snapshot to observe current status. Replay is about duplicate suppression, not live status refresh.
 
 ### Schema/index decision
 
