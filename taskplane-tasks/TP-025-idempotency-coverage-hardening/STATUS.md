@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 2: Implement backend idempotency enforcement
+**Current Step:** Step 3: Add coverage tests
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -124,6 +124,7 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | Step | Type | Status | Notes |
 |------|------|--------|-------|
 | Step 1 | Plan | Approved | R001 APPROVE after contract revisions |
+| Step 2 | Code | Approved | R001 APPROVE after exception cleanup and workspace-scope fixes |
 | Step 4 | Code | Pending | Review whole implementation before delivery |
 
 ## Discoveries
@@ -148,3 +149,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 07:50 | Review R001 | plan Step 2: APPROVE |
 | 2026-05-22 07:57 | Review R001 | code Step 2: REVISE |
 | 2026-05-22 08:00 | Review R001 | code Step 2: REVISE |
+| 2026-05-22 08:02 | Review R001 | code Step 2: APPROVE |
