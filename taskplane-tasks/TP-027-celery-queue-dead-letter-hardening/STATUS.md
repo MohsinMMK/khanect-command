@@ -63,6 +63,9 @@
 - [x] Create `test_celery_queue_dead_letter.py`
 - [x] Cover route resolution
 - [x] Cover retry exhaustion to dead-letter
+- [ ] R001 add Celery retry/backoff contract tests
+- [ ] R001 add stale attempt no side-effect/provider failure tests
+- [ ] R001 add outbox fresh/stale in-progress reclaim tests
 - [x] Cover outbox failure preserving replay state
 
 ## Step 5: Verification
@@ -123,3 +126,4 @@
 | 2026-05-22 10:53 | Review R001 | plan Step 4: REVISE |
 | 2026-05-22 10:55 | Review R001 | plan Step 4: REVISE |
 | 2026-05-22 10:56 | Review R001 | plan Step 4: APPROVE |
+| 2026-05-22 10:58 | Review R001 | code Step 4: REVISE |
