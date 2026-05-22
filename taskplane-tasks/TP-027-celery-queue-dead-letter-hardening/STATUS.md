@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 3: Harden JobRun retry/dead-letter transitions
+**Current Step:** Step 4: Add queue/dead-letter tests
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -55,6 +55,8 @@
 - [x] Preserve outbox events on dispatch failure
 
 ## Step 4: Add queue/dead-letter tests
+
+**Status:** 🟨 In Progress
 
 - [ ] Create `test_celery_queue_dead_letter.py`
 - [ ] Cover route resolution
