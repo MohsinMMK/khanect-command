@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 4: Add queue/dead-letter tests
+**Current Step:** Step 5: Verification
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -73,6 +73,8 @@
 - [x] Cover outbox failure preserving replay state
 
 ## Step 5: Verification
+
+**Status:** 🟨 In Progress
 
 - [ ] Run targeted queue/dead-letter tests
 - [ ] Run `cd apps/api && python manage.py check`
