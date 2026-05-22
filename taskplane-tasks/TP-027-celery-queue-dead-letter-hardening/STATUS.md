@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 2: Implement Celery queue routing
+**Current Step:** Step 3: Harden JobRun retry/dead-letter transitions
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -44,6 +44,8 @@
 - [x] Keep local/test defaults safe
 
 ## Step 3: Harden JobRun retry/dead-letter transitions
+
+**Status:** 🟨 In Progress
 
 - [ ] Make JobRun transitions atomic and observable
 - [ ] Mark failed vs dead-lettered consistently
