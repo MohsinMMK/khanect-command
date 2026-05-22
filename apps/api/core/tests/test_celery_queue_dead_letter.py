@@ -281,6 +281,36 @@ class TaskDuplicateBehaviorTests(TestCase):
         self.assertEqual(job.status, JobRun.Status.DEAD_LETTER)
         self.assertEqual(job.max_attempts, 3)
 
+        running = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="command.process",
+            provider="local-command-router",
+            status=JobRun.Status.RUNNING,
+            attempts=1,
+            started_at=timezone.now(),
+            max_attempts=3,
+            input={"meeting_id": str(self.meeting.id), "command_id": "wrong-running"},
+        )
+        with self.assertRaises(RuntimeError):
+            process_meeting_command(str(command.id), str(running.id))
+        running.refresh_from_db()
+        self.assertEqual(running.status, JobRun.Status.DEAD_LETTER)
+
+    def test_artifact_nonretryable_value_error_dead_letters_without_retry(self):
+        artifact = GeneratedArtifact.objects.create(workspace=self.workspace, meeting=self.meeting, kind=GeneratedArtifact.Kind.CHART, title="Chart", status="queued")
+        job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="artifact.chart",
+            provider="local-template",
+            max_attempts=2,
+            input={"meeting_id": str(self.meeting.id), "artifact_id": str(artifact.id)},
+        )
+        with patch("core.tasks.generate_artifact_content", side_effect=ValueError("Unsupported artifact kind")):
+            with self.assertRaises(ValueError):
+                generate_artifact(str(artifact.id), str(job.id))
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobRun.Status.DEAD_LETTER)
+
     def test_stale_research_and_artifact_skip_initial_domain_mutations(self):
         research_job = JobRun.objects.create(
             workspace=self.workspace,

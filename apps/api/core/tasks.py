@@ -201,7 +201,7 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
-            job = fail_job(job, error, expected_attempt=attempt).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -277,7 +277,7 @@ def generate_with_ollama(self, job_id: str) -> dict:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
-        job = fail_job(job, error, expected_attempt=attempt).job
+        job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -301,7 +301,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         job = JobRun.objects.filter(id=job_id or command.job_id).first()
         if job and (job.workspace_id != command.workspace_id or str(job.input.get("meeting_id")) != str(command.meeting_id) or str(job.input.get("command_id")) != str(command.id)):
             start = start_job(job, category="command")
-            if start.started:
+            if start.started or start.reason == "running":
                 fail_job(job, "command job does not match command", expected_attempt=start.attempt_number, terminal=True)
             mismatch_error = RuntimeError("command job does not match command")
         elif command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
@@ -977,7 +977,7 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error, expected_attempt=attempt).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
