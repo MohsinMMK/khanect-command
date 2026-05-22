@@ -7,7 +7,7 @@ import uuid
 from django.conf import settings
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
-from django.db import connection, models, transaction
+from django.db import models, transaction
 from django.http import FileResponse, Http404
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -409,8 +409,8 @@ class MeetingViewSet(WorkspaceScopedViewSet):
     def snapshot(self, request, pk=None):
         meeting = self.get_object()
         segments = TranscriptSegment.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("start_ms", "created_at")[:500]
+        artifact_ids = [str(artifact_id) for artifact_id in GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).values_list("id", flat=True)]
         artifacts = list(GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:50])
-        artifact_ids = [str(artifact.id) for artifact in artifacts]
         jobs = JobRun.objects.filter(workspace=meeting.workspace, input__meeting_id=str(meeting.id)).order_by("-created_at")[:100]
         decisions = MeetingDecision.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         action_items = ActionItem.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("status", "due_at", "-created_at")[:100]
@@ -418,7 +418,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         commands = MeetingCommand.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         context_uploads = UploadedContext.objects.filter(workspace=meeting.workspace, status="ready").order_by("-created_at")[:50]
         replay_limit = 500
-        events_qs = meeting_outbox_queryset(meeting)
+        events_qs = meeting_outbox_queryset(meeting, artifact_ids)
         latest_current = events_qs.last()
         replay_status = "complete"
         replay_reason = ""

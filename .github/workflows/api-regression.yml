@@ -1,0 +1,87 @@
+name: API Regression
+
+on:
+  push:
+    paths:
+      - "apps/api/**"
+      - "infra/docker/compose.local.yml"
+      - ".github/workflows/api-regression.yml"
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "infra/docker/compose.local.yml"
+      - ".github/workflows/api-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api-regression:
+    name: API tests with PostgreSQL and Redis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: meeting_ai
+          POSTGRES_USER: meeting_ai
+          POSTGRES_PASSWORD: meeting_ai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U meeting_ai -d meeting_ai"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: apps/api
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: meeting_ai
+      POSTGRES_USER: meeting_ai
+      POSTGRES_PASSWORD: meeting_ai
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      DJANGO_SECRET_KEY: ci-not-secret
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Check model migrations
+        run: uv run --extra dev --python 3.12 python manage.py makemigrations --check --dry-run
+
+      - name: Apply migrations
+        run: uv run --extra dev --python 3.12 python manage.py migrate --noinput
+
+      - name: Run Ruff
+        run: uv run --extra dev --python 3.12 ruff check .
+
+      - name: Run API tests
+        run: uv run --extra dev --python 3.12 pytest -q

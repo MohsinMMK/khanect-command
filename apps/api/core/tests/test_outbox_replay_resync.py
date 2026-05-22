@@ -3,14 +3,14 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TransactionTestCase
 from django.utils import timezone
 
 from core.consumers import user_can_access_meeting
 from core.models import GeneratedArtifact, Meeting, OutboxEvent, Workspace, WorkspaceMembership
 
 
-class OutboxReplayResyncTests(TestCase):
+class OutboxReplayResyncTests(TransactionTestCase):
     def setUp(self):
         User = get_user_model()
         self.owner = User.objects.create_user(username="replay-owner", password="pass")

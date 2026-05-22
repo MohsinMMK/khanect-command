@@ -5,7 +5,7 @@ import json
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
-from core.models import GeneratedArtifact, JobRun, Meeting, TranscriptSegment, UploadedContext, Workspace
+from core.models import GeneratedArtifact, JobRun, Meeting, UploadedContext, Workspace
 
 
 class AuthWorkspaceTests(TestCase):

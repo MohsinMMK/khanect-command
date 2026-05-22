@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useMemo, useState } from 'react';
+import React, { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -34,7 +34,7 @@ import {
   type Health,
   type Meeting,
 } from './api';
-import { KhanectCanvasWorkspace, type CanvasMeetingContext } from './canvas';
+import type { CanvasMeetingContext } from './canvas';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -62,6 +62,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { toast } from 'sonner';
 import './index.css';
 import './styles.css';
+
+const KhanectCanvasWorkspace = React.lazy(() =>
+  import('./canvas').then(({ KhanectCanvasWorkspace }) => ({ default: KhanectCanvasWorkspace }))
+);
 
 type HugeiconGlyph = React.ComponentProps<typeof HugeiconsIcon>['icon'];
 
@@ -359,7 +363,11 @@ export function App() {
 
   if (authenticated) {
     if (activeTab === 'canvas') {
-      return <KhanectCanvasWorkspace meeting={selectedCanvasMeeting} onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />;
+      return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading canvas…</div>}>
+          <KhanectCanvasWorkspace meeting={selectedCanvasMeeting} onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />
+        </Suspense>
+      );
     }
 
     const pageTitle = activeTab === 'meetings' ? 'Meetings' : activeTab === 'settings' ? 'Settings' : activeTab === 'help' ? 'Help' : 'Dashboard';

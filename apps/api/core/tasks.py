@@ -59,7 +59,7 @@ def _attempt_current(job: JobRun | None, attempt: int | None) -> bool:
 
 def _is_nonretryable_error(exc: Exception) -> bool:
     text = str(exc).lower()
-    return isinstance(exc, (ValueError, PermissionError)) or "does not match" in text or "validation" in text or "unsupported" in text
+    return isinstance(exc, (ProviderCircuitOpen, ValueError, PermissionError)) or "does not match" in text or "validation" in text or "unsupported" in text
 
 
 def _retry_after_failure(task, job: JobRun | None, exc: Exception, category: str):
@@ -168,7 +168,7 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
             payload={**output, "meeting_id": str(audio_chunk.meeting_id), "job_id": str(job.id) if job else None},
         )
         return output
-    except ProviderCircuitOpen:
+    except ProviderCircuitOpen as exc:
         error = provider_unavailable_message("faster-whisper")
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
@@ -177,7 +177,7 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
-            job = fail_job(job, error, expected_attempt=attempt).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=True).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -191,7 +191,7 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
                 "error": error,
             },
         )
-        _retry_after_failure(self, job, RuntimeError(error), "stt")
+        _retry_after_failure(self, job, exc, "stt")
     except Exception as exc:
         error = safe_provider_error(exc)
         if job and not _attempt_current(job, attempt):
@@ -255,11 +255,11 @@ def generate_with_ollama(self, job_id: str) -> dict:
             payload=output,
         )
         return output
-    except ProviderCircuitOpen:
+    except ProviderCircuitOpen as exc:
         error = provider_unavailable_message("ollama")
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
-        job = fail_job(job, error, expected_attempt=attempt).job
+        job = fail_job(job, error, expected_attempt=attempt, terminal=True).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -272,7 +272,7 @@ def generate_with_ollama(self, job_id: str) -> dict:
                 "error": error,
             },
         )
-        _retry_after_failure(self, job, RuntimeError(error), "llm")
+        _retry_after_failure(self, job, exc, "llm")
     except Exception as exc:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):
@@ -543,7 +543,7 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
             },
         )
         return output
-    except ProviderCircuitOpen:
+    except ProviderCircuitOpen as exc:
         error = provider_unavailable_message("agno")
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
@@ -551,7 +551,7 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error, expected_attempt=attempt).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=True).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -559,7 +559,7 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
             event_type="workflow.run.failed",
             payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
         )
-        _retry_after_failure(self, job, RuntimeError(error), "llm")
+        _retry_after_failure(self, job, exc, "llm")
     except Exception as exc:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):
@@ -700,7 +700,7 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
             payload=output,
         )
         return output
-    except ProviderCircuitOpen:
+    except ProviderCircuitOpen as exc:
         provider = "openai" if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI else "ollama"
         error = provider_unavailable_message(provider)
         if job and not _attempt_current(job, attempt):
@@ -709,7 +709,7 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error, expected_attempt=attempt).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=True).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
@@ -725,7 +725,7 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
             event_type="meeting.summary.failed",
             payload=payload,
         )
-        _retry_after_failure(self, job, RuntimeError(error), "llm")
+        _retry_after_failure(self, job, exc, "llm")
     except Exception as exc:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):
@@ -854,11 +854,11 @@ def run_searxng_search(self, job_id: str) -> dict:
             payload={**output, "research_task_id": str(research_task.id) if research_task else None},
         )
         return output
-    except ProviderCircuitOpen:
+    except ProviderCircuitOpen as exc:
         error = provider_unavailable_message("searxng")
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
-        job = fail_job(job, error, expected_attempt=attempt).job
+        job = fail_job(job, error, expected_attempt=attempt, terminal=True).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -884,7 +884,7 @@ def run_searxng_search(self, job_id: str) -> dict:
                 "error": error,
             },
         )
-        _retry_after_failure(self, job, RuntimeError(error), "research")
+        _retry_after_failure(self, job, exc, "research")
     except Exception as exc:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):
@@ -963,7 +963,7 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
             payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status, "canvas_scene": str(scene.id) if scene else None},
         )
         return content
-    except ProviderCircuitOpen:
+    except ProviderCircuitOpen as exc:
         error = provider_unavailable_message("artifacts")
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
@@ -971,7 +971,7 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error, expected_attempt=attempt).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=True).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -986,7 +986,7 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
                 "error": error,
             },
         )
-        _retry_after_failure(self, job, RuntimeError(error), "artifacts")
+        _retry_after_failure(self, job, exc, "artifacts")
     except Exception as exc:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):

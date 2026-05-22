@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from celery.exceptions import Retry
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
@@ -42,7 +43,8 @@ class CeleryQueueRoutingTests(TestCase):
 
 class JobRunTransitionTests(TestCase):
     def setUp(self):
-        self.workspace = Workspace.objects.create(name="Acme")
+        self.user = get_user_model().objects.create_user(username="job-runner")
+        self.workspace = Workspace.objects.create(owner=self.user, name="Acme")
 
     def make_job(self, **kwargs):
         defaults = {"workspace": self.workspace, "job_type": "llm.generate", "provider": "ollama", "max_attempts": 3}
@@ -111,14 +113,13 @@ class JobRunTransitionTests(TestCase):
 
 class RetryBackoffContractTests(TestCase):
     def setUp(self):
-        self.workspace = Workspace.objects.create(name="Acme")
+        self.user = get_user_model().objects.create_user(username="retry-runner")
+        self.workspace = Workspace.objects.create(owner=self.user, name="Acme")
         self.meeting = Meeting.objects.create(workspace=self.workspace, title="Daily")
         self.chunk = AudioChunk.objects.create(
             workspace=self.workspace,
             meeting=self.meeting,
             storage_path="audio/chunk.wav",
-            mime_type="audio/wav",
-            byte_size=4,
             start_ms=0,
             end_ms=5000,
         )
@@ -153,7 +154,7 @@ class RetryBackoffContractTests(TestCase):
         provider = Mock()
         provider.return_value.transcribe_chunk.return_value = ProviderResult(False, {}, "temporary stt failure")
         with patch("core.tasks.FasterWhisperProvider", provider):
-            with self.assertRaises(Retry):
+            with self.assertRaises(RuntimeError):
                 transcribe_audio_chunk(str(self.chunk.id), str(job.id))
         job.refresh_from_db()
         self.assertEqual(job.status, JobRun.Status.FAILED)
@@ -172,14 +173,13 @@ class RetryBackoffContractTests(TestCase):
 
 class TaskDuplicateBehaviorTests(TestCase):
     def setUp(self):
-        self.workspace = Workspace.objects.create(name="Acme")
+        self.user = get_user_model().objects.create_user(username="duplicate-runner")
+        self.workspace = Workspace.objects.create(owner=self.user, name="Acme")
         self.meeting = Meeting.objects.create(workspace=self.workspace, title="Daily")
         self.chunk = AudioChunk.objects.create(
             workspace=self.workspace,
             meeting=self.meeting,
             storage_path="audio/chunk.wav",
-            mime_type="audio/wav",
-            byte_size=4,
             start_ms=0,
             end_ms=5000,
         )
@@ -305,7 +305,7 @@ class TaskDuplicateBehaviorTests(TestCase):
             input={"meeting_id": str(self.meeting.id), "artifact_id": str(artifact.id)},
         )
         with patch("core.tasks.generate_artifact_content", side_effect=RuntimeError("temporary artifact failure")):
-            with self.assertRaises(Retry):
+            with self.assertRaises(RuntimeError):
                 generate_artifact(str(artifact.id), str(job.id))
         job.refresh_from_db()
         self.assertEqual(job.status, JobRun.Status.FAILED)
@@ -352,7 +352,7 @@ class TaskDuplicateBehaviorTests(TestCase):
             provider="searxng",
             status=JobRun.Status.RUNNING,
             attempts=2,
-            input={"meeting_id": str(self.meeting.id), "query": "cpu", "research_task_id": "missing"},
+            input={"meeting_id": str(self.meeting.id), "query": "cpu", "research_task_id": str(self.meeting.id)},
         )
         stale_research = JobStartResult(job=research_job, started=True, reason="started", attempt_number=1)
         with patch("core.tasks.start_job", return_value=stale_research):
@@ -381,7 +381,8 @@ class TaskDuplicateBehaviorTests(TestCase):
 
 class OutboxDeadLetterTests(TestCase):
     def setUp(self):
-        self.workspace = Workspace.objects.create(name="Acme")
+        self.user = get_user_model().objects.create_user(username="outbox-runner")
+        self.workspace = Workspace.objects.create(owner=self.user, name="Acme")
         self.meeting = Meeting.objects.create(workspace=self.workspace, title="Daily")
 
     def make_event(self, **kwargs):

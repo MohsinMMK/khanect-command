@@ -54,17 +54,18 @@ function ToggleGroup({
   )
 }
 
-function ToggleGroupItem({
-  className,
-  children,
-  variant = "default",
-  size = "default",
-  ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+const ToggleGroupItem = React.forwardRef<
+  React.ComponentRef<typeof TogglePrimitive>,
+  TogglePrimitive.Props & VariantProps<typeof toggleVariants>
+>(function ToggleGroupItem(
+  { className, children, variant = "default", size = "default", ...props },
+  ref
+) {
   const context = React.useContext(ToggleGroupContext)
 
   return (
     <TogglePrimitive
+      ref={ref}
       data-slot="toggle-group-item"
       data-variant={context.variant || variant}
       data-size={context.size || size}
@@ -82,6 +83,6 @@ function ToggleGroupItem({
       {children}
     </TogglePrimitive>
   )
-}
+})
 
 export { ToggleGroup, ToggleGroupItem }

@@ -11,6 +11,7 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import JsonResponse
@@ -242,7 +243,7 @@ def finalize_idempotency(request, status_code: int, body: Any) -> None:
     if not record:
         return
     record.response_status = status_code
-    record.response_body = body
+    record.response_body = json.loads(json.dumps(body, cls=DjangoJSONEncoder))
     record.locked_until = None
     record.save(update_fields=["response_status", "response_body", "locked_until", "updated_at"])
     request.idempotency_finalized = True

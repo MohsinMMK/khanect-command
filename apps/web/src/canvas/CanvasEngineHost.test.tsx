@@ -21,17 +21,23 @@ const exportMocks = vi.hoisted(() => ({
 
 let latestProps: { initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown; onChange?: (elements: unknown, appState: unknown, files: unknown) => void } | null = null;
 
-vi.mock("@excalidraw/excalidraw", () => ({
-  CaptureUpdateAction: { IMMEDIATELY: "IMMEDIATELY" },
-  exportToBlob: exportMocks.exportToBlob,
-  exportToSvg: exportMocks.exportToSvg,
-  MainMenu: () => <div data-testid="excalidraw-main-menu-override" />,
-  Excalidraw: (props: { excalidrawAPI: (api: typeof mockApi) => void; onChange?: (elements: unknown, appState: unknown, files: unknown) => void; initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown }) => {
-    latestProps = props;
-    props.excalidrawAPI(mockApi);
-    return <div data-testid="excalidraw">{props.children as React.ReactNode}</div>;
-  },
-}));
+vi.mock("@excalidraw/excalidraw", async () => {
+  const React = await import("react");
+
+  return {
+    CaptureUpdateAction: { IMMEDIATELY: "IMMEDIATELY" },
+    exportToBlob: exportMocks.exportToBlob,
+    exportToSvg: exportMocks.exportToSvg,
+    MainMenu: () => <div data-testid="excalidraw-main-menu-override" />,
+    Excalidraw: (props: { excalidrawAPI: (api: typeof mockApi) => void; onChange?: (elements: unknown, appState: unknown, files: unknown) => void; initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown }) => {
+      latestProps = props;
+      React.useEffect(() => {
+        props.excalidrawAPI(mockApi);
+      }, [props.excalidrawAPI]);
+      return <div data-testid="excalidraw">{props.children as React.ReactNode}</div>;
+    },
+  };
+});
 vi.mock("@excalidraw/excalidraw/index.css", () => ({}));
 
 describe("CanvasEngineHost image persistence/export behavior", () => {

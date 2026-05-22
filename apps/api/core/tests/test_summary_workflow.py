@@ -132,7 +132,7 @@ class SummaryWorkflowTests(TestCase):
         available.assert_called_once_with("ollama")
         provider_cls.return_value.generate.assert_not_called()
         self.assertEqual(summary.status, MeetingSummary.Status.FAILED)
-        self.assertEqual(summary.job.status, JobRun.Status.FAILED)
+        self.assertEqual(summary.job.status, JobRun.Status.DEAD_LETTER)
         self.assertEqual(summary.error_message, "ollama provider temporarily unavailable")
         self.assertTrue(OutboxEvent.objects.filter(event_type="meeting.summary.failed", payload__summary_id=str(summary.id)).exists())
 

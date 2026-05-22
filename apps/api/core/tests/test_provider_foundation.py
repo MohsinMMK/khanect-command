@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from core.jobs import fail_job, start_job, succeed_job
-from core.models import JobRun, OutboxEvent, ProviderHealth, Workspace
+from core.models import JobRun, Meeting, OutboxEvent, ProviderHealth, Workspace
 from core.provider_health import ProviderCircuitOpen, assert_provider_available, record_provider_failure, record_provider_success
 
 
@@ -96,31 +96,33 @@ class JobLifecycleFoundationTests(TestCase):
     def test_start_and_succeed_job_record_timestamps_and_output(self):
         job = JobRun.objects.create(workspace=self.workspace, job_type="llm.summary", provider="ollama")
 
-        running = start_job(job)
+        running = start_job(job).job
         self.assertEqual(running.status, JobRun.Status.RUNNING)
         self.assertEqual(running.attempts, 1)
         self.assertIsNotNone(running.started_at)
 
-        finished = succeed_job(running, output={"summary": "done"})
+        finished = succeed_job(running, output={"summary": "done"}).job
         self.assertEqual(finished.status, JobRun.Status.SUCCEEDED)
         self.assertEqual(finished.output, {"summary": "done"})
         self.assertIsNotNone(finished.finished_at)
 
     def test_fail_job_marks_dead_letter_and_emits_event_at_max_attempts(self):
+        meeting = Meeting.objects.create(workspace=self.workspace, title="Provider failure")
         job = JobRun.objects.create(
             workspace=self.workspace,
             job_type="stt.transcribe",
             provider="faster-whisper",
             attempts=3,
             max_attempts=3,
-            input={"meeting_id": "meeting-1", "audio_chunk_id": "chunk-1"},
+            input={"meeting_id": str(meeting.id), "audio_chunk_id": "chunk-1"},
         )
 
-        failed = fail_job(job, "model timed out", event_type="job.failed")
+        job = start_job(job).job
+        failed = fail_job(job, "model timed out", event_type="job.failed").job
 
         self.assertEqual(failed.status, JobRun.Status.DEAD_LETTER)
         self.assertEqual(failed.last_error, "model timed out")
         event = OutboxEvent.objects.get(event_type="job.failed")
         self.assertEqual(event.payload["job_id"], str(job.id))
-        self.assertEqual(event.payload["meeting_id"], "meeting-1")
+        self.assertEqual(event.payload["meeting_id"], str(meeting.id))
         self.assertEqual(event.payload["status"], JobRun.Status.DEAD_LETTER)

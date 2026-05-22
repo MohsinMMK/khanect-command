@@ -8,13 +8,11 @@ from django.test import Client, TestCase, override_settings
 
 from core.commands import classify_command
 from core.models import (
-    ActionItem,
     ContextChunk,
     GeneratedArtifact,
     JobRun,
     Meeting,
     MeetingCommand,
-    MeetingDecision,
     MeetingSummary,
     OutboxEvent,
     ProviderHealth,

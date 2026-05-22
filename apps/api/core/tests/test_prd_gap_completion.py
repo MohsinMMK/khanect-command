@@ -13,7 +13,6 @@ from core.models import (
     GeneratedArtifact,
     JobRun,
     Meeting,
-    ResearchResult,
     ResearchTask,
     UploadedContext,
     Workspace,

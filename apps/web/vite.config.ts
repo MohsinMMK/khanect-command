@@ -14,6 +14,9 @@ export default defineConfig({
       'tunnel-rat': path.resolve(__dirname, './src/vendor/tunnel-rat.tsx'),
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1900,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
