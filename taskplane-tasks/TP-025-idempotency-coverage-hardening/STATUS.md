@@ -29,13 +29,13 @@
 
 ## Step 2: Implement backend idempotency enforcement
 
-- [ ] Enforce idempotency on required writes
-- [ ] R001 Step2 add middleware required-path gating, key validation, workspace precheck, canonical hash, reservation/replay/reclaim helpers
-- [ ] R001 Step2 add finalize/release helpers and success-only cache policy
-- [ ] R001 Step2 map required endpoints to transaction/finalize flow and on-commit enqueue
-- [ ] R001 Step2 handle audio file rollback/cleanup risk
-- [ ] Ensure duplicate async job creation returns existing job/result
-- [ ] Add transaction boundaries around key + write + outbox where applicable
+- [x] Enforce idempotency on required writes
+- [x] R001 Step2 add middleware required-path gating, key validation, workspace precheck, canonical hash, reservation/replay/reclaim helpers
+- [x] R001 Step2 add finalize/release helpers and success-only cache policy
+- [x] R001 Step2 map required endpoints to transaction/finalize flow and on-commit enqueue
+- [x] R001 Step2 handle audio file rollback/cleanup risk
+- [x] Ensure duplicate async job creation returns existing job/result
+- [x] Add transaction boundaries around key + write + outbox where applicable
 
 ## Step 3: Add coverage tests
 
@@ -142,3 +142,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 07:46 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 07:48 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-22 07:49 | Review R001 | plan Step 2: REVISE |
+| 2026-05-22 07:50 | Review R001 | plan Step 2: APPROVE |

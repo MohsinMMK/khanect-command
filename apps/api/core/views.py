@@ -48,6 +48,7 @@ from .serializers import (
     WorkflowRunSerializer,
     WorkspaceSerializer,
 )
+from .middleware import finalize_idempotency
 from .services import (
     create_action_item,
     create_meeting_decision,
@@ -497,8 +498,11 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         options = request.data.get("options") or {}
         if not isinstance(options, dict):
             raise ValidationError({"options": "Options must be an object."})
-        workflow = request_agentic_workflow(workspace=meeting.workspace, meeting=meeting, workflow_type=workflow_type, prompt=prompt, options=options)
-        return Response(WorkflowRunSerializer(workflow).data, status=status.HTTP_202_ACCEPTED)
+        with transaction.atomic():
+            workflow = request_agentic_workflow(workspace=meeting.workspace, meeting=meeting, workflow_type=workflow_type, prompt=prompt, options=options)
+            body = WorkflowRunSerializer(workflow, context={"request": request}).data
+            finalize_idempotency(request, status.HTTP_202_ACCEPTED, body)
+        return Response(body, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["get"], url_path="canvas-scene")
     def canvas_scene(self, request, pk=None):
@@ -550,8 +554,11 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         if segment_id:
             segment = get_object_or_404(TranscriptSegment.objects.filter(workspace=meeting.workspace, meeting=meeting), id=segment_id)
         source = str(request.data.get("source") or "typed").strip()[:30] or "typed"
-        command = request_meeting_command(workspace=meeting.workspace, meeting=meeting, command_text=command_text, transcript_segment=segment, source=source)
-        return Response(MeetingCommandSerializer(command).data, status=status.HTTP_202_ACCEPTED)
+        with transaction.atomic():
+            command = request_meeting_command(workspace=meeting.workspace, meeting=meeting, command_text=command_text, transcript_segment=segment, source=source)
+            body = MeetingCommandSerializer(command, context={"request": request}).data
+            finalize_idempotency(request, status.HTTP_202_ACCEPTED, body)
+        return Response(body, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"])
     def summary(self, _request, pk=None):
@@ -566,8 +573,11 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         if not prompt:
             raise ValidationError({"prompt": "Prompt is required."})
         purpose = str(request.data.get("purpose", "generate")).strip() or "generate"
-        job = request_llm_generation(workspace=meeting.workspace, meeting=meeting, prompt=prompt, purpose=purpose)
-        return Response(JobRunSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+        with transaction.atomic():
+            job = request_llm_generation(workspace=meeting.workspace, meeting=meeting, prompt=prompt, purpose=purpose)
+            body = JobRunSerializer(job, context={"request": request}).data
+            finalize_idempotency(request, status.HTTP_202_ACCEPTED, body)
+        return Response(body, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"])
     def research(self, request, pk=None):
@@ -580,8 +590,11 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         except (TypeError, ValueError):
             raise ValidationError({"max_results": "Must be an integer."})
         max_results = max(1, min(max_results, 10))
-        job = request_research_search(workspace=meeting.workspace, meeting=meeting, query=query, max_results=max_results)
-        return Response(JobRunSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+        with transaction.atomic():
+            job = request_research_search(workspace=meeting.workspace, meeting=meeting, query=query, max_results=max_results)
+            body = JobRunSerializer(job, context={"request": request}).data
+            finalize_idempotency(request, status.HTTP_202_ACCEPTED, body)
+        return Response(body, status=status.HTTP_202_ACCEPTED)
 
 
 class CanvasSceneViewSet(WorkspaceScopedViewSet):
@@ -662,14 +675,21 @@ class TranscriptSegmentViewSet(WorkspaceScopedViewSet):
     queryset = TranscriptSegment.objects.select_related("workspace", "meeting").order_by("start_ms", "created_at")
     serializer_class = TranscriptSegmentSerializer
 
-    def perform_create(self, serializer):
-        workspace = self.require_active_workspace()
-        meeting = serializer.validated_data["meeting"]
-        if meeting.workspace_id != workspace.id:
-            raise PermissionDenied("Meeting is not in the active workspace.")
-        if meeting.status == Meeting.Status.ENDED:
-            raise ValidationError({"meeting": "Cannot add transcript segments to an ended meeting."})
-        serializer.instance = create_transcript_segment(workspace=workspace, **serializer.validated_data)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            workspace = self.require_active_workspace()
+            meeting = serializer.validated_data["meeting"]
+            if meeting.workspace_id != workspace.id:
+                raise PermissionDenied("Meeting is not in the active workspace.")
+            if meeting.status == Meeting.Status.ENDED:
+                raise ValidationError({"meeting": "Cannot add transcript segments to an ended meeting."})
+            segment = create_transcript_segment(workspace=workspace, **serializer.validated_data)
+            body = self.get_serializer(segment).data
+            finalize_idempotency(request, status.HTTP_201_CREATED, body)
+        headers = self.get_success_headers(body)
+        return Response(body, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class UploadedContextViewSet(WorkspaceScopedViewSet):
@@ -694,25 +714,40 @@ class AudioChunkViewSet(WorkspaceScopedViewSet):
     queryset = AudioChunk.objects.select_related("workspace", "meeting").order_by("-created_at")
     serializer_class = AudioChunkSerializer
 
-    def perform_create(self, serializer):
-        workspace = self.require_active_workspace()
-        meeting = serializer.validated_data["meeting"]
-        if meeting.workspace_id != workspace.id:
-            raise PermissionDenied("Meeting is not in the active workspace.")
-        if meeting.status == Meeting.Status.ENDED:
-            raise ValidationError({"meeting": "Cannot add audio chunks to an ended meeting."})
-        file_obj = serializer.validated_data["file"]
-        if file_obj.size > settings.AUDIO_CHUNK_MAX_BYTES:
-            raise ValidationError({"file": "Audio chunk is too large."})
-        chunk = store_audio_file(
-            workspace=workspace,
-            meeting=meeting,
-            file_obj=file_obj,
-            start_ms=serializer.validated_data.get("start_ms", 0),
-            end_ms=serializer.validated_data.get("end_ms", 0),
-        )
-        request_audio_transcription(chunk)
-        serializer.instance = chunk
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        chunk = None
+        try:
+            with transaction.atomic():
+                workspace = self.require_active_workspace()
+                meeting = serializer.validated_data["meeting"]
+                if meeting.workspace_id != workspace.id:
+                    raise PermissionDenied("Meeting is not in the active workspace.")
+                if meeting.status == Meeting.Status.ENDED:
+                    raise ValidationError({"meeting": "Cannot add audio chunks to an ended meeting."})
+                file_obj = serializer.validated_data["file"]
+                if file_obj.size > settings.AUDIO_CHUNK_MAX_BYTES:
+                    raise ValidationError({"file": "Audio chunk is too large."})
+                chunk = store_audio_file(
+                    workspace=workspace,
+                    meeting=meeting,
+                    file_obj=file_obj,
+                    start_ms=serializer.validated_data.get("start_ms", 0),
+                    end_ms=serializer.validated_data.get("end_ms", 0),
+                )
+                request_audio_transcription(chunk)
+                body = self.get_serializer(chunk).data
+                finalize_idempotency(request, status.HTTP_201_CREATED, body)
+        except Exception:
+            if chunk is not None and chunk.storage_path:
+                try:
+                    Path(chunk.storage_path).unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
+        headers = self.get_success_headers(body)
+        return Response(body, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class MeetingDecisionViewSet(WorkspaceScopedViewSet):
@@ -772,13 +807,20 @@ class GeneratedArtifactViewSet(WorkspaceScopedViewSet):
             qs = qs.filter(meeting_id=meeting_id)
         return qs
 
-    def perform_create(self, serializer):
-        workspace = self.require_active_workspace()
-        meeting = serializer.validated_data["meeting"]
-        if meeting.workspace_id != workspace.id:
-            raise PermissionDenied("Meeting is not in the active workspace.")
-        artifact = serializer.save(workspace=workspace, status="queued")
-        request_artifact(artifact)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            workspace = self.require_active_workspace()
+            meeting = serializer.validated_data["meeting"]
+            if meeting.workspace_id != workspace.id:
+                raise PermissionDenied("Meeting is not in the active workspace.")
+            artifact = serializer.save(workspace=workspace, status="queued")
+            request_artifact(artifact)
+            body = self.get_serializer(artifact).data
+            finalize_idempotency(request, status.HTTP_201_CREATED, body)
+        headers = self.get_success_headers(body)
+        return Response(body, status=status.HTTP_201_CREATED, headers=headers)
 
     @action(detail=True, methods=["get"])
     def download(self, _request, pk=None):

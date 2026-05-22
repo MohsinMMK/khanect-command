@@ -537,9 +537,13 @@ def request_artifact(artifact: GeneratedArtifact) -> JobRun:
         event_type="artifact.queued",
         payload={"artifact_id": str(artifact.id), "job_id": str(job.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "status": artifact.status},
     )
-    from .tasks import generate_artifact
 
-    generate_artifact.delay(str(artifact.id), str(job.id))
+    def enqueue() -> None:
+        from .tasks import generate_artifact
+
+        generate_artifact.apply_async(args=[str(artifact.id), str(job.id)], queue="artifacts")
+
+    transaction.on_commit(enqueue)
     return job
 
 
@@ -581,12 +585,17 @@ def request_audio_transcription(audio_chunk: AudioChunk) -> JobRun:
             "status": audio_chunk.status,
         },
     )
-    from .tasks import transcribe_audio_chunk
 
-    transcribe_audio_chunk.apply_async(args=[str(audio_chunk.id), str(job.id)], queue="stt")
+    def enqueue() -> None:
+        from .tasks import transcribe_audio_chunk
+
+        transcribe_audio_chunk.apply_async(args=[str(audio_chunk.id), str(job.id)], queue="stt")
+
+    transaction.on_commit(enqueue)
     return job
 
 
+@transaction.atomic
 def request_llm_generation(*, workspace, meeting, prompt: str, purpose: str = "generate") -> JobRun:
     job = JobRun.objects.create(
         workspace=workspace,
@@ -601,9 +610,13 @@ def request_llm_generation(*, workspace, meeting, prompt: str, purpose: str = "g
         event_type="llm.queued",
         payload={"job_id": str(job.id), "meeting_id": str(meeting.id), "purpose": purpose},
     )
-    from .tasks import generate_with_ollama
 
-    generate_with_ollama.apply_async(args=[str(job.id)], queue="llm")
+    def enqueue() -> None:
+        from .tasks import generate_with_ollama
+
+        generate_with_ollama.apply_async(args=[str(job.id)], queue="llm")
+
+    transaction.on_commit(enqueue)
     return job
 
 
