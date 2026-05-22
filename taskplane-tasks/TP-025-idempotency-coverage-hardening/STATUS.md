@@ -1,7 +1,7 @@
 # TP-025: Idempotency Coverage Hardening — Status
 
 **Status:** ✅ Complete
-**Iteration:** 1
+**Iteration:** 2
 **Current Step:** Step 5: Delivery
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
@@ -166,3 +166,10 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 08:17 | Review R001 | code Step 3: REVISE |
 | 2026-05-22 08:20 | Review R001 | code Step 3: APPROVE |
 | 2026-05-22 08:24 | Review R001 | code Step 4: APPROVE |
+
+| 2026-05-22 08:26 | Exit intercept reprompt | Supervisor provided instructions (246 chars) — reprompting worker |
+| 2026-05-22 08:27 | Exit intercept reprompt | Supervisor provided instructions (152 chars) — reprompting worker |
+| 2026-05-22 08:27 | Agent reply | Holding. No file modifications. Completion sentinel deferred to supervisor/operator outside worker rules. |
+| 2026-05-22 08:27 | Worker iter 1 | done in 2809s, tools: 233 |
+| 2026-05-22 08:27 | No progress | Iteration 1: 0 new checkboxes (1/3 stall limit) |
+| 2026-05-22 08:27 | Step 0 started | Preflight |
