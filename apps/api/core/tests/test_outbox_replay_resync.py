@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-import asyncio
+from asgiref.sync import async_to_sync
 from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.test import TransactionTestCase
+from django.db import close_old_connections
 from django.utils import timezone
 
 from core.consumers import user_can_access_meeting
@@ -22,6 +23,10 @@ class OutboxReplayResyncTests(TransactionTestCase):
         self.other_workspace = Workspace.objects.create(owner=self.other_user, name="Other Replay", slug="other-replay")
         self.other_meeting = Meeting.objects.create(workspace=self.other_workspace, title="Other")
         self.client.force_login(self.owner)
+
+    def tearDown(self):
+        close_old_connections()
+        super().tearDown()
 
     def make_event(self, meeting=None, **overrides):
         meeting = meeting or self.meeting
@@ -126,6 +131,6 @@ class OutboxReplayResyncTests(TransactionTestCase):
         self.assertEqual(event_ids, [str(failed.id), str(dead.id), str(pending.id)])
 
     def test_websocket_access_allows_member_and_rejects_non_member(self):
-        self.assertTrue(asyncio.run(user_can_access_meeting(self.owner, self.meeting.id)))
-        self.assertTrue(asyncio.run(user_can_access_meeting(self.member, self.meeting.id)))
-        self.assertFalse(asyncio.run(user_can_access_meeting(self.other_user, self.meeting.id)))
+        self.assertTrue(async_to_sync(user_can_access_meeting)(self.owner, self.meeting.id))
+        self.assertTrue(async_to_sync(user_can_access_meeting)(self.member, self.meeting.id))
+        self.assertFalse(async_to_sync(user_can_access_meeting)(self.other_user, self.meeting.id))

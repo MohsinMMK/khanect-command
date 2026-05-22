@@ -152,8 +152,13 @@ async function main() {
     } else {
       await serverReady;
     }
+    const launchArgs = ['--disable-gpu', '--disable-dev-shm-usage'];
+    if (process.env.CI) {
+      launchArgs.push('--no-sandbox', '--disable-setuid-sandbox');
+    }
     browser = await chromium.launch({
       headless: true,
+      args: launchArgs,
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     });
     const context = await browser.newContext({ viewport });
@@ -173,7 +178,7 @@ async function main() {
       });
     });
 
-    await page.goto(pageUrl, { waitUntil: 'networkidle' });
+    await page.goto(pageUrl, { waitUntil: 'domcontentloaded' });
     const host = page.locator('[data-khanect-canvas-host][data-canvas-status="ready"]');
     await host.waitFor({ state: 'visible', timeout: maxReadyMs });
     result.engineStatus = await host.getAttribute('data-canvas-status');
@@ -236,7 +241,7 @@ async function main() {
     }
     throw error;
   } finally {
-    if (browser) await browser.close().catch(() => undefined);
+    if (browser) await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5_000))]);
     stopChild(vite);
     await saveResult();
   }

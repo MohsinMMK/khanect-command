@@ -6,7 +6,7 @@ import logging
 import re
 import time
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone as datetime_timezone
 from decimal import Decimal
 from typing import Any
 
@@ -27,7 +27,7 @@ class JsonLogFormatter(logging.Formatter):
             "level": record.levelname.lower(),
             "logger": record.name,
             "message": record.getMessage(),
-            "timestamp": datetime.utcnow().isoformat(timespec="milliseconds") + "Z",
+            "timestamp": datetime.now(datetime_timezone.utc).replace(tzinfo=None).isoformat(timespec="milliseconds") + "Z",
         }
         event = getattr(record, "event", None)
         if event:
