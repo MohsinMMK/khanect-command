@@ -2,12 +2,6 @@
   "version": 1,
   "source": "prompt",
   "tasks": {
-    "TP-025": [
-      "TP-024"
-    ],
-    "TP-026": [
-      "TP-025"
-    ],
     "TP-027": [
       "TP-026"
     ]
