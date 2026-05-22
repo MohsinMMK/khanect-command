@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 1: Design circuit integration contract
+**Current Step:** Step 2: Integrate circuit checks into providers
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -70,6 +70,15 @@ Open-circuit behavior:
 ## Step 2: Integrate circuit checks into providers
 
 - [ ] Add availability checks before expensive operations
+
+**Step 2 implementation plan (R001):**
+- Add/consume safe provider-message helpers: generic provider unavailable message and sanitized provider error via `safe_error`.
+- Split broad task handlers with dedicated `ProviderCircuitOpen` branches; open-circuit skips fail/degrade job/entity but never call `record_provider_failure`.
+- Provider attempt boundary: validate local inputs/config first; call `assert_provider_available`; attempt provider/model/generator; record success immediately on provider success; record provider failure only for attempted provider/generator exceptions, not DB/event/persistence errors after success.
+- OpenAI summary order: validate credential/capability, build `openai:{workspace_id}`, `assert_provider_available`, decrypt/call provider, sanitize errors.
+- Embeddings: disabled mode uses fallback with no ProviderHealth; enabled mode checks `embedding` before model load/call; open circuit falls back no increment; live embedding exception records one failure; success records success; vector DB errors after embedding do not mark provider failed.
+- Artifacts: check `artifacts` before `generate_artifact_content`; open circuit marks artifact/job unavailable without failure increment; generator exception records `artifacts` failure; success records `artifacts` success.
+- Step 4 tests will verify open circuit no provider call/no failure increment, success reset, repeated failure opens, sanitized status/errors.
 - [ ] Record provider success/failure around existing paths
 - [ ] Ensure sanitized user/log errors
 
@@ -121,3 +130,4 @@ Open-circuit behavior:
 | 2026-05-22 08:58 | Step 0 started | Preflight |
 | 2026-05-22 09:02 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 09:03 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-22 09:05 | Review R001 | plan Step 2: REVISE |
