@@ -63,11 +63,15 @@ Expected behavior on absent/down SearXNG: search/research is disabled or degrade
 
 Use provider queues to protect the app:
 
-- `stt` for transcription.
-- `llm` for Ollama work.
+- `default` for unmapped/small app tasks only.
+- `stt` for faster-whisper transcription.
+- `llm` for Ollama/OpenAI generation, summaries, command routing, and agentic workflows.
 - `research` for SearXNG work.
+- `artifacts` for chart/canvas/artifact generation.
 - `outbox` for realtime event delivery.
-- `maintenance` for cleanup/background work.
+- `maintenance` for health probes and cleanup/background work.
+
+Dead-letter policy: STT jobs attempt 3 times, LLM-routed jobs attempt 2 times, research jobs attempt 3 times, artifacts attempt 2 times, and outbox events attempt 10 dispatches before `dead_letter`. Retry countdowns are bounded and recorded through `JobRun`/`OutboxEvent`; failed rows are retained for inspection/replay rather than deleted.
 
 CPU-only beta guidance:
 

@@ -119,7 +119,7 @@ def request_meeting_command(*, workspace, meeting, command_text: str, transcript
     def enqueue() -> None:
         from .tasks import process_meeting_command
 
-        process_meeting_command.apply_async(args=[str(command.id), str(job.id)], queue="llm")
+        process_meeting_command.apply_async(args=[str(command.id), str(job.id)], queue=settings.CELERY_QUEUE_LLM)
 
     transaction.on_commit(enqueue)
     return command
@@ -259,7 +259,7 @@ def request_agentic_workflow(*, workspace, meeting, workflow_type: str, prompt: 
     def enqueue() -> None:
         from .tasks import run_agentic_workflow
 
-        run_agentic_workflow.apply_async(args=[str(workflow.id)], queue="llm")
+        run_agentic_workflow.apply_async(args=[str(workflow.id)], queue=settings.CELERY_QUEUE_LLM)
 
     transaction.on_commit(enqueue)
     return workflow
@@ -314,7 +314,7 @@ def request_summary_update(*, workspace, meeting, trigger: str, transcript_segme
     def enqueue() -> None:
         from .tasks import update_meeting_summary
 
-        update_meeting_summary.apply_async(args=[str(summary.id), str(job.id)], queue="llm")
+        update_meeting_summary.apply_async(args=[str(summary.id), str(job.id)], queue=settings.CELERY_QUEUE_LLM)
 
     transaction.on_commit(enqueue)
     return summary
@@ -562,7 +562,7 @@ def request_artifact(artifact: GeneratedArtifact) -> JobRun:
     def enqueue() -> None:
         from .tasks import generate_artifact
 
-        generate_artifact.apply_async(args=[str(artifact.id), str(job.id)], queue="artifacts")
+        generate_artifact.apply_async(args=[str(artifact.id), str(job.id)], queue=settings.CELERY_QUEUE_ARTIFACTS)
 
     transaction.on_commit(enqueue)
     return job
@@ -617,7 +617,7 @@ def request_audio_transcription(audio_chunk: AudioChunk) -> JobRun:
     def enqueue() -> None:
         from .tasks import transcribe_audio_chunk
 
-        transcribe_audio_chunk.apply_async(args=[str(audio_chunk.id), str(job.id)], queue="stt")
+        transcribe_audio_chunk.apply_async(args=[str(audio_chunk.id), str(job.id)], queue=settings.CELERY_QUEUE_STT)
 
     transaction.on_commit(enqueue)
     return job
@@ -642,7 +642,7 @@ def request_llm_generation(*, workspace, meeting, prompt: str, purpose: str = "g
     def enqueue() -> None:
         from .tasks import generate_with_ollama
 
-        generate_with_ollama.apply_async(args=[str(job.id)], queue="llm")
+        generate_with_ollama.apply_async(args=[str(job.id)], queue=settings.CELERY_QUEUE_LLM)
 
     transaction.on_commit(enqueue)
     return job
@@ -677,7 +677,7 @@ def request_research_search(*, workspace, meeting, query: str, max_results: int 
     def enqueue() -> None:
         from .tasks import run_searxng_search
 
-        run_searxng_search.apply_async(args=[str(job.id)], queue="research")
+        run_searxng_search.apply_async(args=[str(job.id)], queue=settings.CELERY_QUEUE_RESEARCH)
 
     transaction.on_commit(enqueue)
     return job

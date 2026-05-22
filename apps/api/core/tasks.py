@@ -12,7 +12,7 @@ from config.celery import app
 
 from .agentic import build_agentic_plan
 from .artifacts import generate_artifact_content
-from .jobs import fail_job, start_job, succeed_job
+from .jobs import fail_job, start_job, succeed_job, JobStartResult
 from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured, safe_error
@@ -23,6 +23,55 @@ from .services import create_transcript_segment, emit_event, request_agentic_wor
 
 task_logger = logging.getLogger("core.task")
 _task_starts: dict[str, float] = {}
+
+
+def _job_from_start(start: JobStartResult) -> JobRun | None:
+    return start.job
+
+
+def _should_skip_job(start: JobStartResult) -> bool:
+    return bool(start.job and not start.started)
+
+
+def _skip_payload(start: JobStartResult) -> dict:
+    job = start.job
+    return {
+        "job_id": str(job.id) if job else None,
+        "status": job.status if job else "missing",
+        "reason": start.reason,
+        "output": job.output if job else {},
+    }
+
+
+RETRY_COUNTDOWNS = {
+    "stt": [10, 30],
+    "llm": [5],
+    "research": [30, 120],
+    "artifacts": [10],
+}
+
+
+def _attempt_current(job: JobRun | None, attempt: int | None) -> bool:
+    if job is None or attempt is None:
+        return True
+    return JobRun.objects.filter(id=job.id, status=JobRun.Status.RUNNING, attempts=attempt).exists()
+
+
+def _is_nonretryable_error(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return isinstance(exc, (ValueError, PermissionError)) or "does not match" in text or "validation" in text or "unsupported" in text
+
+
+def _retry_after_failure(task, job: JobRun | None, exc: Exception, category: str):
+    if _is_nonretryable_error(exc):
+        raise exc
+    if job is None or job.status == JobRun.Status.DEAD_LETTER:
+        raise exc
+    countdowns = RETRY_COUNTDOWNS.get(category, [])
+    if not countdowns or job.attempts >= job.max_attempts:
+        raise exc
+    countdown = countdowns[min(max(job.attempts - 1, 0), len(countdowns) - 1)]
+    raise task.retry(exc=exc, countdown=countdown, max_retries=max(job.max_attempts - 1, 0))
 
 
 @task_prerun.connect
@@ -59,12 +108,17 @@ def dispatch_outbox_events(limit: int | None = None) -> dict:
     return dispatch_pending_events(limit=dispatch_limit)
 
 
-@app.task(name="core.transcribe_audio_chunk")
-def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.transcribe_audio_chunk", bind=True)
+def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None) -> dict:
     audio_chunk = AudioChunk.objects.select_related("workspace", "meeting").get(id=audio_chunk_id)
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
-    if job:
-        job = start_job(job)
+    start = start_job(job, category="stt") if job else None
+    if start and _should_skip_job(start):
+        return _skip_payload(start)
+    job = _job_from_start(start) if start else None
+    attempt = start.attempt_number if start else None
+    if job and not _attempt_current(job, attempt):
+        return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
     try:
         assert_provider_available("faster-whisper")
         try:
@@ -80,6 +134,8 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
             error = "faster-whisper returned empty transcript"
             record_provider_failure("faster-whisper", error)
             raise RuntimeError(error)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("faster-whisper")
         segment = create_transcript_segment(
             workspace=audio_chunk.workspace,
@@ -103,7 +159,7 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
             "segments": result.data.get("segments", []),
         }
         if job:
-            job = succeed_job(job, output=output)
+            job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -114,12 +170,14 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("faster-whisper")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         audio_chunk.status = "failed"
         audio_chunk.last_error = error[:4000]
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -133,15 +191,17 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "stt")
     except Exception as exc:
         error = safe_provider_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         audio_chunk.status = "failed"
         audio_chunk.last_error = error[:4000]
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -155,13 +215,17 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "stt")
 
 
-@app.task(name="core.generate_with_ollama")
-def generate_with_ollama(job_id: str) -> dict:
+@app.task(name="core.generate_with_ollama", bind=True)
+def generate_with_ollama(self, job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
-    job = start_job(job)
+    start = start_job(job, category="llm")
+    if _should_skip_job(start):
+        return _skip_payload(start)
+    job = start.job
+    attempt = start.attempt_number
     try:
         prompt = str(job.input.get("prompt", "")).strip()
         assert_provider_available("ollama")
@@ -173,6 +237,8 @@ def generate_with_ollama(job_id: str) -> dict:
         if not result.ok:
             record_provider_failure("ollama", result.error or "ollama generation failed")
             raise RuntimeError(result.error or "ollama generation failed")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("ollama")
         output = {
             "job_id": str(job.id),
@@ -180,7 +246,7 @@ def generate_with_ollama(job_id: str) -> dict:
             "purpose": job.input.get("purpose", "generate"),
             **result.data,
         }
-        job = succeed_job(job, output=output)
+        job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -191,7 +257,9 @@ def generate_with_ollama(job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("ollama")
-        job = fail_job(job, error)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
+        job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -204,10 +272,12 @@ def generate_with_ollama(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
-        job = fail_job(job, error)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
+        job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -220,23 +290,35 @@ def generate_with_ollama(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
-@app.task(name="core.process_meeting_command")
-def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.process_meeting_command", bind=True)
+def process_meeting_command(self, command_id: str, job_id: str | None = None) -> dict:
+    mismatch_error = None
     with transaction.atomic():
         command = MeetingCommand.objects.select_for_update().select_related("workspace", "meeting").get(id=command_id)
         job = JobRun.objects.filter(id=job_id or command.job_id).first()
         if job and (job.workspace_id != command.workspace_id or str(job.input.get("meeting_id")) != str(command.meeting_id) or str(job.input.get("command_id")) != str(command.id)):
-            raise RuntimeError("command job does not match command")
-        if command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
+            start = start_job(job, category="command")
+            if start.started or start.reason == "running":
+                fail_job(job, "command job does not match command", expected_attempt=start.attempt_number, terminal=True)
+            mismatch_error = RuntimeError("command job does not match command")
+        elif command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
             return {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
-        if job and job.status != JobRun.Status.SUCCEEDED:
-            job = start_job(job)
-        command.status = MeetingCommand.Status.RUNNING
-        command.error_message = ""
-        command.save(update_fields=["status", "error_message", "updated_at"])
+        else:
+            attempt = None
+            if job and job.status != JobRun.Status.SUCCEEDED:
+                start = start_job(job, category="command")
+                if _should_skip_job(start):
+                    return _skip_payload(start)
+                job = start.job
+                attempt = start.attempt_number
+            command.status = MeetingCommand.Status.RUNNING
+            command.error_message = ""
+            command.save(update_fields=["status", "error_message", "updated_at"])
+    if mismatch_error:
+        raise mismatch_error
     emit_event(
         workspace=command.workspace,
         aggregate_type="meeting_command",
@@ -248,6 +330,8 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         from .commands import classify_command
 
         intent = classify_command(command.command_text)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         command.command_type = intent.command_type
         if intent.command_type == MeetingCommand.CommandType.SUMMARY_REFRESH:
             summary = request_summary_update(workspace=command.workspace, meeting=command.meeting, trigger="command", source=MeetingSummary.Source.MANUAL)
@@ -289,7 +373,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
             command.save(update_fields=["command_type", "status", "result", "result_text", "updated_at"])
             output = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
             if job:
-                job = succeed_job(job, output=output)
+                job = succeed_job(job, expected_attempt=attempt, output=output).job
             emit_event(
                 workspace=command.workspace,
                 aggregate_type="meeting_command",
@@ -305,7 +389,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         with transaction.atomic():
             command.save(update_fields=["command_type", "status", "error_message", "updated_at"])
             if job:
-                job = fail_job(job, error)
+                job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
             payload = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "status": command.status, "error": command.error_message, "command": serialize_command_payload(command)}
             emit_event(
                 workspace=command.workspace,
@@ -314,11 +398,11 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
                 event_type="meeting.command.failed",
                 payload=payload,
             )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
-@app.task(name="core.run_agentic_workflow")
-def run_agentic_workflow(workflow_id: str) -> dict:
+@app.task(name="core.run_agentic_workflow", bind=True)
+def run_agentic_workflow(self, workflow_id: str) -> dict:
     with transaction.atomic():
         workflow = WorkflowRun.objects.select_for_update().get(id=workflow_id)
         job = JobRun.objects.select_for_update().filter(id=workflow.job_id).first() if workflow.job_id else None
@@ -339,21 +423,15 @@ def run_agentic_workflow(workflow_id: str) -> dict:
                 "approval_request_id": str(existing_approval.id) if existing_approval else None,
                 "memory_proposal_id": str(existing_memory.id) if existing_memory else None,
             }
-        if workflow.status == "running" and job and job.status == JobRun.Status.RUNNING:
-            return {
-                "job_id": str(job.id),
-                "meeting_id": str(workflow.meeting_id),
-                "workflow_run_id": str(workflow.id),
-                "status": workflow.status,
-                "runtime": workflow.metadata.get("runtime", "pending"),
-                "agent_activity_count": existing_tool_count,
-                "approval_request_id": None,
-                "memory_proposal_id": None,
-            }
+        attempt = None
+        if job:
+            start = start_job(job, category="agentic")
+            if _should_skip_job(start):
+                return _skip_payload(start)
+            job = start.job
+            attempt = start.attempt_number
         if existing_tool_count:
             ToolCall.objects.filter(workflow=workflow).delete()
-        if job:
-            job = start_job(job)
         workflow.status = "running"
         workflow.save(update_fields=["status", "updated_at"])
     emit_event(
@@ -372,6 +450,8 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         except Exception as exc:
             record_provider_failure("agno", safe_provider_error(exc))
             raise
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("agno")
         activity = []
         for step in plan["steps"]:
@@ -449,7 +529,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             "memory_proposal_id": str(memory.id),
         }
         if job:
-            job = succeed_job(job, output=output)
+            job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -465,11 +545,13 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("agno")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         workflow.status = "failed"
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -477,14 +559,16 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             event_type="workflow.run.failed",
             payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         workflow.status = "failed"
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -492,17 +576,22 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             event_type="workflow.run.failed",
             payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
         )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
-@app.task(name="core.update_meeting_summary")
-def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.update_meeting_summary", bind=True)
+def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> dict:
     summary = MeetingSummary.objects.select_related("workspace", "meeting", "job").get(id=summary_id)
     job = JobRun.objects.filter(id=job_id or summary.job_id).first()
     if job and (job.workspace_id != summary.workspace_id or str(job.input.get("meeting_id")) != str(summary.meeting_id) or str(job.input.get("summary_id")) != str(summary.id)):
         raise RuntimeError("summary job does not match summary")
+    attempt = None
     if job:
-        job = start_job(job)
+        start = start_job(job, category="summary")
+        if _should_skip_job(start):
+            return _skip_payload(start)
+        job = start.job
+        attempt = start.attempt_number
     summary.status = MeetingSummary.Status.RUNNING
     summary.error_message = ""
     summary.save(update_fields=["status", "error_message", "updated_at"])
@@ -573,6 +662,8 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             )
             model_name = "local-extractive-beta"
             metadata = {"provider_status": "disabled", "provider": "local_extractive"}
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         summary.summary_text = parsed["summary_text"]
         summary.key_points = parsed["key_points"]
         summary.open_questions = parsed["open_questions"]
@@ -600,7 +691,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         )
         output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
         if job:
-            job = succeed_job(job, output=output)
+            job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=summary.workspace,
             aggregate_type="meeting_summary",
@@ -612,11 +703,13 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
     except ProviderCircuitOpen:
         provider = "openai" if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI else "ollama"
         error = provider_unavailable_message(provider)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
@@ -632,14 +725,16 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             event_type="meeting.summary.failed",
             payload=payload,
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
@@ -655,13 +750,17 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             event_type="meeting.summary.failed",
             payload=payload,
         )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
-@app.task(name="core.run_searxng_search")
-def run_searxng_search(job_id: str) -> dict:
+@app.task(name="core.run_searxng_search", bind=True)
+def run_searxng_search(self, job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
-    job = start_job(job)
+    start = start_job(job, category="research")
+    if _should_skip_job(start):
+        return _skip_payload(start)
+    job = start.job
+    attempt = start.attempt_number
     research_task_id = job.input.get("research_task_id")
     meeting_id = job.input.get("meeting_id")
     research_task = (
@@ -672,8 +771,26 @@ def run_searxng_search(job_id: str) -> dict:
     workflow = None
     tool_call = None
     try:
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         if research_task_id and research_task is None:
             raise RuntimeError("research task does not match job workspace or meeting")
+        if research_task:
+            research_task.status = ResearchTask.Status.RUNNING
+            research_task.save(update_fields=["status", "updated_at"])
+        query = str(job.input.get("query", "")).strip()
+        max_results = int(job.input.get("max_results") or 5)
+        assert_provider_available("searxng")
+        try:
+            result = SearxngProvider().search(query, max_results=max_results)
+        except Exception as exc:
+            record_provider_failure("searxng", safe_provider_error(exc))
+            raise
+        if not result.ok:
+            record_provider_failure("searxng", result.error or "searxng search failed")
+            raise RuntimeError(result.error or "searxng search failed")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         workflow = WorkflowRun.objects.create(
             workspace=job.workspace,
             meeting_id=meeting_id,
@@ -691,27 +808,13 @@ def run_searxng_search(job_id: str) -> dict:
             status="running",
             input={"query": job.input.get("query"), "max_results": job.input.get("max_results")},
         )
-        if research_task:
-            research_task.status = ResearchTask.Status.RUNNING
-            research_task.save(update_fields=["status", "updated_at"])
-        query = str(job.input.get("query", "")).strip()
-        max_results = int(job.input.get("max_results") or 5)
-        assert_provider_available("searxng")
-        try:
-            result = SearxngProvider().search(query, max_results=max_results)
-        except Exception as exc:
-            record_provider_failure("searxng", safe_provider_error(exc))
-            raise
-        if not result.ok:
-            record_provider_failure("searxng", result.error or "searxng search failed")
-            raise RuntimeError(result.error or "searxng search failed")
         record_provider_success("searxng")
         output = {
             "job_id": str(job.id),
             "meeting_id": job.input.get("meeting_id"),
             **result.data,
         }
-        job = succeed_job(job, output=output)
+        job = succeed_job(job, expected_attempt=attempt, output=output).job
         if research_task:
             research_task.results.all().delete()
             rows = [
@@ -753,7 +856,9 @@ def run_searxng_search(job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("searxng")
-        job = fail_job(job, error)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
+        job = fail_job(job, error, expected_attempt=attempt).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -779,10 +884,12 @@ def run_searxng_search(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "research")
     except Exception as exc:
         error = safe_error(exc)
-        job = fail_job(job, error)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
+        job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -808,15 +915,20 @@ def run_searxng_search(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "research")
 
 
-@app.task(name="core.generate_artifact")
-def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.generate_artifact", bind=True)
+def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict:
     artifact = GeneratedArtifact.objects.select_related("workspace", "meeting").get(id=artifact_id)
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
-    if job:
-        job = start_job(job)
+    start = start_job(job, category="artifacts") if job else None
+    if start and _should_skip_job(start):
+        return _skip_payload(start)
+    job = start.job if start else None
+    attempt = start.attempt_number if start else None
+    if job and not _attempt_current(job, attempt):
+        return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
     artifact.status = "processing"
     artifact.error_message = ""
     artifact.save(update_fields=["status", "error_message", "updated_at"])
@@ -834,12 +946,14 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         except Exception as exc:
             record_provider_failure("artifacts", safe_provider_error(exc))
             raise
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("artifacts")
         artifact.content_json = content
         artifact.status = "ready"
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
         if job:
-            job = succeed_job(job, output={"artifact_id": artifact_id})
+            job = succeed_job(job, expected_attempt=attempt, output={"artifact_id": artifact_id}).job
         scene = CanvasScene.objects.filter(artifact=artifact).order_by("-updated_at").first()
         emit_event(
             workspace=artifact.workspace,
@@ -851,11 +965,13 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         return content
     except ProviderCircuitOpen:
         error = provider_unavailable_message("artifacts")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         artifact.status = "failed"
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -870,14 +986,16 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "artifacts")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         artifact.status = "failed"
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -892,4 +1010,4 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "artifacts")
