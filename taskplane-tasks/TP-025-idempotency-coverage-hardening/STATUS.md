@@ -1,15 +1,17 @@
 # TP-025: Idempotency Coverage Hardening — Status
 
-**Status:** Ready  
+**Status:** 🟡 In Progress
+**Iteration:** 1
+**Current Step:** Step 0: Preflight
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
 
 ## Step 0: Preflight
 
-- [ ] Confirm working tree status at task start
-- [ ] Inspect existing idempotency implementation
-- [ ] Map required write path coverage
+- [x] Confirm working tree status at task start
+- [x] Inspect existing idempotency implementation
+- [x] Map required write path coverage
 
 ## Step 1: Design idempotency contract
 
@@ -57,8 +59,14 @@
 
 | Date | Item | Notes |
 |------|------|-------|
+| 2026-05-22 | Existing idempotency | `IdempotencyMiddleware` scopes `Idempotency-Key` by authenticated user, active workspace, method, and path; hashes raw request body; replays JSON responses; returns 409 for body mismatch or in-progress duplicate. `IdempotencyKey` unique constraint is `(user, workspace, method, path, key)`. Existing test only covers `/api/meetings/` replay/mismatch/workspace isolation. |
+| 2026-05-22 | Required write path coverage map | Current middleware can cover JSON `POST /api/meetings/{id}/commands/`, `POST /api/transcript-segments/`, `POST /api/artifacts/`, `POST /api/meetings/{id}/generate/`, `POST /api/meetings/{id}/research/`, `POST /api/meetings/{id}/agentic-workflows/`, and multipart `POST /api/audio-chunks/` if same key/body replay reaches stored response. Missing hard coverage/tests: duplicate command must not create second `MeetingCommand`/`JobRun`/outbox; duplicate transcript/audio/artifact/job paths must not duplicate rows/jobs; conflict must reject same key with incompatible payload. `request_artifact()` and `request_audio_transcription()` create jobs directly with no key-aware service fallback if middleware is bypassed. |
 
 ## Blockers
 
 | Date | Blocker | Resolution |
 |------|---------|------------|
+
+| 2026-05-22 07:40 | Task started | Runtime V2 lane-runner execution |
+| 2026-05-22 07:40 | Step 0 started | Preflight |
+| 2026-05-22 07:41 | Exit intercept reprompt | Supervisor provided instructions (402 chars) — reprompting worker |
