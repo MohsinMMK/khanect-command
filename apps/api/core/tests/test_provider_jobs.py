@@ -23,15 +23,17 @@ class ProviderJobTests(TestCase):
         self.client.login(username="provider-user", password="pass")
         self.client.post(f"/api/workspaces/{self.workspace.id}/switch/")
 
-    def post_json(self, path: str, payload: dict):
-        return self.client.post(path, data=json.dumps(payload), content_type="application/json")
+    def post_json(self, path: str, payload: dict, **extra):
+        return self.client.post(path, data=json.dumps(payload), content_type="application/json", **extra)
 
     def test_generate_endpoint_queues_llm_job(self):
         with patch("core.tasks.generate_with_ollama.apply_async") as apply_async:
-            response = self.post_json(
-                f"/api/meetings/{self.meeting.id}/generate/",
-                {"prompt": "Summarize decisions", "purpose": "summary"},
-            )
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.post_json(
+                    f"/api/meetings/{self.meeting.id}/generate/",
+                    {"prompt": "Summarize decisions", "purpose": "summary"},
+                    HTTP_IDEMPOTENCY_KEY="generate-happy",
+                )
 
         self.assertEqual(response.status_code, 202)
         body = response.json()
@@ -49,6 +51,7 @@ class ProviderJobTests(TestCase):
                 response = self.post_json(
                     f"/api/meetings/{self.meeting.id}/research/",
                     {"query": "cpu whisper benchmarks", "max_results": 3},
+                    HTTP_IDEMPOTENCY_KEY="research-happy",
                 )
 
         self.assertEqual(response.status_code, 202)
@@ -62,8 +65,8 @@ class ProviderJobTests(TestCase):
         self.assertTrue(OutboxEvent.objects.filter(event_type="research.queued", payload__job_id=str(job.id)).exists())
 
     def test_provider_job_endpoints_reject_cross_workspace_meetings(self):
-        generate = self.post_json(f"/api/meetings/{self.other_meeting.id}/generate/", {"prompt": "No leak"})
-        research = self.post_json(f"/api/meetings/{self.other_meeting.id}/research/", {"query": "No leak"})
+        generate = self.post_json(f"/api/meetings/{self.other_meeting.id}/generate/", {"prompt": "No leak"}, HTTP_IDEMPOTENCY_KEY="generate-other")
+        research = self.post_json(f"/api/meetings/{self.other_meeting.id}/research/", {"query": "No leak"}, HTTP_IDEMPOTENCY_KEY="research-other")
 
         self.assertEqual(generate.status_code, 404)
         self.assertEqual(research.status_code, 404)

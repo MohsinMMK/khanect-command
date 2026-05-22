@@ -42,15 +42,15 @@
 
 ## Step 3: Add coverage tests
 
-- [ ] Create `test_idempotency_coverage.py`
-- [ ] R001 Step3 update existing tests that post to required endpoints with idempotency keys
-- [ ] R001 Step3 cover missing/malformed/no-active-workspace/workspace-scope behavior
-- [ ] R001 Step3 cover replay counts/enqueues/outbox for command, transcript, audio, artifact, and generic job paths
-- [ ] R001 Step3 cover JSON and multipart conflict plus client-error reservation release
-- [ ] Cover duplicate command submission
-- [ ] Cover duplicate audio/transcript chunk submission where implemented
-- [ ] Cover duplicate artifact/job creation
-- [ ] Cover incompatible payload/scope conflict
+- [x] Create `test_idempotency_coverage.py`
+- [x] R001 Step3 update existing tests that post to required endpoints with idempotency keys
+- [x] R001 Step3 cover missing/malformed/no-active-workspace/workspace-scope behavior
+- [x] R001 Step3 cover replay counts/enqueues/outbox for command, transcript, audio, artifact, and generic job paths
+- [x] R001 Step3 cover JSON and multipart conflict plus client-error reservation release
+- [x] Cover duplicate command submission
+- [x] Cover duplicate audio/transcript chunk submission where implemented
+- [x] Cover duplicate artifact/job creation
+- [x] Cover incompatible payload/scope conflict
 
 ## Step 4: Verification
 
@@ -155,3 +155,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 08:00 | Review R001 | code Step 2: REVISE |
 | 2026-05-22 08:02 | Review R001 | code Step 2: APPROVE |
 | 2026-05-22 08:04 | Review R001 | plan Step 3: REVISE |
+| 2026-05-22 08:06 | Review R001 | plan Step 3: APPROVE |

@@ -157,7 +157,7 @@ class IntelligenceWorkflowTests(TestCase):
             research_command = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="research CPU whisper benchmarks", source="typed")
             artifact_command = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="create mermaid diagram", source="typed")
 
-        with patch("core.tasks.update_meeting_summary.apply_async") as summary_apply, patch("core.tasks.run_searxng_search.apply_async") as search_apply, patch("core.tasks.generate_artifact.delay") as artifact_delay:
+        with patch("core.tasks.update_meeting_summary.apply_async") as summary_apply, patch("core.tasks.run_searxng_search.apply_async") as search_apply, patch("core.tasks.generate_artifact.apply_async") as artifact_apply:
             with self.captureOnCommitCallbacks(execute=True):
                 process_meeting_command(str(summary_command.id), str(summary_command.job_id))
                 process_meeting_command(str(research_command.id), str(research_command.job_id))
@@ -173,7 +173,7 @@ class IntelligenceWorkflowTests(TestCase):
         self.assertEqual(GeneratedArtifact.objects.get(id=artifact_command.result["artifact_id"]).kind, GeneratedArtifact.Kind.MERMAID)
         summary_apply.assert_called_once()
         search_apply.assert_called_once()
-        artifact_delay.assert_called_once()
+        artifact_apply.assert_called_once()
 
         snapshot = self.client.get(f"/api/meetings/{self.meeting.id}/snapshot/")
         body = snapshot.json()
@@ -231,8 +231,9 @@ class IntelligenceWorkflowTests(TestCase):
         with patch("core.tasks.process_meeting_command.apply_async"):
             command = request_meeting_command(workspace=self.workspace, meeting=self.meeting, command_text="create chart artifact", transcript_segment=first, source="typed")
             other_command = request_meeting_command(workspace=self.other_workspace, meeting=self.other_meeting, command_text="summarize foreign")
-        with patch("core.tasks.generate_artifact.delay"):
-            process_meeting_command(str(command.id), str(command.job_id))
+        with patch("core.tasks.generate_artifact.apply_async"):
+            with self.captureOnCommitCallbacks(execute=True):
+                process_meeting_command(str(command.id), str(command.job_id))
         command.refresh_from_db()
         TranscriptSegment.objects.create(workspace=self.other_workspace, meeting=self.other_meeting, text="Foreign snapshot transcript")
         MeetingSummary.objects.create(workspace=self.other_workspace, meeting=self.other_meeting, status=MeetingSummary.Status.READY, summary_text="Foreign summary")
