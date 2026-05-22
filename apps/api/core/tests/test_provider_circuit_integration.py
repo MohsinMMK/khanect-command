@@ -35,7 +35,13 @@ class ProviderCircuitIntegrationTests(TestCase):
         )
 
     def test_success_resets_existing_ollama_failure_state(self):
-        self.open_health("ollama")
+        ProviderHealth.objects.create(
+            provider="ollama",
+            status=ProviderHealth.Status.DEGRADED,
+            failure_count=2,
+            circuit_open_until=None,
+            last_error="previous timeout",
+        )
         job = self.make_job(provider="ollama", job_type="llm.summary", input_data={"meeting_id": str(self.meeting.id), "prompt": "Summarize"})
         result = Mock(ok=True, data={"text": "Done", "model": "qwen3:1.7b"}, error="")
 

@@ -121,7 +121,7 @@ Open-circuit behavior:
 - [x] Cover repeated failure circuit open
 - [x] Cover open-circuit short-circuiting
 - [x] Cover sanitized status output
-- [ ] Address R001 Step 4 code review: seed success-reset health without active open circuit
+- [x] Address R001 Step 4 code review: seed success-reset health without active open circuit
 
 ## Step 5: Verification
 
