@@ -21,6 +21,10 @@
 - [x] Define retry/backoff/dead-letter behavior by job category
 - [x] Define conservative CPU worker guidance
 - [x] Decide schema/config changes
+- [ ] Resolve R001 retry/backoff/dead-letter policy gaps
+- [ ] Resolve R001 outbox attempt-count conflict
+- [ ] Resolve R001 atomic JobRun state-machine details
+- [ ] Resolve R001 queue config current-state plan
 - [ ] Plan review complete
 
 ## Step 2: Implement Celery queue routing
@@ -79,3 +83,4 @@
 
 | 2026-05-22 10:30 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-22 10:30 | Step 0 started | Preflight |
+| 2026-05-22 10:33 | Review R001 | plan Step 1: REVISE |
