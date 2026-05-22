@@ -57,7 +57,14 @@ def _attempt_current(job: JobRun | None, attempt: int | None) -> bool:
     return JobRun.objects.filter(id=job.id, status=JobRun.Status.RUNNING, attempts=attempt).exists()
 
 
+def _is_nonretryable_error(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return isinstance(exc, (ValueError, PermissionError)) or "does not match" in text or "validation" in text or "unsupported" in text
+
+
 def _retry_after_failure(task, job: JobRun | None, exc: Exception, category: str):
+    if _is_nonretryable_error(exc):
+        raise exc
     if job is None or job.status == JobRun.Status.DEAD_LETTER:
         raise exc
     countdowns = RETRY_COUNTDOWNS.get(category, [])
@@ -746,6 +753,8 @@ def run_searxng_search(self, job_id: str) -> dict:
     workflow = None
     tool_call = None
     try:
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         if research_task_id and research_task is None:
             raise RuntimeError("research task does not match job workspace or meeting")
         workflow = WorkflowRun.objects.create(
@@ -862,7 +871,7 @@ def run_searxng_search(self, job_id: str) -> dict:
         error = safe_error(exc)
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
-        job = fail_job(job, error, expected_attempt=attempt).job
+        job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -900,6 +909,8 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         return _skip_payload(start)
     job = start.job if start else None
     attempt = start.attempt_number if start else None
+    if job and not _attempt_current(job, attempt):
+        return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
     artifact.status = "processing"
     artifact.error_message = ""
     artifact.save(update_fields=["status", "error_message", "updated_at"])

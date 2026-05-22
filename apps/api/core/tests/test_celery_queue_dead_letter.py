@@ -12,10 +12,10 @@ from django.utils import timezone
 
 from config.celery import app
 from core.jobs import JobStartResult, dead_letter_job, fail_job, start_job, succeed_job
-from core.models import AudioChunk, JobRun, Meeting, MeetingCommand, OutboxEvent, TranscriptSegment, Workspace
+from core.models import AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, OutboxEvent, ResearchTask, TranscriptSegment, Workspace
 from core.outbox import _retry_delay, dispatch_event, dispatch_pending_events
 from core.providers import ProviderResult
-from core.tasks import _retry_after_failure, process_meeting_command, transcribe_audio_chunk
+from core.tasks import _retry_after_failure, generate_artifact, process_meeting_command, run_searxng_search, transcribe_audio_chunk
 
 
 class CeleryQueueRoutingTests(TestCase):
@@ -280,6 +280,39 @@ class TaskDuplicateBehaviorTests(TestCase):
         job.refresh_from_db()
         self.assertEqual(job.status, JobRun.Status.DEAD_LETTER)
         self.assertEqual(job.max_attempts, 3)
+
+    def test_stale_research_and_artifact_skip_initial_domain_mutations(self):
+        research_job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="research.search",
+            provider="searxng",
+            status=JobRun.Status.RUNNING,
+            attempts=2,
+            input={"meeting_id": str(self.meeting.id), "query": "cpu", "research_task_id": "missing"},
+        )
+        stale_research = JobStartResult(job=research_job, started=True, reason="started", attempt_number=1)
+        with patch("core.tasks.start_job", return_value=stale_research):
+            result = run_searxng_search(str(research_job.id))
+        self.assertEqual(result["reason"], "attempt_mismatch")
+        self.assertEqual(ResearchTask.objects.count(), 0)
+
+        artifact = GeneratedArtifact.objects.create(workspace=self.workspace, meeting=self.meeting, kind=GeneratedArtifact.Kind.CHART, title="Chart", status="queued")
+        artifact_job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="artifact.chart",
+            provider="local-template",
+            status=JobRun.Status.RUNNING,
+            attempts=2,
+            input={"meeting_id": str(self.meeting.id), "artifact_id": str(artifact.id)},
+        )
+        stale_artifact = JobStartResult(job=artifact_job, started=True, reason="started", attempt_number=1)
+        before_events = OutboxEvent.objects.count()
+        with patch("core.tasks.start_job", return_value=stale_artifact):
+            result = generate_artifact(str(artifact.id), str(artifact_job.id))
+        self.assertEqual(result["reason"], "attempt_mismatch")
+        artifact.refresh_from_db()
+        self.assertEqual(artifact.status, "queued")
+        self.assertEqual(OutboxEvent.objects.count(), before_events)
 
 
 class OutboxDeadLetterTests(TestCase):
