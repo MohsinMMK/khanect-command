@@ -19,7 +19,7 @@
 - [x] Define scope rules
 - [x] Define replay/conflict/in-progress semantics
 - [x] Decide schema/index changes
-- [ ] Plan review complete
+- [x] Plan review complete
 - [x] R001.2 define expired-lock recovery and atomic reservation details
 - [x] R001.2 define response cache policy and async duplicate suppression
 - [x] R001.2 define canonical hash inputs, key validation, and endpoint/test target list
@@ -116,7 +116,7 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 
 | Step | Type | Status | Notes |
 |------|------|--------|-------|
-| Step 1 | Plan | Pending | Plan-review checkpoint |
+| Step 1 | Plan | Approved | R001 APPROVE after contract revisions |
 | Step 4 | Code | Pending | Review whole implementation before delivery |
 
 ## Discoveries
@@ -136,3 +136,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 07:41 | Exit intercept reprompt | Supervisor provided instructions (402 chars) — reprompting worker |
 | 2026-05-22 07:44 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 07:46 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 07:48 | Review R001 | plan Step 1: APPROVE |
