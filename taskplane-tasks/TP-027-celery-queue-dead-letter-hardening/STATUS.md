@@ -31,6 +31,8 @@
 - [x] Resolve R001 outbox migration contradiction
 - [x] Resolve R001 `start_job` duplicate running contract
 - [x] Clarify R001 retry countdown index and nonretryable tests
+- [ ] Resolve R001 stale running job policy
+- [ ] Resolve R001 nonretryable terminal policy
 - [ ] Plan review complete
 
 ## Step 2: Implement Celery queue routing
@@ -95,3 +97,4 @@
 | 2026-05-22 10:33 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:35 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:36 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 10:38 | Review R001 | plan Step 1: REVISE |
