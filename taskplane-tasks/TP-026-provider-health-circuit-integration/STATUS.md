@@ -103,7 +103,7 @@ Open-circuit behavior:
 
 ## Step 4: Add integration tests
 
-- [ ] Create `test_provider_circuit_integration.py`
+- [x] Create `test_provider_circuit_integration.py`
 
 **Step 4 test matrix (R001):**
 
@@ -117,10 +117,10 @@ Open-circuit behavior:
 | artifacts open | `generate_artifact` | `core.tasks.generate_artifact_content` | generator not called, artifact/job failed safe message, no increment |
 | agno open | `run_agentic_workflow` | `core.tasks.build_agentic_plan` | planner not called, workflow/job failed safe message, no increment |
 | status sanitized/privacy | `/api/status/` + `/api/provider-health/` | seeded rows incl `openai:<workspace_id>` and secret-ish errors | no `last_error`, no scoped key in public status, no secret strings, `has_error`, staff sees `display_provider=openai`; non-staff scoped rows excluded |
-- [ ] Cover success reset behavior
-- [ ] Cover repeated failure circuit open
-- [ ] Cover open-circuit short-circuiting
-- [ ] Cover sanitized status output
+- [x] Cover success reset behavior
+- [x] Cover repeated failure circuit open
+- [x] Cover open-circuit short-circuiting
+- [x] Cover sanitized status output
 
 ## Step 5: Verification
 
@@ -167,3 +167,6 @@ Open-circuit behavior:
 | 2026-05-22 09:23 | Review R001 | plan Step 3: APPROVE |
 | 2026-05-22 09:27 | Review R001 | code Step 3: APPROVE |
 | 2026-05-22 09:28 | Review R001 | plan Step 4: REVISE |
+| 2026-05-22 09:30 | Review R001 | plan Step 4: APPROVE |
+
+| 2026-05-22 09:43 | Exit intercept reprompt | Supervisor provided instructions (478 chars) — reprompting worker |
