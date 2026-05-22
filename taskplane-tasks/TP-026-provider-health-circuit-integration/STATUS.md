@@ -69,7 +69,7 @@ Open-circuit behavior:
 
 ## Step 2: Integrate circuit checks into providers
 
-- [ ] Add availability checks before expensive operations
+- [x] Add availability checks before expensive operations
 
 **Step 2 implementation plan (R001):**
 - Add/consume safe provider-message helpers: generic provider unavailable message and sanitized provider error via `safe_error`.
@@ -81,8 +81,8 @@ Open-circuit behavior:
 - Artifacts: check `artifacts` before `generate_artifact_content`; open circuit marks artifact/job unavailable without failure increment; generator exception records `artifacts` failure; success records `artifacts` success.
 - Agno: validate workflow/job first, call `assert_provider_available("agno")` before `build_agentic_plan`/agent simulation, open circuit marks workflow/job failed with safe provider-unavailable message without `record_provider_failure`, attempted agent exceptions record `agno` failure, success records `agno` success before unrelated persistence/event failures can taint health.
 - Step 4 tests will verify open circuit no provider call/no failure increment, success reset, repeated failure opens, sanitized status/errors.
-- [ ] Record provider success/failure around existing paths
-- [ ] Ensure sanitized user/log errors
+- [x] Record provider success/failure around existing paths
+- [x] Ensure sanitized user/log errors
 
 ## Step 3: Surface honest provider status
 
@@ -134,3 +134,4 @@ Open-circuit behavior:
 | 2026-05-22 09:03 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-22 09:05 | Review R001 | plan Step 2: REVISE |
 | 2026-05-22 09:06 | Review R001 | plan Step 2: REVISE |
+| 2026-05-22 09:08 | Review R001 | plan Step 2: APPROVE |

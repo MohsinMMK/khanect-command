@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .logging import emit_structured
+from .logging import emit_structured, safe_error
 from .models import ProviderHealth
 
 provider_logger = logging.getLogger("core.provider")
@@ -14,6 +14,14 @@ provider_logger = logging.getLogger("core.provider")
 
 class ProviderCircuitOpen(RuntimeError):
     """Raised when a provider is in cooldown after repeated failures."""
+
+
+def provider_unavailable_message(provider: str) -> str:
+    return f"{provider} provider temporarily unavailable"
+
+
+def safe_provider_error(error: object) -> str:
+    return safe_error(error)
 
 
 def assert_provider_available(provider: str) -> None:
@@ -62,7 +70,7 @@ def record_provider_failure(
     if health.failure_count >= failure_threshold:
         health.status = ProviderHealth.Status.DOWN
         health.circuit_open_until = timezone.now() + timedelta(seconds=cooldown_seconds)
-    health.last_error = error[:4000]
+    health.last_error = safe_provider_error(error)[:4000]
     health.checked_at = timezone.now()
     health.save(update_fields=["status", "failure_count", "circuit_open_until", "last_error", "checked_at", "updated_at"])
     emit_structured(

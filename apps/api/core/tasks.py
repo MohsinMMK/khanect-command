@@ -15,8 +15,8 @@ from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job
 from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
-from .logging import duration_ms, emit_structured
-from .provider_health import assert_provider_available, record_provider_failure, record_provider_success
+from .logging import duration_ms, emit_structured, safe_error
+from .provider_health import ProviderCircuitOpen, assert_provider_available, provider_unavailable_message, record_provider_failure, record_provider_success, safe_provider_error
 from .providers import FasterWhisperProvider, OllamaProvider, OpenAIProvider, SearxngProvider
 from .secrets import decrypt_secret
 from .services import create_transcript_segment, emit_event, request_agentic_workflow, request_artifact, request_research_search, request_summary_update, serialize_approval_payload, serialize_command_payload, serialize_memory_proposal_payload, serialize_summary_payload, serialize_tool_call_payload, serialize_workflow_run_payload
@@ -67,12 +67,20 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
         job = start_job(job)
     try:
         assert_provider_available("faster-whisper")
-        result = FasterWhisperProvider().transcribe_chunk(audio_chunk.storage_path)
+        try:
+            result = FasterWhisperProvider().transcribe_chunk(audio_chunk.storage_path)
+        except Exception as exc:
+            record_provider_failure("faster-whisper", safe_provider_error(exc))
+            raise
         if not result.ok:
+            record_provider_failure("faster-whisper", result.error or "faster-whisper transcription failed")
             raise RuntimeError(result.error or "faster-whisper transcription failed")
         text = str(result.data.get("text", "")).strip()
         if not text:
-            raise RuntimeError("faster-whisper returned empty transcript")
+            error = "faster-whisper returned empty transcript"
+            record_provider_failure("faster-whisper", error)
+            raise RuntimeError(error)
+        record_provider_success("faster-whisper")
         segment = create_transcript_segment(
             workspace=audio_chunk.workspace,
             meeting=audio_chunk.meeting,
@@ -87,7 +95,6 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
         audio_chunk.last_error = ""
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
-        record_provider_success("faster-whisper")
         output = {
             "audio_chunk_id": str(audio_chunk.id),
             "transcript_segment_id": str(segment.id),
@@ -105,13 +112,34 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
             payload={**output, "meeting_id": str(audio_chunk.meeting_id), "job_id": str(job.id) if job else None},
         )
         return output
-    except Exception as exc:
-        error = str(exc)
+    except ProviderCircuitOpen:
+        error = provider_unavailable_message("faster-whisper")
         audio_chunk.status = "failed"
         audio_chunk.last_error = error[:4000]
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
-        record_provider_failure("faster-whisper", error)
+        if job:
+            job = fail_job(job, error)
+        emit_event(
+            workspace=audio_chunk.workspace,
+            aggregate_type="audio_chunk",
+            aggregate_id=str(audio_chunk.id),
+            event_type="stt.failed",
+            payload={
+                "audio_chunk_id": str(audio_chunk.id),
+                "meeting_id": str(audio_chunk.meeting_id),
+                "job_id": str(job.id) if job else None,
+                "status": job.status if job else "failed",
+                "error": error,
+            },
+        )
+        raise
+    except Exception as exc:
+        error = safe_provider_error(exc)
+        audio_chunk.status = "failed"
+        audio_chunk.last_error = error[:4000]
+        audio_chunk.attempts += 1
+        audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
             job = fail_job(job, error)
         emit_event(
@@ -135,18 +163,23 @@ def generate_with_ollama(job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
     job = start_job(job)
     try:
-        assert_provider_available("ollama")
         prompt = str(job.input.get("prompt", "")).strip()
-        result = OllamaProvider().generate(prompt)
+        assert_provider_available("ollama")
+        try:
+            result = OllamaProvider().generate(prompt)
+        except Exception as exc:
+            record_provider_failure("ollama", safe_provider_error(exc))
+            raise
         if not result.ok:
+            record_provider_failure("ollama", result.error or "ollama generation failed")
             raise RuntimeError(result.error or "ollama generation failed")
+        record_provider_success("ollama")
         output = {
             "job_id": str(job.id),
             "meeting_id": job.input.get("meeting_id"),
             "purpose": job.input.get("purpose", "generate"),
             **result.data,
         }
-        record_provider_success("ollama")
         job = succeed_job(job, output=output)
         emit_event(
             workspace=job.workspace,
@@ -156,9 +189,24 @@ def generate_with_ollama(job_id: str) -> dict:
             payload=output,
         )
         return output
+    except ProviderCircuitOpen:
+        error = provider_unavailable_message("ollama")
+        job = fail_job(job, error)
+        emit_event(
+            workspace=job.workspace,
+            aggregate_type="job",
+            aggregate_id=str(job.id),
+            event_type="llm.failed",
+            payload={
+                "job_id": str(job.id),
+                "meeting_id": job.input.get("meeting_id"),
+                "status": job.status,
+                "error": error,
+            },
+        )
+        raise
     except Exception as exc:
-        error = str(exc)
-        record_provider_failure("ollama", error)
+        error = safe_error(exc)
         job = fail_job(job, error)
         emit_event(
             workspace=job.workspace,
@@ -318,7 +366,13 @@ def run_agentic_workflow(workflow_id: str) -> dict:
     try:
         prompt = str(workflow.metadata.get("prompt") or (job.input.get("prompt") if job else "") or "").strip()
         options = workflow.metadata.get("options") or (job.input.get("options") if job else {}) or {}
-        plan = build_agentic_plan(meeting=workflow.meeting, workflow_type=workflow.workflow_type, prompt=prompt, options=options)
+        assert_provider_available("agno")
+        try:
+            plan = build_agentic_plan(meeting=workflow.meeting, workflow_type=workflow.workflow_type, prompt=prompt, options=options)
+        except Exception as exc:
+            record_provider_failure("agno", safe_provider_error(exc))
+            raise
+        record_provider_success("agno")
         activity = []
         for step in plan["steps"]:
             tool_call = ToolCall.objects.create(
@@ -394,7 +448,6 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             "approval_request_id": str(approval.id),
             "memory_proposal_id": str(memory.id),
         }
-        record_provider_success("agno")
         if job:
             job = succeed_job(job, output=output)
         emit_event(
@@ -410,9 +463,23 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             },
         )
         return output
+    except ProviderCircuitOpen:
+        error = provider_unavailable_message("agno")
+        workflow.status = "failed"
+        workflow.metadata = {**workflow.metadata, "error": error[:4000]}
+        workflow.save(update_fields=["status", "metadata", "updated_at"])
+        if job:
+            job = fail_job(job, error)
+        emit_event(
+            workspace=workflow.workspace,
+            aggregate_type="workflow_run",
+            aggregate_id=str(workflow.id),
+            event_type="workflow.run.failed",
+            payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
+        )
+        raise
     except Exception as exc:
-        error = str(exc)
-        record_provider_failure("agno", error)
+        error = safe_error(exc)
         workflow.status = "failed"
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
@@ -458,19 +525,31 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             if "summary" not in (credential.allowed_capabilities or []):
                 raise RuntimeError("OpenAI provider is not enabled for summaries")
             model = credential.model or summary.workspace.ai_model or settings.OPENAI_DEFAULT_MODEL
-            result = OpenAIProvider(api_key=decrypt_secret(credential.encrypted_secret), model=model).summarize(
-                prompt,
-                safety_identifier=f"workspace:{summary.workspace_id}:summary",
-            )
+            openai_provider = f"openai:{summary.workspace_id}"
+            assert_provider_available(openai_provider)
+            try:
+                result = OpenAIProvider(api_key=decrypt_secret(credential.encrypted_secret), model=model).summarize(
+                    prompt,
+                    safety_identifier=f"workspace:{summary.workspace_id}:summary",
+                )
+            except Exception as exc:
+                record_provider_failure(openai_provider, safe_provider_error(exc))
+                raise
             if not result.ok:
+                record_provider_failure(openai_provider, result.error or "openai summary failed")
                 raise RuntimeError(result.error or "openai summary failed")
             parsed = result.data.get("json") or parse_summary_response(str(result.data.get("text", "")))
             model_name = model
             metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "openai", "store": settings.OPENAI_STORE_RESPONSES}
         elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
             assert_provider_available("ollama")
-            result = OllamaProvider().generate(prompt)
+            try:
+                result = OllamaProvider().generate(prompt)
+            except Exception as exc:
+                record_provider_failure("ollama", safe_provider_error(exc))
+                raise
             if not result.ok:
+                record_provider_failure("ollama", result.error or "ollama summary failed")
                 raise RuntimeError(result.error or "ollama summary failed")
             parsed = parse_summary_response(str(result.data.get("text", "")))
             model_name = str(result.data.get("model", ""))
@@ -524,15 +603,35 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             payload=output,
         )
         return output
-    except Exception as exc:
-        error = str(exc)
+    except ProviderCircuitOpen:
+        provider = f"openai:{summary.workspace_id}" if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI else "ollama"
+        error = provider_unavailable_message(provider)
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
-        if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI:
-            record_provider_failure(f"openai:{summary.workspace_id}", error)
-        elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
-            record_provider_failure("ollama", error)
+        if job:
+            job = fail_job(job, error)
+        payload = {
+            "job_id": str(job.id) if job else None,
+            "meeting_id": str(summary.meeting_id),
+            "summary_id": str(summary.id),
+            "status": summary.status,
+            "error": summary.error_message,
+            "summary": serialize_summary_payload(summary),
+        }
+        emit_event(
+            workspace=summary.workspace,
+            aggregate_type="meeting_summary",
+            aggregate_id=str(summary.id),
+            event_type="meeting.summary.failed",
+            payload=payload,
+        )
+        raise
+    except Exception as exc:
+        error = safe_error(exc)
+        summary.status = MeetingSummary.Status.FAILED
+        summary.error_message = error[:4000]
+        summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
             job = fail_job(job, error)
         payload = {
@@ -589,18 +688,23 @@ def run_searxng_search(job_id: str) -> dict:
         if research_task:
             research_task.status = ResearchTask.Status.RUNNING
             research_task.save(update_fields=["status", "updated_at"])
-        assert_provider_available("searxng")
         query = str(job.input.get("query", "")).strip()
         max_results = int(job.input.get("max_results") or 5)
-        result = SearxngProvider().search(query, max_results=max_results)
+        assert_provider_available("searxng")
+        try:
+            result = SearxngProvider().search(query, max_results=max_results)
+        except Exception as exc:
+            record_provider_failure("searxng", safe_provider_error(exc))
+            raise
         if not result.ok:
+            record_provider_failure("searxng", result.error or "searxng search failed")
             raise RuntimeError(result.error or "searxng search failed")
+        record_provider_success("searxng")
         output = {
             "job_id": str(job.id),
             "meeting_id": job.input.get("meeting_id"),
             **result.data,
         }
-        record_provider_success("searxng")
         job = succeed_job(job, output=output)
         if research_task:
             research_task.results.all().delete()
@@ -641,9 +745,37 @@ def run_searxng_search(job_id: str) -> dict:
             payload={**output, "research_task_id": str(research_task.id) if research_task else None},
         )
         return output
+    except ProviderCircuitOpen:
+        error = provider_unavailable_message("searxng")
+        job = fail_job(job, error)
+        if research_task:
+            research_task.status = ResearchTask.Status.FAILED
+            research_task.error_message = error[:4000]
+            research_task.save(update_fields=["status", "error_message", "updated_at"])
+        if tool_call:
+            tool_call.status = "failed"
+            tool_call.error_message = error[:4000]
+            tool_call.save(update_fields=["status", "error_message", "updated_at"])
+        if workflow:
+            workflow.status = "failed"
+            workflow.metadata = {"error": error[:4000]}
+            workflow.save(update_fields=["status", "metadata", "updated_at"])
+        emit_event(
+            workspace=job.workspace,
+            aggregate_type="research_task" if research_task else "job",
+            aggregate_id=str(research_task.id) if research_task else str(job.id),
+            event_type="research.failed",
+            payload={
+                "job_id": str(job.id),
+                "research_task_id": str(research_task.id) if research_task else None,
+                "meeting_id": job.input.get("meeting_id"),
+                "status": job.status,
+                "error": error,
+            },
+        )
+        raise
     except Exception as exc:
-        error = str(exc)
-        record_provider_failure("searxng", error)
+        error = safe_error(exc)
         job = fail_job(job, error)
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
@@ -690,7 +822,13 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status},
     )
     try:
-        content = generate_artifact_content(artifact)
+        assert_provider_available("artifacts")
+        try:
+            content = generate_artifact_content(artifact)
+        except Exception as exc:
+            record_provider_failure("artifacts", safe_provider_error(exc))
+            raise
+        record_provider_success("artifacts")
         artifact.content_json = content
         artifact.status = "ready"
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
@@ -705,12 +843,13 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
             payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status, "canvas_scene": str(scene.id) if scene else None},
         )
         return content
-    except Exception as exc:
+    except ProviderCircuitOpen:
+        error = provider_unavailable_message("artifacts")
         artifact.status = "failed"
-        artifact.error_message = str(exc)
+        artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, str(exc))
+            job = fail_job(job, error)
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -722,7 +861,29 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
                 "kind": artifact.kind,
                 "job_id": str(job.id) if job else None,
                 "status": job.status if job else "failed",
-                "error": str(exc),
+                "error": error,
+            },
+        )
+        raise
+    except Exception as exc:
+        error = safe_error(exc)
+        artifact.status = "failed"
+        artifact.error_message = error
+        artifact.save(update_fields=["status", "error_message", "updated_at"])
+        if job:
+            job = fail_job(job, error)
+        emit_event(
+            workspace=artifact.workspace,
+            aggregate_type="artifact",
+            aggregate_id=str(artifact.id),
+            event_type="artifact.failed",
+            payload={
+                "artifact_id": str(artifact.id),
+                "meeting_id": str(artifact.meeting_id),
+                "kind": artifact.kind,
+                "job_id": str(job.id) if job else None,
+                "status": job.status if job else "failed",
+                "error": error,
             },
         )
         raise
