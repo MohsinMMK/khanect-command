@@ -193,3 +193,5 @@ Open-circuit behavior:
 | 2026-05-22 10:16 | Step 0 started | Preflight |
 | 2026-05-22 10:18 | Review R001 | code Step 4: APPROVE |
 | 2026-05-22 10:22 | Review R001 | code Step 5: APPROVE |
+
+| 2026-05-22 10:23 | Exit intercept reprompt | Supervisor provided instructions (100 chars) — reprompting worker |

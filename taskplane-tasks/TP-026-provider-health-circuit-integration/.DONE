@@ -1,0 +1,1 @@
+TP-026 complete. Supervisor-created sentinel after worker completed all status items and verification review approved; worker rules prevented direct .DONE creation.
