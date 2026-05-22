@@ -45,7 +45,7 @@
 
 ## Step 3: Harden JobRun retry/dead-letter transitions
 
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Revise Step 3 plan for R001: terminal fail helper, outbox migration, transition contract
 - [x] Resolve R001 atomic succeed/fail/dead-letter helper plan
@@ -114,3 +114,4 @@
 | 2026-05-22 10:45 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 10:47 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 10:48 | Review R001 | plan Step 3: APPROVE |
+| 2026-05-22 10:52 | Review R001 | code Step 3: APPROVE |
