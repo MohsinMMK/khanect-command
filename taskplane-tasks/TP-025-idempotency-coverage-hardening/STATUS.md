@@ -51,6 +51,8 @@
 - [x] Cover duplicate audio/transcript chunk submission where implemented
 - [x] Cover duplicate artifact/job creation
 - [x] Cover incompatible payload/scope conflict
+- [ ] R001 code Step3 assert generic job replay outbox/domain counts
+- [ ] R001 code Step3 assert audio replay/conflict writes only one stored file
 
 ## Step 4: Verification
 
@@ -156,3 +158,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 08:02 | Review R001 | code Step 2: APPROVE |
 | 2026-05-22 08:04 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 08:06 | Review R001 | plan Step 3: APPROVE |
+| 2026-05-22 08:15 | Review R001 | code Step 3: REVISE |
