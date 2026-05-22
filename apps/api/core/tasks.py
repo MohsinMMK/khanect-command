@@ -293,8 +293,8 @@ def generate_with_ollama(self, job_id: str) -> dict:
         _retry_after_failure(self, job, exc, "llm")
 
 
-@app.task(name="core.process_meeting_command")
-def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.process_meeting_command", bind=True)
+def process_meeting_command(self, command_id: str, job_id: str | None = None) -> dict:
     mismatch_error = None
     with transaction.atomic():
         command = MeetingCommand.objects.select_for_update().select_related("workspace", "meeting").get(id=command_id)
@@ -307,8 +307,13 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         elif command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
             return {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
         else:
+            attempt = None
             if job and job.status != JobRun.Status.SUCCEEDED:
-                job = start_job(job).job
+                start = start_job(job, category="command")
+                if _should_skip_job(start):
+                    return _skip_payload(start)
+                job = start.job
+                attempt = start.attempt_number
             command.status = MeetingCommand.Status.RUNNING
             command.error_message = ""
             command.save(update_fields=["status", "error_message", "updated_at"])
@@ -366,7 +371,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
             command.save(update_fields=["command_type", "status", "result", "result_text", "updated_at"])
             output = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
             if job:
-                job = succeed_job(job, output=output).job
+                job = succeed_job(job, expected_attempt=attempt, output=output).job
             emit_event(
                 workspace=command.workspace,
                 aggregate_type="meeting_command",
@@ -382,7 +387,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         with transaction.atomic():
             command.save(update_fields=["command_type", "status", "error_message", "updated_at"])
             if job:
-                job = fail_job(job, error).job
+                job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
             payload = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "status": command.status, "error": command.error_message, "command": serialize_command_payload(command)}
             emit_event(
                 workspace=command.workspace,
@@ -394,8 +399,8 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         raise
 
 
-@app.task(name="core.run_agentic_workflow")
-def run_agentic_workflow(workflow_id: str) -> dict:
+@app.task(name="core.run_agentic_workflow", bind=True)
+def run_agentic_workflow(self, workflow_id: str) -> dict:
     with transaction.atomic():
         workflow = WorkflowRun.objects.select_for_update().get(id=workflow_id)
         job = JobRun.objects.select_for_update().filter(id=workflow.job_id).first() if workflow.job_id else None
@@ -427,10 +432,15 @@ def run_agentic_workflow(workflow_id: str) -> dict:
                 "approval_request_id": None,
                 "memory_proposal_id": None,
             }
+        attempt = None
         if existing_tool_count:
             ToolCall.objects.filter(workflow=workflow).delete()
         if job:
-            job = start_job(job).job
+            start = start_job(job, category="agentic")
+            if _should_skip_job(start):
+                return _skip_payload(start)
+            job = start.job
+            attempt = start.attempt_number
         workflow.status = "running"
         workflow.save(update_fields=["status", "updated_at"])
     emit_event(
@@ -526,7 +536,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             "memory_proposal_id": str(memory.id),
         }
         if job:
-            job = succeed_job(job, output=output).job
+            job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -546,7 +556,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error).job
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -561,7 +571,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -572,14 +582,19 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         raise
 
 
-@app.task(name="core.update_meeting_summary")
-def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.update_meeting_summary", bind=True)
+def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> dict:
     summary = MeetingSummary.objects.select_related("workspace", "meeting", "job").get(id=summary_id)
     job = JobRun.objects.filter(id=job_id or summary.job_id).first()
     if job and (job.workspace_id != summary.workspace_id or str(job.input.get("meeting_id")) != str(summary.meeting_id) or str(job.input.get("summary_id")) != str(summary.id)):
         raise RuntimeError("summary job does not match summary")
+    attempt = None
     if job:
-        job = start_job(job).job
+        start = start_job(job, category="summary")
+        if _should_skip_job(start):
+            return _skip_payload(start)
+        job = start.job
+        attempt = start.attempt_number
     summary.status = MeetingSummary.Status.RUNNING
     summary.error_message = ""
     summary.save(update_fields=["status", "error_message", "updated_at"])
@@ -677,7 +692,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         )
         output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
         if job:
-            job = succeed_job(job, output=output).job
+            job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=summary.workspace,
             aggregate_type="meeting_summary",
@@ -693,7 +708,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error).job
+            job = fail_job(job, error, expected_attempt=attempt).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
@@ -716,7 +731,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error).job
+            job = fail_job(job, error, expected_attempt=attempt, terminal=_is_nonretryable_error(exc)).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
