@@ -20,6 +20,9 @@
 - [x] Define replay/conflict/in-progress semantics
 - [x] Decide schema/index changes
 - [ ] Plan review complete
+- [ ] R001.2 define expired-lock recovery and atomic reservation details
+- [ ] R001.2 define response cache policy and async duplicate suppression
+- [ ] R001.2 define canonical hash inputs, key validation, and endpoint/test target list
 - [x] R001 define missing-key, active-workspace, null-workspace behavior
 - [x] R001 define in-progress TTL/recovery and atomic finalize pattern
 - [x] R001 define stable payload hashing and async replay freshness semantics
@@ -114,3 +117,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 07:40 | Step 0 started | Preflight |
 | 2026-05-22 07:41 | Exit intercept reprompt | Supervisor provided instructions (402 chars) — reprompting worker |
 | 2026-05-22 07:44 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 07:46 | Review R001 | plan Step 1: REVISE |

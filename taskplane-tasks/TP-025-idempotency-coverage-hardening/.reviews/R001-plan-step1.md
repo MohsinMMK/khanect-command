@@ -1,45 +1,33 @@
 # R001 Plan Review — Step 1: Design idempotency contract
 
-Verdict: **Changes requested**
+Status: **REVISE**
 
-Plan covers main endpoint list, base scope, replay/conflict semantics, and no-migration intent. Good start. Not enough for TP-025 completion. Several contract gaps can let duplicate writes or stuck retries survive.
+Plan strong on required key sources, workspace scoping, replay/conflict basics, stable JSON/multipart hashing, and async replay snapshot semantics. Still has contract gaps that can create duplicate heavy work or bad retry behavior.
 
 ## Must fix before Step 2
 
-1. **Missing-key behavior undefined.**
-   Required paths say `Idempotency-Key` source, but existing middleware skips requests without key. That means client retry without key still duplicates commands/audio/transcripts/artifacts/jobs. Contract must say required MVP paths return `400`/`428` when key missing, or explicitly document safe equivalent per path. Current plan does neither.
+1. **Expired in-progress takeover not concrete enough.**
+   Contract says retry after `locked_until` may run request again and service/view must be duplicate-safe. For audio/artifact/command paths, current services create UUID/file/job/outbox rows with no natural lookup by idempotency key. Define exact recovery per path: reclaim key atomically, find existing domain row/job by stored response/resource reference, or mark key failed and require fresh key. Do not leave “service duplicate-safe enough” vague.
 
-2. **Stuck in-progress keys have no recovery contract.**
-   Existing model has `locked_until`, but middleware does not set/use it. If process crashes after domain write before response capture, same key returns `409 in progress` forever. Contract must define lock TTL/recovery behavior or cleanup path, especially because plan relies on response replay.
+2. **`locked_until` reservation semantics missing atomic details.**
+   Define initial TTL value, renewal/no-renewal behavior, and DB update shape: reserve only when no row or `locked_until < now` and `response_status is null`; use row lock/conditional update to avoid two workers taking over. Current middleware has field but no expiry logic.
 
-3. **Transaction boundary mismatch.**
-   Key reservation/response capture lives in middleware outside domain service transactions. Step 2 requires transaction boundaries around key + domain write + outbox where applicable. Contract should specify implementation pattern: middleware-only best-effort, or view/service-level idempotency finalization inside same `atomic()` block. Current “no migration, tighten on_commit” does not address atomicity between `IdempotencyKey`, domain rows, and outbox rows.
+3. **Response capture must not cache transient server failures.**
+   Plan says store JSON response for replay. If 500/502/503 JSON is cached, client retry gets permanent failure and work may be stuck. Define store policy: cache successful accepted responses and deterministic client conflicts/errors as intended; clear/release/fail key for unexpected 5xx.
 
-4. **Nullable workspace uniqueness risk.**
-   Unique constraint `(user, workspace, method, path, key)` does not de-dupe rows when `workspace IS NULL` in PostgreSQL. Existing middleware can scope to `workspace=None` before views reject/resolve workspace. Contract says workspace prevents cross-workspace replay, but does not define behavior when no active workspace. Required write paths should require active workspace before reserving key, or schema/scope must avoid nullable uniqueness hole.
+4. **Async enqueue/outbox idempotency needs stronger guarantee.**
+   `transaction.on_commit()` prevents enqueue before rollback, but does not prevent duplicate enqueue if response capture fails or expired key retries. Define per job path how existing `JobRun` is reused. Consider deterministic job lookup/input uniqueness or response-resource lookup. Tests must assert Celery enqueue/outbox event count remains one across replay and recovery case if supported.
 
-5. **Multipart audio hash contract weak.**
-   “Hash encoded multipart body” means retry must reproduce exact boundary/encoding, not just same file/fields. Many clients cannot guarantee that. This may cause false 409 for valid audio retry. Contract should prefer canonical hash over validated fields + file digest, or require client-supplied stable upload/chunk id and document exact retry requirement.
+5. **Canonical hash must include all behavior-affecting inputs.**
+   Contract covers JSON body and multipart fields/file content, but not query string, content type, or headers that alter behavior (`X-Workspace-Id` is scope, OK). Either include canonical query params/content type in hash or explicitly reject query params on required POST paths.
 
-6. **Replay freshness ambiguous for async jobs.**
-   Plan says replay returns queued/running/succeeded resource payload “through stored response.” Stored response is first 202 snapshot, not current job state. Contract must choose: static replay snapshot vs current resource lookup. If static, say client must GET returned job/artifact for current state.
+## Should fix
 
-## Should clarify
+- Define max `Idempotency-Key` length/format behavior. Model max is 160; contract should say overlong/malformed returns 400, not DB error.
+- Define whether first request 4xx validation responses are cached. If cached, same corrected payload with same key must conflict; client needs fresh key. If not cached, specify.
+- Define exact affected endpoints with route names/classes, not only paths, so Step 2 implementation target clear.
+- Add test requirement for missing key on every required path and no active workspace/no null-workspace key creation.
 
-- Header key format/length, max age/retention, and whether same key can be reused after TTL.
-- Whether service-layer callers need idempotency params/fallbacks, or HTTP middleware is only supported contract.
-- Test plan should assert no duplicate `OutboxEvent` and no duplicate Celery enqueue for replay, not only no duplicate domain rows.
-- STATUS discovery claims existing idempotency tests cover meetings, but current `apps/api/core/tests` grep shows no `Idempotency-Key` tests. Recheck and correct status.
+## Verdict
 
-## Recommended Step 1 update
-
-Update `STATUS.md` contract with:
-
-- Missing key response per required endpoint.
-- Active workspace precondition and null-workspace handling.
-- In-progress TTL/recovery semantics using `locked_until` or equivalent.
-- Atomic finalize pattern for key/domain/outbox/response, or explicit accepted limitation with mitigation.
-- Stable audio/transcript canonical payload hashing rules.
-- Async replay freshness rule and client follow-up GET guidance.
-
-After these changes, plan likely acceptable for Step 2.
+Do not start Step 2 yet. Revise `STATUS.md` contract with recovery, atomic lock, response-cache policy, async duplicate suppression, and hash input rules.
