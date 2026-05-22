@@ -4,32 +4,32 @@ Verdict: REVISE
 
 ## Findings
 
-### 1. Agentic fresh-running duplicates delete existing tool calls before skip
+### 1. Stale research/artifact workers can clobber newer attempt state
 Severity: High
 
-`run_agentic_workflow` deletes `ToolCall` rows before `start_job(...)` decides whether current task should run (`apps/api/core/tasks.py:426-432`). Fresh duplicate with `job.status=running` and existing tool calls returns `reason=running`, but data already gone. Violates Step 4 duplicate/no-side-effect contract. Current tests only cover STT duplicates; no agentic duplicate test exists (`apps/api/core/tests/test_celery_queue_dead_letter.py:188-218`).
+`run_searxng_search` cleanup after provider-return mismatch uses stale in-memory `research_task.status` then saves `QUEUED` (`apps/api/core/tasks.py:809-817`). If newer attempt already moved same `ResearchTask` to `READY`, old worker overwrites it. Exception mismatch path (`apps/api/core/tasks.py:895-898`) skips cleanup entirely, leaving old workflow/tool call/task state. `generate_artifact` has same race: mismatch cleanup writes artifact `queued` and deletes all `artifact.processing` outbox rows for artifact (`apps/api/core/tasks.py:956-960`), so old attempt can overwrite newer `ready` state or delete newer attempt event. Exception mismatch path (`apps/api/core/tasks.py:1000-1003`) leaves stale `processing` state/event.
 
-Fix: call `start_job` before deleting old tool calls. Delete/rebuild only when `start.started` true. Add test: running agentic job + existing tool call -> task returns `running`, provider not called, tool call remains.
+Fix: make cleanup attempt-scoped/conditional. Use guarded updates that only revert rows still owned by current attempt/state, never overwrite `READY`/`ready` or delete outbox rows from newer attempt. Add provider-return and provider-exception race tests where newer attempt completes before old worker returns.
 
-### 2. Research/artifact stale-after-provider paths still leave domain side effects
+### 2. Retry contract tests still do not prove task-level countdown/max_retries for LLM/research/artifacts
 Severity: Medium
 
-Attempt guard after provider return prevents final success, but earlier side effects remain. Research creates `WorkflowRun`/`ToolCall` and marks `ResearchTask` running before provider call (`apps/api/core/tasks.py:778-797`); if newer attempt takes over during provider call, function returns `attempt_mismatch` at lines 809-810, leaving stale running workflow/tool call/task. Artifact marks artifact `processing` and emits `artifact.processing` before provider call (`apps/api/core/tasks.py:930-941`); newer attempt during generation returns at lines 949-950 with stale processing state/event left behind. Tests only cover initial stale start for research/artifact (`apps/api/core/tests/test_celery_queue_dead_letter.py:314-345`), not provider-return race like STT test does at lines 241-263.
+Step 4 plan required task retry tests fail if routed tasks are not bound or do not call retry helper. Current task-level coverage asserts `Retry` for STT and artifact only, and never checks `task.retry` countdown/max_retries on actual tasks (`apps/api/core/tests/test_celery_queue_dead_letter.py:152-170`, `299-312`). LLM/research remain helper-only via STT-shaped jobs (`apps/api/core/tests/test_celery_queue_dead_letter.py:137-150`), so `generate_with_ollama`, `process_meeting_command`, `update_meeting_summary`, or `run_searxng_search` could drop `_retry_after_failure(...)` and tests still pass.
 
-Fix: either make pre-provider side effects idempotent/reclaimable and tested, or move them after attempt-current checks with cleanup on mismatch. Add provider-return-after-newer-attempt tests for research and artifact that assert no leaked workflow/tool call/status/event.
+Fix: patch actual task `.retry` or invoke task object with mocked retry for at least one LLM task and research task, asserting `Retry`, countdown, max_retries, and DB failed/dead-letter state.
 
-### 3. LLM/research/artifact task-level retry contracts not enforced
-Severity: Medium
+### 3. Migration test only string-matches file, not behavior
+Severity: Low
 
-Step 4 plan required task retry tests to fail if routed tasks are not bound or do not call retry helper. Suite only exercises actual task retry for STT (`apps/api/core/tests/test_celery_queue_dead_letter.py:152-170`). LLM/research/artifact coverage is helper-only with STT-shaped jobs (`apps/api/core/tests/test_celery_queue_dead_letter.py:137-150`), so `process_meeting_command`, `update_meeting_summary`, `run_agentic_workflow`, `run_searxng_search`, or `generate_artifact` could drop `_retry_after_failure(...)` and tests still pass.
+`test_outbox_model_default_is_10_and_migration_updates_nonterminal_only` only reads migration text and searches strings (`apps/api/core/tests/test_celery_queue_dead_letter.py:434-439`). It does not prove existing nonterminal `max_attempts=5` rows update to 10 while terminal rows stay unchanged. A refactor can keep strings while breaking migration behavior.
 
-Fix: add at least one task-level retryable failure test for LLM and one for research/artifacts, asserting `Retry`, countdown, max_retries, and failed/dead-letter DB state.
+Fix: use `MigrationExecutor` or import/run migration function against test rows. If file-inspection fallback remains, record limitation in STATUS and add narrower assertions for operation/function names.
 
 ## Verification
 
 - `git diff 9f9bf39..HEAD --name-only` run.
 - `git diff 9f9bf39..HEAD` run.
-- Read changed files/context: `apps/api/core/tasks.py`, `apps/api/core/tests/test_celery_queue_dead_letter.py`, `apps/api/core/jobs.py`, `apps/api/core/outbox.py`, `apps/api/config/settings.py`, `apps/api/config/celery.py`.
+- Read changed files/context: `apps/api/core/tasks.py`, `apps/api/core/tests/test_celery_queue_dead_letter.py`, `apps/api/core/jobs.py`.
 - `python3 -m py_compile apps/api/core/tasks.py apps/api/core/tests/test_celery_queue_dead_letter.py` passed.
 - `git diff --check 9f9bf39..HEAD` passed.
 - `cd apps/api && python3 manage.py test core.tests.test_celery_queue_dead_letter -v 2` blocked locally: `ModuleNotFoundError: No module named 'django'`.

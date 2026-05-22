@@ -775,6 +775,19 @@ def run_searxng_search(self, job_id: str) -> dict:
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         if research_task_id and research_task is None:
             raise RuntimeError("research task does not match job workspace or meeting")
+        query = str(job.input.get("query", "")).strip()
+        max_results = int(job.input.get("max_results") or 5)
+        assert_provider_available("searxng")
+        try:
+            result = SearxngProvider().search(query, max_results=max_results)
+        except Exception as exc:
+            record_provider_failure("searxng", safe_provider_error(exc))
+            raise
+        if not result.ok:
+            record_provider_failure("searxng", result.error or "searxng search failed")
+            raise RuntimeError(result.error or "searxng search failed")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         workflow = WorkflowRun.objects.create(
             workspace=job.workspace,
             meeting_id=meeting_id,
@@ -792,29 +805,6 @@ def run_searxng_search(self, job_id: str) -> dict:
             status="running",
             input={"query": job.input.get("query"), "max_results": job.input.get("max_results")},
         )
-        if research_task:
-            research_task.status = ResearchTask.Status.RUNNING
-            research_task.save(update_fields=["status", "updated_at"])
-        query = str(job.input.get("query", "")).strip()
-        max_results = int(job.input.get("max_results") or 5)
-        assert_provider_available("searxng")
-        try:
-            result = SearxngProvider().search(query, max_results=max_results)
-        except Exception as exc:
-            record_provider_failure("searxng", safe_provider_error(exc))
-            raise
-        if not result.ok:
-            record_provider_failure("searxng", result.error or "searxng search failed")
-            raise RuntimeError(result.error or "searxng search failed")
-        if job and not _attempt_current(job, attempt):
-            if tool_call:
-                tool_call.delete()
-            if workflow:
-                workflow.delete()
-            if research_task and research_task.status == ResearchTask.Status.RUNNING:
-                research_task.status = ResearchTask.Status.QUEUED
-                research_task.save(update_fields=["status", "updated_at"])
-            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("searxng")
         output = {
             "job_id": str(job.id),
@@ -936,16 +926,6 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
     attempt = start.attempt_number if start else None
     if job and not _attempt_current(job, attempt):
         return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
-    artifact.status = "processing"
-    artifact.error_message = ""
-    artifact.save(update_fields=["status", "error_message", "updated_at"])
-    emit_event(
-        workspace=artifact.workspace,
-        aggregate_type="artifact",
-        aggregate_id=str(artifact.id),
-        event_type="artifact.processing",
-        payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status},
-    )
     try:
         assert_provider_available("artifacts")
         try:
@@ -954,11 +934,18 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
             record_provider_failure("artifacts", safe_provider_error(exc))
             raise
         if job and not _attempt_current(job, attempt):
-            artifact.status = "queued"
-            artifact.save(update_fields=["status", "updated_at"])
-            OutboxEvent.objects.filter(aggregate_type="artifact", aggregate_id=str(artifact.id), event_type="artifact.processing").delete()
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("artifacts")
+        artifact.status = "processing"
+        artifact.error_message = ""
+        artifact.save(update_fields=["status", "error_message", "updated_at"])
+        emit_event(
+            workspace=artifact.workspace,
+            aggregate_type="artifact",
+            aggregate_id=str(artifact.id),
+            event_type="artifact.processing",
+            payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status},
+        )
         artifact.content_json = content
         artifact.status = "ready"
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
