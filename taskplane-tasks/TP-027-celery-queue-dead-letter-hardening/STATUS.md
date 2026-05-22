@@ -78,9 +78,9 @@
 
 - [x] Resolve R001 Step 5 verification matrix plan
 - [x] Run targeted queue/dead-letter tests
-- [ ] Run `cd apps/api && python manage.py check`
-- [ ] Run full configured gates when feasible
-- [ ] Run `git diff --check`
+- [x] Run `cd apps/api && python manage.py check`
+- [x] Run full configured gates when feasible
+- [x] Run `git diff --check`
 
 ## Step 6: Delivery
 
@@ -111,6 +111,9 @@
 | 2026-05-22 | Step 4 test matrix | Route tests use actual Celery router resolution (`app.amqp.router.route(...)`) for every named task plus unknown default and assert `CELERY_TASK_QUEUES` contains `default/stt/llm/research/artifacts/outbox/maintenance`. JobRun tests cover queued/failed starts, fresh/stale running, stale max dead-letter, fail before/exhausted, stale expected_attempt no-op with no success/failure event/domain mutation, terminal no restart, terminal nonretryable dead-letter preserving max_attempts. Representative task tests mock at least STT provider to prove terminal/fresh-running duplicate skips provider/domain mutation and provider failure reaches failed/dead-letter statuses; add nonretryable command/job mismatch or validation path asserting no provider call, no Celery retry, terminal dead-letter. Retry tests cover helper/task retry scheduling for stt/llm/research/artifacts: first retryable failure uses expected countdown/max_retries and exhausted attempt leaves dead_letter/no retry. Outbox tests cover failed publish preserving row/payload/replay fields, final max_attempts=10 dead-letter exclusion, capped delay, stale vs fresh in_progress reclaim. Migration/default coverage: assert model default max_attempts=10 and inspect/run migration function for nonterminal max_attempts=5 -> 10 while terminal rows stay unchanged if feasible; otherwise inspect migration file and record reason. |
 | 2026-05-22 | Step 5 verification matrix | Run targeted `cd apps/api && python -m pytest core/tests/test_celery_queue_dead_letter.py` and uv fallback if needed; related regressions `test_provider_foundation.py`, `test_provider_jobs.py`, `test_audio_transcription.py`, `test_summary_workflow.py`, and outbox tests found by grep; prefer `python -m pytest core/tests` when feasible. Run `python manage.py makemigrations --check --dry-run`, `python manage.py check`, Celery router assertions through tests, `git diff --check`, and `git status --short`. If deps/services missing, record exact command/failure in STATUS, not pass. No VPS/deploy/container mutation. |
 | 2026-05-22 | Targeted test attempt | `cd apps/api && python3 -m pytest core/tests/test_celery_queue_dead_letter.py` failed: no pytest installed. `cd apps/api && uv run --extra dev pytest core/tests/test_celery_queue_dead_letter.py` collected tests but errored creating DB because Postgres host `db` is not resolvable locally. |
+| 2026-05-22 | Django check | `cd apps/api && python3 manage.py check` failed: `ModuleNotFoundError: No module named 'django'`; uv fallback `cd apps/api && uv run --extra dev python manage.py check` passed: `System check identified no issues (0 silenced).` |
+| 2026-05-22 | Related regression attempt | `cd apps/api && uv run --extra dev python manage.py makemigrations --check --dry-run` completed before pytest in chained command with no reported migration drift. Related regression pytest command for provider/audio/summary/outbox tests errored because Postgres host `db` is not resolvable locally. |
+| 2026-05-22 | Diff hygiene | `git diff --check` passed. `git status --short` showed only STATUS.md modified at checkpoint time. |
 | 2026-05-22 | Step 1 CPU/config draft | CPU MVP guidance stays conservative: worker prefetch 1, prod worker concurrency 1 for combined queues; if split later, only run heavy `stt`/`llm` concurrency 1. Current routes and prod `-Q default,stt,llm,research,artifacts,outbox,maintenance` already exist; implementation should add queue constants plus explicit `CELERY_TASK_QUEUES`/tests and avoid compose churn unless tests prove command drift. Schema migration is required only for outbox max_attempts default/data alignment above; no JobRun schema change planned. |
 
 ## Blockers
