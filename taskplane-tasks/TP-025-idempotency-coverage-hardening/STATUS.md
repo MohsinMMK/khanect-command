@@ -53,7 +53,7 @@
 - [x] Cover incompatible payload/scope conflict
 - [x] R001 code Step3 assert generic job replay outbox/domain counts
 - [x] R001 code Step3 assert audio replay/conflict writes only one stored file
-- [ ] R001 code Step3 isolate media root per idempotency coverage test
+- [x] R001 code Step3 isolate media root per idempotency coverage test
 
 ## Step 4: Verification
 

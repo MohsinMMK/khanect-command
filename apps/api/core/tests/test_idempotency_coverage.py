@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.conf import settings
@@ -13,9 +13,14 @@ from django.test import Client, TestCase, override_settings
 from core.models import AudioChunk, GeneratedArtifact, IdempotencyKey, JobRun, Meeting, MeetingCommand, OutboxEvent, ResearchTask, TranscriptSegment, WorkflowRun, Workspace
 
 
-@override_settings(MEDIA_ROOT=mkdtemp(prefix="idempotency-coverage-media-"))
 class IdempotencyCoverageTests(TestCase):
     def setUp(self):
+        self.media_dir = TemporaryDirectory(prefix="idempotency-coverage-media-")
+        self.addCleanup(self.media_dir.cleanup)
+        settings_override = override_settings(MEDIA_ROOT=self.media_dir.name)
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
         User = get_user_model()
         self.user = User.objects.create_user(username="idem-user", password="pass")
         self.other_user = User.objects.create_user(username="idem-other", password="pass")
