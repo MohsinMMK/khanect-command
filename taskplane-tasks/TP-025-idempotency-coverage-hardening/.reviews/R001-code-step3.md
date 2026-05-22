@@ -1,15 +1,16 @@
 # R001 Code Review — Step 3: Add coverage tests
 
-Status: REVISE
+Status: APPROVE
 
 ## Findings
 
-1. `apps/api/core/tests/test_idempotency_coverage.py:16,91,159` — Shared `MEDIA_ROOT` across whole class makes file-count assertions order-dependent. `@override_settings(MEDIA_ROOT=mkdtemp(...))` runs once at import/class decoration, while DB rolls back per test but files remain. `test_audio_replay...` leaves one file; later `test_json_and_multipart_conflicts...` creates another and still expects total files == 1. Use per-test temp dir/cleanup (`TemporaryDirectory` in `setUp` + `override_settings`, cleanup in `addCleanup`) or assert delta/count under current chunk path only.
+None.
 
 ## Verification
 
-- `cd apps/api && python3 manage.py test core.tests.test_idempotency_coverage --verbosity=2` failed locally: `ModuleNotFoundError: No module named 'django'`.
+- `git diff --check c3b4c54221a496359690becc1a4b74135ccfc3e0..HEAD` passed.
+- `cd apps/api && python3 manage.py test core.tests.test_idempotency_coverage --verbosity=2` blocked locally: `ModuleNotFoundError: No module named 'django'`.
 
 ## Notes
 
-Previous gaps closed: generic job replay now asserts outbox/domain counts; audio replay/conflict now assert single stored file intent. Need isolate media files so coverage test suite is stable.
+Prior media-root stability issue fixed via per-test `TemporaryDirectory` + `override_settings` cleanup. New coverage asserts replay suppression across domain rows, jobs, outbox events, Celery enqueue calls, audio files, conflicts, missing/malformed keys, no active workspace, client-error release, and workspace scope.
