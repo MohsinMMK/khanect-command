@@ -84,6 +84,7 @@ Open-circuit behavior:
 - [x] Record provider success/failure around existing paths
 - [x] Ensure sanitized user/log errors
 - [x] Address R001 code review: sanitize task failure logs, move summary provider success to provider boundary, update summary circuit-open expectation
+- [ ] Address R001 follow-up: record malformed summary provider output failures, hide OpenAI scoped key in unavailable message, remove unused services import
 
 ## Step 3: Surface honest provider status
 
@@ -137,3 +138,4 @@ Open-circuit behavior:
 | 2026-05-22 09:06 | Review R001 | plan Step 2: REVISE |
 | 2026-05-22 09:08 | Review R001 | plan Step 2: APPROVE |
 | 2026-05-22 09:14 | Review R001 | code Step 2: REVISE |
+| 2026-05-22 09:18 | Review R001 | code Step 2: REVISE |
