@@ -8,11 +8,22 @@ import {
   ArrowLeft02Icon,
   ArrowRight02Icon,
   ArrowUp01Icon,
+  AlertDiamondIcon,
+  Alert02Icon,
+  Calendar01Icon,
   Comment01Icon,
+  Cursor01Icon,
   Database02Icon,
+  Download04Icon,
+  HelpCircleIcon,
+  InformationCircleIcon,
+  LayersIcon,
+  LinkIcon,
+  MinusSignIcon,
   NoteIcon,
   PaintBoardIcon,
   RefreshIcon,
+  Search02Icon,
   WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -134,11 +145,14 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
         <div className={cn("flex items-center gap-2", open ? "justify-between" : "justify-center")}>
           {open ? (
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-500">Inspector</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-500"><HugeiconsIcon icon={Search02Icon} size={14} className="mr-1 inline" /> Inspector</p>
               <h2 className="font-heading text-base font-semibold">{hasSelection ? "Object context" : "Board context"}</h2>
             </div>
           ) : (
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 [writing-mode:vertical-rl]">Inspector</p>
+            <div className="flex flex-col items-center gap-1">
+              <HugeiconsIcon icon={Search02Icon} size={14} className="text-zinc-500" />
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 [writing-mode:vertical-rl]">Inspector</p>
+            </div>
           )}
           <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100" />}>
             {open ? <HugeiconsIcon icon={ArrowLeft02Icon} size={16} /> : <HugeiconsIcon icon={ArrowRight02Icon} size={16} />} {open ? "Collapse" : "Open"}
@@ -157,14 +171,14 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
 
             {!hasSelection ? (
               <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/70 p-2" aria-label="No selection inspector state">
-                <p className="text-xs font-medium text-zinc-700">Nothing selected</p>
-                <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Select object for evidence, comments, votes, and context.</p>
+                <p className="text-xs font-medium text-zinc-700"><HugeiconsIcon icon={Cursor01Icon} size={16} className="mr-1.5 inline" /> Nothing selected</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-zinc-500"><HugeiconsIcon icon={InformationCircleIcon} size={14} className="mr-1 inline" /> Select object for evidence, comments, votes, and context.</p>
               </section>
             ) : null}
 
             <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Selected evidence inspector section">
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Evidence/Data</p>
-              <p className="mt-1 text-sm font-medium text-zinc-900">{selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Database02Icon} size={14} className="mr-1 inline" /> Evidence/Data</p>
+              <p className="mt-1 text-sm font-medium text-zinc-900"><HugeiconsIcon icon={LayersIcon} size={14} className="mr-1 inline" /> {selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
               {selectedElements.length ? (
                 <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={onRegenerateSelected} disabled={!onRegenerateSelected}>
                   <HugeiconsIcon icon={RefreshIcon} size={14} /> Regenerate from linked context
@@ -177,11 +191,11 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
                   {selectedRefs.map((ref, index) => (
                     <li key={`${ref.type}:${ref.id ?? index}`} className="rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs text-zinc-700">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary" className="font-mono text-[10px]">{ref.type}</Badge>
+                        <Badge variant="secondary" className="font-mono text-[10px]"><HugeiconsIcon icon={Database02Icon} size={10} /> {ref.type}</Badge>
                         <span className="font-medium text-zinc-900">{ref.label || ref.id || "Source reference"}</span>
                       </div>
                       {ref.snippet ? <p className="mt-1 leading-5 text-zinc-600">{ref.snippet}</p> : null}
-                      {ref.id ? <p className="mt-1 font-mono text-[10px] text-zinc-500">{ref.id}</p> : null}
+                      {ref.id ? <p className="mt-1 font-mono text-[10px] text-zinc-500"><HugeiconsIcon icon={LinkIcon} size={10} className="mr-1 inline" /> {ref.id}</p> : null}
                       {ref.type === "transcript_segment" && ref.id && onOpenEvidence ? (
                         <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-zinc-200 bg-white px-2 text-[11px] text-zinc-700 hover:bg-zinc-100" onClick={() => onOpenEvidence(ref)}>
                           <HugeiconsIcon icon={Database02Icon} size={12} /> Open transcript source
@@ -191,12 +205,12 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
                   ))}
                 </ul>
               ) : !generatedMissingEvidence ? (
-                <p className="mt-2 text-xs leading-5 text-zinc-500">Select generated canvas objects to inspect linked meeting evidence.</p>
+                <p className="mt-2 text-xs leading-5 text-zinc-500"><HugeiconsIcon icon={Database02Icon} size={14} className="mr-1 inline" /> Select generated canvas objects to inspect linked meeting evidence.</p>
               ) : null}
             </section>
 
             <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Selected object review controls">
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">Review</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Comment01Icon} size={14} className="mr-1 inline" /> Review</p>
               <p className="mt-1 text-xs leading-5 text-zinc-600">Comments: {commentCount}. Annotations: {annotationCount}. Votes: {totalVotes}.</p>
               <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
               <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}><HugeiconsIcon icon={Comment01Icon} size={14} /> Add comment</Button>
@@ -206,22 +220,30 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
                 <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowUp01Icon} size={14} /> Vote up</Button>
                 <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowDown01Icon} size={14} /> Vote down</Button>
                 <select className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object priority" value={priority} onChange={(event) => setPriority(event.target.value as CanvasReviewPriority)} disabled={!selectedElements.length}>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
+                  <option value="low"><HugeiconsIcon icon={ArrowDown01Icon} size={12} className="mr-1 inline" /> Low</option>
+                  <option value="medium"><HugeiconsIcon icon={MinusSignIcon} size={12} className="mr-1 inline" /> Medium</option>
+                  <option value="high"><HugeiconsIcon icon={ArrowUp01Icon} size={12} className="mr-1 inline" /> High</option>
+                  <option value="critical"><HugeiconsIcon icon={AlertDiamondIcon} size={12} className="mr-1 inline" /> Critical</option>
                 </select>
               </div>
             </section>
 
             <div className="flex flex-col gap-3">
-              {inspectorSections.map((section) => (
+              {inspectorSections.map((section) => {
+                const sectionIcons: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+                  Scene: PaintBoardIcon,
+                  Source: Calendar01Icon,
+                  Export: Download04Icon,
+                  Status: Activity03Icon,
+                };
+                return (
                 <section key={section.label} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3" aria-label={`${section.label} inspector section`}>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500">{section.label}</p>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={sectionIcons[section.label] ?? Activity03Icon} size={14} className="mr-1 inline" /> {section.label}</p>
                   <p className="mt-1 text-sm font-medium text-zinc-900">{section.value}</p>
                   <p className="mt-1 text-xs leading-5 text-zinc-600">{section.detail}</p>
                 </section>
-              ))}
+              );
+              })}
             </div>
 
             <div className="mt-auto rounded-2xl border border-zinc-200 bg-zinc-50 p-3">

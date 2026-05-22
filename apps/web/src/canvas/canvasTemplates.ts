@@ -1,5 +1,6 @@
 import type { CanvasSceneJson } from "../api";
 import { buildConnectedArrow } from "./smartLayout";
+import type React from "react";
 
 export type CanvasTemplateId = "architecture" | "flowchart" | "swimlane" | "roadmap" | "decision-tree" | "action-board";
 
@@ -31,10 +32,19 @@ type TemplateDefinition = {
   connectors: TemplateConnector[];
 };
 
-export type CanvasTemplateSummary = Pick<TemplateDefinition, "id" | "label" | "description">;
+export type CanvasTemplateSummary = Pick<TemplateDefinition, "id" | "label" | "description"> & { iconName: string };
 
 const NODE_WIDTH = 150;
 const NODE_HEIGHT = 76;
+
+export const TEMPLATE_ICONS: Record<CanvasTemplateId, string> = {
+  architecture: "ServerStack01Icon",
+  flowchart: "WorkflowSquare03Icon",
+  swimlane: "LayoutGridIcon",
+  roadmap: "Route02Icon",
+  "decision-tree": "GitBranchIcon",
+  "action-board": "Task01Icon",
+};
 
 const templates: TemplateDefinition[] = [
   {
@@ -142,7 +152,7 @@ const templates: TemplateDefinition[] = [
   },
 ];
 
-export const CANVAS_TEMPLATES: CanvasTemplateSummary[] = templates.map(({ id, label, description }) => ({ id, label, description }));
+export const CANVAS_TEMPLATES: CanvasTemplateSummary[] = templates.map(({ id, label, description }) => ({ id, label, description, iconName: TEMPLATE_ICONS[id] }));
 
 const templateById = new Map(templates.map((template) => [template.id, template]));
 

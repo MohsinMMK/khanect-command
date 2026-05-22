@@ -9,7 +9,7 @@ import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToSvg } 
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertDiamondIcon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { AlertDiamondIcon, Image01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
 
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
 import "@excalidraw/excalidraw/index.css";

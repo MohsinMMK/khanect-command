@@ -1,6 +1,6 @@
 import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AlertDiamondIcon, Calendar01Icon, CheckmarkCircle01Icon, CodeIcon, Comment01Icon, File02Icon, FramerIcon, Image01Icon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, NoteAddIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, StickyNoteIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
+import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -12,7 +12,7 @@ import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneTo
 import { buildLibraryScene, filterCanvasLibraryItems } from "./libraryCatalog";
 import type { CanvasLibraryItem } from "./libraryCatalog";
 import { deriveMermaidSourceState } from "./mermaidSource";
-import { CANVAS_TEMPLATES, buildTemplateScene } from "./canvasTemplates";
+import { CANVAS_TEMPLATES, buildTemplateScene, TEMPLATE_ICONS } from "./canvasTemplates";
 import type { CanvasTemplateId } from "./canvasTemplates";
 import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
@@ -256,7 +256,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    setImageIngestionMessage(`Adding ${imageFile.name || "image"} from ${source}…`);
+    setImageIngestionMessage(`Adding ${imageFile.name || "image"} from ${source}...`);
     setCommand({ id: Date.now(), type: "add-image-file", file: imageFile });
   };
 
@@ -502,13 +502,13 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <div className="pointer-events-auto absolute bottom-20 right-4 z-20 w-44 rounded-2xl border border-zinc-200/80 bg-white/92 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
               <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2" aria-label="Canvas minimap overview">
                 <div className="relative h-16 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.16)_1px,transparent_0)] bg-[length:10px_10px]">
-                  <div className="absolute left-5 top-4 h-5 w-8 rounded border border-blue-300 bg-blue-100/80" />
-                  <div className="absolute bottom-3 right-5 h-4 w-6 rounded-full border border-amber-300 bg-amber-100/80" />
+                  <HugeiconsIcon icon={SquareIcon} size={10} className="absolute left-4 top-3 text-blue-300" />
+                  <HugeiconsIcon icon={CircleIcon} size={10} className="absolute bottom-3 right-4 text-amber-300" />
                 </div>
-                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">{sceneElementCount} objects</p>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500"><HugeiconsIcon icon={LayersIcon} size={10} className="mr-1 inline" /> {sceneElementCount} objects</p>
               </div>
               <div className="flex items-center gap-1">
-                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> −</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> -</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Reset</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> +</Button>
                 <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Fit</Button>
@@ -518,9 +518,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-500">Board menu</p>
-                  <h2 className="font-heading text-sm font-semibold">Create, import, export</h2>
+                  <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={Add02Icon} size={14} className="mr-1 inline" /> Create, import, export</h2>
                 </div>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)} aria-label="Close board menu" className="h-8 rounded-full px-2">×</Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)} aria-label="Close board menu" className="h-8 rounded-full px-2"><HugeiconsIcon icon={MultiplicationSignIcon} size={16} /></Button>
               </div>
               <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Canvas board menu sections">
                 {([
@@ -534,18 +534,18 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   ["ai", "AI JSON", AiBrain01Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
                 ]).map(([panel, label, icon]) => (
                   <Button key={panel} type="button" size="sm" variant={activePanel === panel ? "secondary" : "ghost"} aria-controls={`canvas-panel-${panel}`} onClick={() => setActivePanel(panel as CanvasPanelId)} className="h-8 shrink-0 rounded-full px-3 text-xs">
-                    <HugeiconsIcon icon={icon} size={14} /> {label}
+                    <HugeiconsIcon icon={icon} size={14} aria-hidden="true" /> {label}
                   </Button>
                 ))}
               </div>
             {activePanel === "starter" ? <div id="canvas-panel-starter" className="space-y-3">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="font-mono text-[10px]">Blank canvas</Badge>
-                <Badge variant="secondary" className="font-mono text-[10px]">{saveLabel(persistence.saveState)}</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">Tool: {activeTool}</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={PaintBoardIcon} size={12} /> Blank canvas</Badge>
+                <Badge variant="secondary" className="font-mono text-[10px]"><HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} /> {saveLabel(persistence.saveState)}</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={PencilEdit01Icon} size={12} /> Tool: {activeTool}</Badge>
               </div>
               <h2 className="font-heading text-base font-semibold"><HugeiconsIcon icon={PencilEdit01Icon} size={18} className="inline mr-2" /> Start drawing with shape, connector, text, freehand, or eraser tools.</h2>
-              <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
+              <p className="mt-1 text-sm text-zinc-600"><HugeiconsIcon icon={CommandIcon} size={14} className="mr-1 inline" /> {meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
               <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={engineStatus !== "ready"}>
@@ -557,8 +557,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             </div> : null}
             {activePanel === "frames" ? <section id="canvas-panel-frames" className="space-y-3" aria-label="Frame and export controls">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]">Frames</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">slides-ready export</Badge>
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={FramerIcon} size={12} /> Frames</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={Presentation01Icon} size={12} /> slides-ready export</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Named presentation frames</h2>
               <p className="mt-1 text-xs text-zinc-600">Create resizable named frames. Slides export downloads Markdown because PPTX binary generation is not available in this local build.</p>
@@ -578,8 +578,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             </section> : null}
             {activePanel === "layout" ? <section id="canvas-panel-layout" className="space-y-3" aria-label="Smart layout controls">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]">Smart layout</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">generated objects</Badge>
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={MagicWandIcon} size={12} /> Smart layout</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={AiBrain03Icon} size={12} /> generated objects</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={MagicWandIcon} size={16} className="inline mr-2" /> Clean generated diagrams</h2>
               <p className="mt-1 text-xs text-zinc-600">Auto-layout and tidy move generated shapes and labels while preserving manual edits, image files, evidence refs, and custom metadata.</p>
@@ -593,39 +593,57 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             </section> : null}
             {activePanel === "library" ? <section id="canvas-panel-library" className="space-y-3" aria-label="Khanect technical library">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]">Library</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">technical symbols</Badge>
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={File02Icon} size={12} /> Library</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={ShapesIcon} size={12} /> technical symbols</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={File02Icon} size={16} className="inline mr-2" /> Khanect technical library</h2>
               <p className="mt-1 text-xs text-zinc-600">Search bounded first-party icons and shapes. Inserted items stay editable and save with scene JSON.</p>
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
                 aria-label="Search Khanect technical library"
-                placeholder="Search users, API, database…"
+                placeholder="Search users, API, database..."
                 value={libraryQuery}
                 onChange={(event) => setLibraryQuery(event.target.value)}
               />
               {libraryItems.length ? (
                 <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Khanect library results">
-                  {libraryItems.map((item) => (
+                  {libraryItems.map((item) => {
+                    const libraryIconMap: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+                      UserGroupIcon,
+                      MonitorDotIcon,
+                      ServerStack01Icon,
+                      Database02Icon,
+                      QueueIcon,
+                      Settings01Icon,
+                      AiBrain01Icon,
+                      Search02Icon,
+                      Folder01Icon,
+                      CloudIcon,
+                      WorkflowSquare03Icon,
+                      DiamondIcon,
+                    };
+                    const icon = libraryIconMap[item.iconName] ?? File02Icon;
+                    return (
                     <Button key={item.id} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestLibraryInsert(item)} disabled={!canRenderEngine}>
+                      <HugeiconsIcon icon={icon} size={14} className="mr-2 shrink-0" />
                       <span>
                         <span className="block text-xs font-semibold">{item.label}</span>
                         <span className="block text-[10px] uppercase tracking-wide text-zinc-500">{item.kind}</span>
                       </span>
                     </Button>
-                  ))}
+                  );
+                  })}
                 </div>
               ) : (
-                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500" role="status">No library symbols match “{libraryQuery}”. Try users, API, database, queue, cache, worker, AI model, search, storage, server, or cloud.</p>
+                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500" role="status"><HugeiconsIcon icon={Search02Icon} size={16} className="mr-2 inline" /> No library symbols match "{libraryQuery}". Try users, API, database, queue, cache, worker, AI model, search, storage, server, or cloud.</p>
               )}
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
               {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
             </section> : null}
             {activePanel === "review" ? <section id="canvas-panel-review" className="space-y-3" aria-label="Review widgets panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]">Review widgets</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">comments + stickies</Badge>
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={Comment01Icon} size={12} /> Review widgets</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={StickyNoteIcon} size={12} /> comments + stickies</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={Comment01Icon} size={16} className="inline mr-2" /> Meeting review tools</h2>
               <p className="mt-1 text-xs text-zinc-600">Add portable sticky notes, cluster them locally, and insert persistent section widgets.</p>
@@ -640,62 +658,86 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Button type="button" size="sm" variant="outline" onClick={requestClusterStickies} disabled={!canRenderEngine}><HugeiconsIcon icon={LayoutGridIcon} size={14} /> Cluster stickies</Button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Section widget catalog">
-                {SECTION_WIDGETS.map((section) => (
+                {SECTION_WIDGETS.map((section) => {
+                  const sectionIcons: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+                    agenda: Calendar01Icon,
+                    decisions: CheckmarkCircle01Icon,
+                    risks: AlertDiamondIcon,
+                    action_items: Task01Icon,
+                    open_questions: HelpCircleIcon,
+                    parking_lot: Archive01Icon,
+                  };
+                  return (
                   <Button key={section.type} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestSectionWidget(section.type)} disabled={!canRenderEngine}>
-                    {section.label}
+                    <HugeiconsIcon icon={sectionIcons[section.type] ?? Comment01Icon} size={14} className="mr-2" /> {section.label}
                   </Button>
-                ))}
+                );
+                })}
               </div>
               {reviewMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{reviewMessage}</p> : null}
             </section> : null}
             {activePanel === "templates" ? <section id="canvas-panel-templates" className="space-y-3" aria-label="Canvas template catalog">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]">Templates</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">editable starters</Badge>
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={LayoutGridIcon} size={12} /> Templates</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={PencilEdit01Icon} size={12} /> editable starters</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={LayoutGridIcon} size={16} className="inline mr-2" /> Starter templates</h2>
               <p className="mt-1 text-xs text-zinc-600">Insert editable architecture, flowchart, swimlane, roadmap, decision tree, and action board diagrams with attached connectors.</p>
               <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Canvas template results">
-                {CANVAS_TEMPLATES.map((template) => (
+                {CANVAS_TEMPLATES.map((template) => {
+                  const templateIconMap: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+                    ServerStack01Icon,
+                    WorkflowSquare03Icon,
+                    LayoutGridIcon,
+                    Route02Icon,
+                    GitBranchIcon,
+                    Task01Icon,
+                  };
+                  const icon = templateIconMap[template.iconName] ?? LayoutGridIcon;
+                  return (
                   <Button key={template.id} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestTemplateInsert(template.id)} disabled={!canRenderEngine}>
+                    <HugeiconsIcon icon={icon} size={14} className="mr-2 shrink-0" />
                     <span>
                       <span className="block text-xs font-semibold">{template.label}</span>
                       <span className="block text-[10px] leading-4 text-zinc-500">{template.description}</span>
                     </span>
                   </Button>
-                ))}
+                );
+                })}
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Template insert waits for saved scene load.</p> : null}
               {templateMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{templateMessage}</p> : null}
             </section> : null}
             {activePanel === "mermaid" ? <section id="canvas-panel-mermaid" className="space-y-3" aria-label="Mermaid source panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]">Mermaid source</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">{mermaidSource.sourceType}</Badge>
+                <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]"><HugeiconsIcon icon={WorkflowSquare03Icon} size={12} /> Mermaid source</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={CodeIcon} size={12} /> {mermaidSource.sourceType}</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={WorkflowSquare03Icon} size={16} className="inline mr-2" /> Original Mermaid fallback</h2>
               <p className="mt-1 text-xs text-zinc-600">{mermaidSource.message}</p>
               <p className="mt-1 text-xs text-zinc-500">Supported now: flowchart/graph TD, TB, LR, RL, BT with simple nodes, labels, and arrows. Unsupported syntax fails or is reported without changing the saved scene.</p>
-              <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">Source sync warning: rendering Mermaid into canvas is supported for simple diagrams; reverse sync from arbitrary canvas edits back to Mermaid is unsupported.</p>
+              <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800"><HugeiconsIcon icon={AlertDiamondIcon} size={14} className="mr-1 inline" /> Source sync warning: rendering Mermaid into canvas is supported for simple diagrams; reverse sync from arbitrary canvas edits back to Mermaid is unsupported.</p>
               {mermaidSource.source ? (
                 <>
-                  <pre className="mt-3 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
+                  <p className="mt-3 text-xs text-zinc-500"><HugeiconsIcon icon={CodeIcon} size={14} className="mr-1 inline" /> Mermaid source code</p>
+                  <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 font-mono text-[11px] text-zinc-50" aria-label="Original Mermaid source">{mermaidSource.source}</pre>
                   <Button type="button" size="sm" className="mt-3" onClick={requestMermaidRender} disabled={!mermaidSource.isMermaid || persistence.saveState === "loading"}>
                     <HugeiconsIcon icon={WorkflowSquare03Icon} size={14} /> Render supported Mermaid
                   </Button>
                 </>
               ) : (
-                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">No source to render yet. Canvas edits remain available.</p>
+                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500"><HugeiconsIcon icon={CodeIcon} size={16} className="mr-2 inline" /> No source to render yet. Canvas edits remain available.</p>
               )}
               {mermaidRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{mermaidRenderMessage}</p> : null}
             </section> : null}
             {activePanel === "ai" ? <section id="canvas-panel-ai" className="space-y-3" aria-label="AI scene panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]">AI scene JSON</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">bounded schema</Badge>
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={AiBrain01Icon} size={12} /> AI scene JSON</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={CommandIcon} size={12} /> bounded schema</Badge>
               </div>
               <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={AiBrain01Icon} size={16} className="inline mr-2" /> Structured AI scene objects</h2>
               <p className="mt-1 text-xs text-zinc-600">Paste JSON with elements for rectangle, ellipse, diamond, text, line, or arrow. Invalid JSON fails safely without saving or replacing the scene.</p>
+              <p className="mt-3 text-xs text-zinc-500"><HugeiconsIcon icon={CodeIcon} size={14} className="mr-1 inline" /> JSON scene input</p>
               <textarea
                 className="mt-3 min-h-24 w-full rounded-lg border border-zinc-300 bg-white p-3 font-mono text-[11px] text-zinc-900"
                 aria-label="AI scene JSON input"
@@ -729,22 +771,22 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 className="h-full min-h-[560px]"
               />
             ) : (
-              <div className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600" role="status">Loading saved canvas scene…</div>
+              <div className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600" role="status"><HugeiconsIcon icon={Loading03Icon} size={18} className="mr-2" /> Loading saved canvas scene…</div>
             )}
           </section>
 
           {persistence.error ? (
-            <div className="sr-only" role="status">{saveLabel(persistence.saveState)}: {persistence.error}</div>
+            <div className="sr-only" role="status"><HugeiconsIcon icon={AlertDiamondIcon} size={16} className="mr-2 inline" /> {saveLabel(persistence.saveState)}: {persistence.error}</div>
           ) : null}
 
           {persistence.conflictScene ? (
-            <div className="sr-only" role="status">Server has canvas scene version {persistence.conflictScene.version}; local edits were not overwritten.</div>
+            <div className="sr-only" role="status"><HugeiconsIcon icon={AlertDiamondIcon} size={16} className="mr-2 inline" /> Server has canvas scene version {persistence.conflictScene.version}; local edits were not overwritten.</div>
           ) : null}
 
           {evidenceMessage ? <div className="sr-only" role="status">{evidenceMessage}</div> : null}
           {imageIngestionMessage && activePanel !== "starter" ? <div className="sr-only" role="status">{imageIngestionMessage}</div> : null}
           <div className="sr-only">Paste or drop images here. URLs unsupported.</div>
-          <div className="sr-only">Shortcut help: Ctrl/⌘+Z undo, Ctrl/⌘+Shift+Z redo, Delete removes selected objects, Space/Hand pans the canvas.</div>
+          <div className="sr-only">Shortcut help: <HugeiconsIcon icon={UndoIcon} size={14} className="mr-1 inline" />Ctrl/⌘+Z undo, <HugeiconsIcon icon={RedoIcon} size={14} className="mr-1 inline" />Ctrl/⌘+Shift+Z redo, <HugeiconsIcon icon={Delete02Icon} size={14} className="mr-1 inline" />Delete removes selected objects, <HugeiconsIcon icon={Cursor02Icon} size={14} className="mr-1 inline" />Space/Hand pans the canvas.</div>
 
           <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} onAddComment={requestSelectedComment} onAddAnnotation={requestSelectedAnnotation} onVotePriority={requestSelectedVotePriority} />
         </section>

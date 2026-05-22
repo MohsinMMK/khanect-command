@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight02Icon,
+  CommandIcon,
   Cursor01Icon,
+  Cursor02Icon,
   CircleIcon,
   Delete01Icon,
   Delete02Icon,
@@ -12,6 +14,7 @@ import {
   FramerIcon,
   LayoutGridIcon,
   Menu01Icon,
+  MinusSignIcon,
   PencilEdit01Icon,
   SquareIcon,
   StickyNoteIcon,
@@ -62,7 +65,7 @@ const canvasTools: Array<{
     label: "Line",
     shortcut: "6",
     description: "Draw straight connectors.",
-    icon: ArrowRight02Icon,
+    icon: MinusSignIcon,
   },
   {
     id: "arrow",
@@ -97,7 +100,7 @@ const canvasTools: Array<{
     label: "Hand",
     shortcut: "H",
     description: "Pan around the infinite surface.",
-    icon: Cursor01Icon,
+    icon: Cursor02Icon,
   },
 ];
 
@@ -191,7 +194,7 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
       </div>
 
       <div className="hidden min-w-36 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 xl:block">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">Active · {activeToolDetails.shortcut}</p>
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400"><HugeiconsIcon icon={CommandIcon} size={12} className="mr-1 inline" />Active · {activeToolDetails.shortcut}</p>
         <p className="mt-1 font-medium text-zinc-900">{activeToolDetails.label}</p>
       </div>
     </aside>

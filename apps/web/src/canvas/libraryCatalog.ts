@@ -9,25 +9,26 @@ export type CanvasLibraryItem = {
   kind: CanvasLibraryKind;
   description: string;
   tags: string[];
+  iconName: string;
 };
 
 type ElementRecord = Record<string, unknown>;
 
 export const CANVAS_LIBRARY_ITEMS: CanvasLibraryItem[] = [
-  { id: "users", semanticName: "users", label: "Users", kind: "icon", description: "People or participants", tags: ["people", "team", "actors"] },
-  { id: "client", semanticName: "client", label: "Client", kind: "icon", description: "Browser, app, or external client", tags: ["browser", "app", "frontend"] },
-  { id: "api", semanticName: "api", label: "API", kind: "icon", description: "HTTP or service API", tags: ["endpoint", "service", "backend"] },
-  { id: "database", semanticName: "database", label: "Database", kind: "icon", description: "Persistent relational/vector data store", tags: ["postgres", "data", "storage"] },
-  { id: "queue", semanticName: "queue", label: "Queue", kind: "icon", description: "Async queue or broker", tags: ["celery", "broker", "jobs"] },
-  { id: "cache", semanticName: "cache", label: "Cache", kind: "icon", description: "Redis or ephemeral cache", tags: ["redis", "memory", "fast"] },
-  { id: "worker", semanticName: "worker", label: "Worker", kind: "icon", description: "Background worker", tags: ["celery", "async", "job"] },
-  { id: "ai-model", semanticName: "ai_model", label: "AI model", kind: "icon", description: "Local or hosted model", tags: ["llm", "ollama", "model"] },
-  { id: "search", semanticName: "search", label: "Search", kind: "icon", description: "Search provider/index", tags: ["searxng", "index", "query"] },
-  { id: "storage", semanticName: "storage", label: "Storage", kind: "icon", description: "Blob/file/object storage", tags: ["files", "bucket", "media"] },
-  { id: "server", semanticName: "server", label: "Server", kind: "icon", description: "Compute host or VPS", tags: ["host", "vps", "compute"] },
-  { id: "cloud", semanticName: "cloud", label: "Cloud", kind: "icon", description: "Cloud boundary or managed service", tags: ["network", "managed", "internet"] },
-  { id: "process", semanticName: "process", label: "Process", kind: "shape", description: "Generic workflow step", tags: ["step", "task", "workflow"] },
-  { id: "decision", semanticName: "decision", label: "Decision", kind: "shape", description: "Branch or decision point", tags: ["branch", "choice", "diamond"] },
+  { id: "users", semanticName: "users", label: "Users", kind: "icon", description: "People or participants", tags: ["people", "team", "actors"], iconName: "UserGroupIcon" },
+  { id: "client", semanticName: "client", label: "Client", kind: "icon", description: "Browser, app, or external client", tags: ["browser", "app", "frontend"], iconName: "MonitorDotIcon" },
+  { id: "api", semanticName: "api", label: "API", kind: "icon", description: "HTTP or service API", tags: ["endpoint", "service", "backend"], iconName: "ServerStack01Icon" },
+  { id: "database", semanticName: "database", label: "Database", kind: "icon", description: "Persistent relational/vector data store", tags: ["postgres", "data", "storage"], iconName: "Database02Icon" },
+  { id: "queue", semanticName: "queue", label: "Queue", kind: "icon", description: "Async queue or broker", tags: ["celery", "broker", "jobs"], iconName: "QueueIcon" },
+  { id: "cache", semanticName: "cache", label: "Cache", kind: "icon", description: "Redis or ephemeral cache", tags: ["redis", "memory", "fast"], iconName: "Database02Icon" },
+  { id: "worker", semanticName: "worker", label: "Worker", kind: "icon", description: "Background worker", tags: ["celery", "async", "job"], iconName: "Settings01Icon" },
+  { id: "ai-model", semanticName: "ai_model", label: "AI model", kind: "icon", description: "Local or hosted model", tags: ["llm", "ollama", "model"], iconName: "AiBrain01Icon" },
+  { id: "search", semanticName: "search", label: "Search", kind: "icon", description: "Search provider/index", tags: ["searxng", "index", "query"], iconName: "Search02Icon" },
+  { id: "storage", semanticName: "storage", label: "Storage", kind: "icon", description: "Blob/file/object storage", tags: ["files", "bucket", "media"], iconName: "Folder01Icon" },
+  { id: "server", semanticName: "server", label: "Server", kind: "icon", description: "Compute host or VPS", tags: ["host", "vps", "compute"], iconName: "ServerStack01Icon" },
+  { id: "cloud", semanticName: "cloud", label: "Cloud", kind: "icon", description: "Cloud boundary or managed service", tags: ["network", "managed", "internet"], iconName: "CloudIcon" },
+  { id: "process", semanticName: "process", label: "Process", kind: "shape", description: "Generic workflow step", tags: ["step", "task", "workflow"], iconName: "WorkflowSquare03Icon" },
+  { id: "decision", semanticName: "decision", label: "Decision", kind: "shape", description: "Branch or decision point", tags: ["branch", "choice", "diamond"], iconName: "DiamondIcon" },
 ];
 
 const catalogBySemanticName = new Map(CANVAS_LIBRARY_ITEMS.map((item) => [item.semanticName, item]));
