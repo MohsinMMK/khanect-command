@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 0: Preflight
+**Current Step:** Step 1: Design circuit integration contract
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -29,10 +29,37 @@
 
 ## Step 1: Design circuit integration contract
 
-- [ ] Define provider names/types consistently
-- [ ] Define thresholds/cooldowns/defaults
-- [ ] Define safe status fields
-- [ ] Define open-circuit behavior
+- [x] Define provider names/types consistently
+
+**Circuit integration contract:**
+
+Provider keys:
+- STT: `faster-whisper`
+- Local LLM: `ollama`
+- Workspace OpenAI: `openai:{workspace_id}` for private workspace-scoped credential health; public aggregate status uses `openai` only if exposed later.
+- Search: `searxng`
+- Embedding: `embedding`
+- Artifact generation: `artifacts`
+- Agent workflow: `agno`
+- [x] Define thresholds/cooldowns/defaults
+
+Thresholds/defaults:
+- Use existing `PROVIDER_FAILURE_THRESHOLD` default `3` and `PROVIDER_COOLDOWN_SECONDS` default `300`.
+- Clamp invalid threshold/cooldown to at least 1 in `record_provider_failure`.
+- Keep provider retry limits bounded by existing per-provider settings; circuit check must happen before expensive/model/network work.
+- [x] Define safe status fields
+
+Safe status fields:
+- Public `/api/health/` remains dependency-only liveness/readiness and must not fail because AI provider degraded.
+- Status payload exposes provider, status, failure_count, circuit_open, circuit_open_until, checked_at, has_error only; no raw last_error.
+- Authenticated provider health serializer should omit raw `last_error` and expose `has_error` + `circuit_open`.
+- [x] Define open-circuit behavior
+
+Open-circuit behavior:
+- `assert_provider_available` raises `ProviderCircuitOpen` before expensive work.
+- Async jobs mark job/entity failed or degraded with sanitized message and emit normal failure events.
+- Embedding paths fall back to deterministic local vectors and record degraded health instead of failing upload/search.
+- Successful provider call resets failure count and closes circuit.
 - [ ] Plan review complete
 
 ## Step 2: Integrate circuit checks into providers
