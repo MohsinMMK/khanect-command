@@ -13,7 +13,7 @@ from config.celery import app
 from .agentic import build_agentic_plan
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job, JobStartResult
-from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
+from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured, safe_error
 from .provider_health import ProviderCircuitOpen, assert_provider_available, provider_unavailable_message, record_provider_failure, record_provider_success, safe_provider_error
@@ -775,6 +775,9 @@ def run_searxng_search(self, job_id: str) -> dict:
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         if research_task_id and research_task is None:
             raise RuntimeError("research task does not match job workspace or meeting")
+        if research_task:
+            research_task.status = ResearchTask.Status.RUNNING
+            research_task.save(update_fields=["status", "updated_at"])
         query = str(job.input.get("query", "")).strip()
         max_results = int(job.input.get("max_results") or 5)
         assert_provider_available("searxng")
@@ -926,6 +929,16 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
     attempt = start.attempt_number if start else None
     if job and not _attempt_current(job, attempt):
         return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
+    artifact.status = "processing"
+    artifact.error_message = ""
+    artifact.save(update_fields=["status", "error_message", "updated_at"])
+    emit_event(
+        workspace=artifact.workspace,
+        aggregate_type="artifact",
+        aggregate_id=str(artifact.id),
+        event_type="artifact.processing",
+        payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status},
+    )
     try:
         assert_provider_available("artifacts")
         try:
@@ -936,16 +949,6 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("artifacts")
-        artifact.status = "processing"
-        artifact.error_message = ""
-        artifact.save(update_fields=["status", "error_message", "updated_at"])
-        emit_event(
-            workspace=artifact.workspace,
-            aggregate_type="artifact",
-            aggregate_id=str(artifact.id),
-            event_type="artifact.processing",
-            payload={"artifact_id": str(artifact.id), "meeting_id": str(artifact.meeting_id), "kind": artifact.kind, "job_id": str(job.id) if job else None, "status": artifact.status},
-        )
         artifact.content_json = content
         artifact.status = "ready"
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
