@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import time
+from typing import Any
 
 from celery.signals import task_failure, task_postrun, task_prerun
 from django.conf import settings
@@ -11,7 +12,6 @@ from django.db import transaction
 from config.celery import app
 
 from .agentic import build_agentic_plan
-from .diarization import detect_speakers
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job, JobStartResult
 from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
@@ -103,6 +103,57 @@ def health_probe() -> str:
     return "ok"
 
 
+def _persist_transcript_segments(
+    *,
+    audio_chunk,
+    raw_segments: list[dict[str, Any]],
+    full_text: str,
+    confidence: float | None,
+) -> list[dict[str, str]]:
+    """Diarize raw Whisper segments and create TranscriptSegment rows.
+
+    Returns a list of dicts with 'id', 'speaker', 'text' keys — one per
+    speaker turn (or one entry for undiarized fallback).
+    """
+    from .diarization import detect_speakers
+
+    speaker_turns = detect_speakers(raw_segments) if raw_segments else []
+    entries: list[dict[str, str]] = []
+
+    if speaker_turns:
+        for turn in speaker_turns:
+            # offset segment timestamps by chunk start for meeting-level positioning
+            first_seg = turn.segments[0]
+            last_seg = turn.segments[-1]
+            start_ms = audio_chunk.start_ms + int(first_seg.get("start", 0.0) * 1000)
+            end_ms = audio_chunk.start_ms + int(last_seg.get("end", 0.0) * 1000) if last_seg.get("end") else None
+            db_segment = create_transcript_segment(
+                workspace=audio_chunk.workspace,
+                meeting=audio_chunk.meeting,
+                speaker=turn.speaker,
+                text=turn.full_text,
+                source="audio_chunk",
+                start_ms=start_ms,
+                end_ms=end_ms or start_ms + 1000,
+                confidence=confidence,
+            )
+            entries.append({"id": str(db_segment.id), "speaker": turn.speaker, "text": db_segment.text})
+    else:
+        db_segment = create_transcript_segment(
+            workspace=audio_chunk.workspace,
+            meeting=audio_chunk.meeting,
+            speaker="",
+            text=full_text,
+            source="audio_chunk",
+            start_ms=audio_chunk.start_ms,
+            end_ms=audio_chunk.end_ms,
+            confidence=confidence,
+        )
+        entries.append({"id": str(db_segment.id), "speaker": "", "text": db_segment.text})
+
+    return entries
+
+
 @app.task(name="core.dispatch_outbox_events")
 def dispatch_outbox_events(limit: int | None = None) -> dict:
     dispatch_limit = limit if limit is not None else settings.OUTBOX_DISPATCH_LIMIT
@@ -138,35 +189,12 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
         if job and not _attempt_current(job, attempt):
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("faster-whisper")
-        # Diarize whisper word-level segments into speaker turns
-        raw_segments = result.data.get("segments", [])
-        speaker_turns = detect_speakers(raw_segments) if raw_segments else []
-        created_segments = []
-        if speaker_turns:
-            for turn in speaker_turns:
-                seg = create_transcript_segment(
-                    workspace=audio_chunk.workspace,
-                    meeting=audio_chunk.meeting,
-                    speaker=turn.speaker,
-                    text=turn.full_text,
-                    source="audio_chunk",
-                    start_ms=audio_chunk.start_ms,
-                    end_ms=audio_chunk.end_ms,
-                    confidence=result.data.get("language_probability"),
-                )
-                created_segments.append({"id": str(seg.id), "speaker": turn.speaker, "text": seg.text})
-        else:
-            seg = create_transcript_segment(
-                workspace=audio_chunk.workspace,
-                meeting=audio_chunk.meeting,
-                speaker="",
-                text=text,
-                source="audio_chunk",
-                start_ms=audio_chunk.start_ms,
-                end_ms=audio_chunk.end_ms,
-                confidence=result.data.get("language_probability"),
-            )
-            created_segments.append({"id": str(seg.id), "speaker": "", "text": seg.text})
+        created_segments = _persist_transcript_segments(
+            audio_chunk=audio_chunk,
+            raw_segments=result.data.get("segments", []),
+            full_text=text,
+            confidence=result.data.get("language_probability"),
+        )
         audio_chunk.status = "transcribed"
         audio_chunk.last_error = ""
         audio_chunk.attempts += 1

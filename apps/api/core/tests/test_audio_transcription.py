@@ -112,12 +112,44 @@ class AudioTranscriptionTaskTests(TestCase):
         segment = TranscriptSegment.objects.get(meeting=self.meeting, source="audio_chunk")
         self.assertEqual(segment.text, "We should ship the audio path.")
         self.assertEqual(segment.start_ms, 1000)
-        self.assertEqual(segment.end_ms, 6000)
+        self.assertEqual(segment.end_ms, 5000)  # 1000ms offset + 4000ms segment duration
+        self.assertEqual(segment.speaker, "Speaker 0")  # single speaker turn
         self.assertEqual(self.chunk.status, "transcribed")
         self.assertEqual(self.job.status, JobRun.Status.SUCCEEDED)
         self.assertEqual(self.job.output["transcript_segment_id"], str(segment.id))
         self.assertEqual(result["transcript_segment_id"], str(segment.id))
         self.assertEqual(ProviderHealth.objects.get(provider="faster-whisper").status, ProviderHealth.Status.OK)
+
+    @patch("core.tasks.FasterWhisperProvider")
+    def test_diarization_creates_multiple_segments_for_multiple_speakers(self, provider_cls):
+        provider_cls.return_value.transcribe_chunk.return_value = ProviderResult(
+            True,
+            {
+                "text": "Hello. Good morning. Yes, let us begin.",
+                "language": "en",
+                "language_probability": 0.98,
+                "segments": [
+                    {"start": 0.0, "end": 1.0, "text": "Hello."},
+                    {"start": 1.2, "end": 2.5, "text": "Good morning."},
+                    {"start": 5.0, "end": 6.0, "text": "Yes, let us begin."},
+                ],
+            },
+        )
+
+        result = transcribe_audio_chunk(str(self.chunk.id), str(self.job.id))
+
+        self.chunk.refresh_from_db()
+        segments = TranscriptSegment.objects.filter(
+            meeting=self.meeting, source="audio_chunk"
+        ).order_by("start_ms")
+        self.assertEqual(len(segments), 2)
+        self.assertEqual(segments[0].speaker, "Speaker 0")
+        self.assertEqual(segments[0].text, "Hello. Good morning.")
+        self.assertEqual(segments[1].speaker, "Speaker 1")
+        self.assertEqual(segments[1].text, "Yes, let us begin.")
+        self.assertEqual(len(result["created_segments"]), 2)
+        self.assertEqual(result["created_segments"][0]["speaker"], "Speaker 0")
+        self.assertEqual(result["created_segments"][1]["speaker"], "Speaker 1")
 
     @patch("core.tasks.FasterWhisperProvider")
     def test_transcribe_audio_chunk_failure_updates_chunk_job_and_provider_health(self, provider_cls):
