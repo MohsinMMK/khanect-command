@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 1: Design queue/dead-letter policy
+**Current Step:** Step 2: Implement Celery queue routing
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -36,6 +36,8 @@
 - [x] Plan review complete
 
 ## Step 2: Implement Celery queue routing
+
+**Status:** 🟨 In Progress
 
 - [ ] Configure Celery routes/queues
 - [ ] Route current tasks to correct queues
