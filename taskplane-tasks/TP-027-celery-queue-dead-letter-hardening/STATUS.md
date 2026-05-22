@@ -15,7 +15,7 @@
 
 ## Step 1: Design queue/dead-letter policy
 
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
 - [x] Define queue names and routing rules
 - [x] Define retry/backoff/dead-letter behavior by job category
@@ -33,7 +33,7 @@
 - [x] Clarify R001 retry countdown index and nonretryable tests
 - [x] Resolve R001 stale running job policy
 - [x] Resolve R001 nonretryable terminal policy
-- [ ] Plan review complete
+- [x] Plan review complete
 
 ## Step 2: Implement Celery queue routing
 
@@ -71,7 +71,7 @@
 
 | Step | Type | Status | Notes |
 |------|------|--------|-------|
-| Step 1 | Plan | Pending | Plan-review checkpoint |
+| Step 1 | Plan | Approved | R001 approved after policy revisions |
 | Step 5 | Code | Pending | Review whole implementation before delivery |
 
 ## Discoveries
@@ -99,3 +99,4 @@
 | 2026-05-22 10:35 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:36 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:38 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 10:40 | Review R001 | plan Step 1: APPROVE |

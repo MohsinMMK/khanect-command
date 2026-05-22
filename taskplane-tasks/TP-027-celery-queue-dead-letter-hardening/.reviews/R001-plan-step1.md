@@ -1,35 +1,21 @@
-# R001 Plan Review — Step 1
+# R001 Plan Review — Step 1: Design queue/dead-letter policy
 
-Verdict: **REVISE**
+**Decision:** APPROVE
 
-Plan covers queue names, route map, CPU guidance, outbox max-attempt migration, atomic JobRun helpers, retry helper, duplicate-delivery guard. Good base. Two policy gaps still block deterministic dead-letter behavior.
+## Findings
 
-## Blocking gaps
+No blocking findings.
 
-1. **Running-job crash/stale policy missing**
+## Notes for implementation
 
-   `acks_late=True` + provider/time-limit crash can leave `JobRun.status=running` after `start_job` but before `fail_job`. Celery redelivery/duplicate then hits planned `start_job(... started=False, reason=running)` and no-ops forever. Job never reaches `failed` or `dead_letter`.
+- Plan now covers required queues, routing, retry/backoff, dead-letter semantics, CPU guidance, and schema/config decision.
+- Atomic `JobRun` state-machine plan is strong: row lock/guard, terminal duplicate skip, fresh-running duplicate no-op, stale-running recovery, provider calls only after `started=True`.
+- Retry helper contract resolves earlier gaps: retryable vs nonretryable split, countdown index, final exception behavior, Celery retry count alignment.
+- Outbox plan aligns durability requirement: preserve rows, raise default max attempts to 10, migrate only nonterminal rows, keep replayable state.
 
-   Fix plan:
-   - Define stale `running` threshold per category or from task time limits.
-   - Decide transition: stale `running` may be retried (`running` -> `running`, increment attempt) or marked failed/dead-letter by maintenance/helper.
-   - Add test: simulate running job older than threshold, duplicate delivery or maintenance moves it to retry/dead-letter path.
+## Required care during Step 2/3
 
-2. **Nonretryable errors can stay retryable `failed`**
-
-   Plan says validation/mismatch/unsupported errors do not retry. But generic `fail_job` marks `failed` when `attempts < max_attempts`. Since planned `start_job` allows `failed` -> `running`, later duplicate/manual delivery can run provider/domain mutation anyway.
-
-   Fix plan:
-   - Define terminal handling for nonretryable JobRun-backed errors: mark `dead_letter` immediately, or force `max_attempts=attempts` before `fail_job`, or add explicit helper outcome that blocks future starts.
-   - Tests: mismatch/validation error leaves terminal state and later duplicate does not call provider/domain mutation.
-
-## Non-blocking notes
-
-- Route plan matches existing `CELERY_TASK_ROUTES` and prod `-Q default,stt,llm,research,artifacts,outbox,maintenance`; adding `CELERY_TASK_QUEUES` + route-resolution tests is right.
-- Outbox default/data migration to max 10 is consistent with reliability plan. Keep terminal rows unchanged.
-- Backoff countdown indexing (`attempts - 1`) is clear. Keep docs explicit that listed backoffs are scheduled only before remaining attempts.
-- CPU guidance conservative enough for Hostinger 2 vCPU. No compose/VPS mutation needed unless tests prove drift.
-
-## Required before Step 2
-
-Update `STATUS.md` Step 1 policy with stale-running policy and nonretryable-terminal policy, including test expectations.
+- Prefer explicit terminal-failure API (`fail_job(..., terminal=True)` or `dead_letter_job`) over mutating `max_attempts` for nonretryable errors. Keeps configured max attempts observable.
+- Make `start_job` signature carry category/stale threshold explicitly, or centralize job-type → threshold mapping. Avoid hidden defaults for STT/LLM.
+- Add tests for: fresh duplicate running skips provider, stale running retries/dead-letters, terminal duplicate returns without side effects, nonretryable mismatch/validation never calls Celery retry.
+- Keep compose unchanged unless tests prove drift. No VPS mutation.
