@@ -4,18 +4,27 @@ Verdict: REVISE
 
 ## Findings
 
-### 1. Stale worker can still mutate domain state after provider returns
+### 1. Nonretryable command mismatch dead-letter rolls back
 Severity: High
 
-`apps/api/core/tasks.py:130-156` creates `TranscriptSegment`, marks `AudioChunk` transcribed, and emits `audio_chunk.transcribed` even if `succeed_job(... expected_attempt=attempt)` no-ops because newer attempt already owns job. New test `test_stale_attempt_success_path_skips_provider_domain_and_outbox` only patches `start_job` to stale attempt, so `_attempt_current` exits before provider call. It does not cover real race: old attempt starts current, newer retry starts while old provider call runs, old provider returns success, then stale completion mutates domain before `succeed_job` rejection.
+`apps/api/core/tasks.py:285-292` starts/dead-letters job inside outer `transaction.atomic()`, then raises `RuntimeError` before atomic exits. Exception rolls back savepoint, so `fail_job(... terminal=True)` is lost. New test at `apps/api/core/tests/test_celery_queue_dead_letter.py:265-281` expects `DEAD_LETTER`, but real DB state remains pre-start/queued after rollback.
 
-Same pattern exists failure path: stale worker can mark chunk failed, emit `stt.failed`, and `_retry_after_failure` may schedule retry after `fail_job` returned `attempt_mismatch`.
+Fix: move mismatch dead-letter outside raising transaction, or catch/commit transition before raising. Re-run test after deps available.
 
-Fix: after provider returns and before domain mutation/event/retry, re-check current attempt or make domain mutation conditional on successful `succeed_job`/`fail_job` transition. Add task-level test where provider succeeds/fails, `succeed_job`/`fail_job` no-ops due attempt mismatch, and assert no segment/audio/outbox mutation and no Celery retry.
+### 2. Stale-attempt guards only cover STT; other JobRun tasks can still mutate/emit from obsolete attempts
+Severity: High
+
+Step 4 plan required stale `expected_attempt` task tests with no domain side effects. New tests only exercise STT. Other changed task paths still violate contract:
+
+- `generate_with_ollama`: `succeed_job(... expected_attempt=attempt)` can no-op, but `llm.completed` still emits at `apps/api/core/tasks.py:240-247`. Failure path emits `llm.failed` and `_retry_after_failure` can schedule retry after `fail_job` no-op at `251-264` / `267-280`.
+- `run_searxng_search`: success omits `expected_attempt` entirely at `778`, then rewrites research rows/tool/workflow and emits `research.completed` at `779-816`.
+- `generate_artifact`: mutates artifact to `processing` before attempt recheck at `888-896`, then can mark `ready`/emit `artifact.ready` even if `succeed_job` no-ops at `905-917`; failure paths likewise mutate/emit/retry at `920-962`.
+
+Fix: gate domain mutation/events/retry on successful transition, or recheck current attempt immediately before each mutation path. Add stale-attempt tests for llm/research/artifacts, not only STT.
 
 ## Verification
 
 - `git diff 9f9bf39..HEAD --name-only` run.
-- `git diff 9f9bf39..HEAD` run.
+- `git diff 9f9bf39..HEAD` run for changed source/tests.
 - `python3 -m py_compile apps/api/core/tasks.py apps/api/core/tests/test_celery_queue_dead_letter.py` passed.
 - `cd apps/api && python3 manage.py test core.tests.test_celery_queue_dead_letter --verbosity 2` blocked: `ModuleNotFoundError: No module named 'django'`.

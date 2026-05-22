@@ -230,6 +230,8 @@ def generate_with_ollama(self, job_id: str) -> dict:
         if not result.ok:
             record_provider_failure("ollama", result.error or "ollama generation failed")
             raise RuntimeError(result.error or "ollama generation failed")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("ollama")
         output = {
             "job_id": str(job.id),
@@ -248,6 +250,8 @@ def generate_with_ollama(self, job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("ollama")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=job.workspace,
@@ -264,6 +268,8 @@ def generate_with_ollama(self, job_id: str) -> dict:
         _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=job.workspace,
@@ -282,6 +288,7 @@ def generate_with_ollama(self, job_id: str) -> dict:
 
 @app.task(name="core.process_meeting_command")
 def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
+    mismatch_error = None
     with transaction.atomic():
         command = MeetingCommand.objects.select_for_update().select_related("workspace", "meeting").get(id=command_id)
         job = JobRun.objects.filter(id=job_id or command.job_id).first()
@@ -289,14 +296,17 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
             start = start_job(job, category="command")
             if start.started:
                 fail_job(job, "command job does not match command", expected_attempt=start.attempt_number, terminal=True)
-            raise RuntimeError("command job does not match command")
-        if command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
+            mismatch_error = RuntimeError("command job does not match command")
+        elif command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
             return {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
-        if job and job.status != JobRun.Status.SUCCEEDED:
-            job = start_job(job).job
-        command.status = MeetingCommand.Status.RUNNING
-        command.error_message = ""
-        command.save(update_fields=["status", "error_message", "updated_at"])
+        else:
+            if job and job.status != JobRun.Status.SUCCEEDED:
+                job = start_job(job).job
+            command.status = MeetingCommand.Status.RUNNING
+            command.error_message = ""
+            command.save(update_fields=["status", "error_message", "updated_at"])
+    if mismatch_error:
+        raise mismatch_error
     emit_event(
         workspace=command.workspace,
         aggregate_type="meeting_command",
@@ -769,13 +779,15 @@ def run_searxng_search(self, job_id: str) -> dict:
         if not result.ok:
             record_provider_failure("searxng", result.error or "searxng search failed")
             raise RuntimeError(result.error or "searxng search failed")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("searxng")
         output = {
             "job_id": str(job.id),
             "meeting_id": job.input.get("meeting_id"),
             **result.data,
         }
-        job = succeed_job(job, output=output).job
+        job = succeed_job(job, expected_attempt=attempt, output=output).job
         if research_task:
             research_task.results.all().delete()
             rows = [
@@ -817,6 +829,8 @@ def run_searxng_search(self, job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("searxng")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         job = fail_job(job, error, expected_attempt=attempt).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
@@ -846,6 +860,8 @@ def run_searxng_search(self, job_id: str) -> dict:
         _retry_after_failure(self, job, RuntimeError(error), "research")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         job = fail_job(job, error, expected_attempt=attempt).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
@@ -901,6 +917,8 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         except Exception as exc:
             record_provider_failure("artifacts", safe_provider_error(exc))
             raise
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("artifacts")
         artifact.content_json = content
         artifact.status = "ready"
@@ -918,6 +936,8 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         return content
     except ProviderCircuitOpen:
         error = provider_unavailable_message("artifacts")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         artifact.status = "failed"
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
@@ -940,6 +960,8 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
         _retry_after_failure(self, job, RuntimeError(error), "artifacts")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         artifact.status = "failed"
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
