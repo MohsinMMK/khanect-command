@@ -84,7 +84,7 @@ Open-circuit behavior:
 - [x] Record provider success/failure around existing paths
 - [x] Ensure sanitized user/log errors
 - [x] Address R001 code review: sanitize task failure logs, move summary provider success to provider boundary, update summary circuit-open expectation
-- [ ] Address R001 follow-up: record malformed summary provider output failures, hide OpenAI scoped key in unavailable message, remove unused services import
+- [x] Address R001 follow-up: record malformed summary provider output failures, hide OpenAI scoped key in unavailable message, remove unused services import
 
 ## Step 3: Surface honest provider status
 

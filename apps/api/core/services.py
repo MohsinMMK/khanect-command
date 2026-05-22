@@ -15,7 +15,6 @@ from pgvector.django import CosineDistance
 
 from .knowledge import build_pre_meeting_brief, embed_query, embed_texts, fallback_embedding
 from .agentic import AGENTIC_WORKFLOW_TYPES
-from .logging import safe_error
 from .models import ActionItem, ApprovalRequest, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace
 from .outbox import dispatch_event, meeting_id_for_event
 from .provider_health import ProviderCircuitOpen, assert_provider_available, record_provider_failure, record_provider_success, safe_provider_error

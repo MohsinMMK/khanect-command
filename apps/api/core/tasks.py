@@ -538,7 +538,11 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             if not result.ok:
                 record_provider_failure(openai_provider, result.error or "openai summary failed")
                 raise RuntimeError(result.error or "openai summary failed")
-            parsed = result.data.get("json") or parse_summary_response(str(result.data.get("text", "")))
+            try:
+                parsed = result.data.get("json") or parse_summary_response(str(result.data.get("text", "")))
+            except Exception as exc:
+                record_provider_failure(openai_provider, safe_provider_error(exc))
+                raise
             record_provider_success(openai_provider)
             model_name = model
             metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "openai", "store": settings.OPENAI_STORE_RESPONSES}
@@ -552,7 +556,11 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             if not result.ok:
                 record_provider_failure("ollama", result.error or "ollama summary failed")
                 raise RuntimeError(result.error or "ollama summary failed")
-            parsed = parse_summary_response(str(result.data.get("text", "")))
+            try:
+                parsed = parse_summary_response(str(result.data.get("text", "")))
+            except Exception as exc:
+                record_provider_failure("ollama", safe_provider_error(exc))
+                raise
             record_provider_success("ollama")
             model_name = str(result.data.get("model", ""))
             metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "ollama"}
@@ -602,7 +610,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         )
         return output
     except ProviderCircuitOpen:
-        provider = f"openai:{summary.workspace_id}" if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI else "ollama"
+        provider = "openai" if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI else "ollama"
         error = provider_unavailable_message(provider)
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
