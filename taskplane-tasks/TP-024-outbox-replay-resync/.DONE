@@ -1,0 +1,1 @@
+TP-024 complete: durable outbox replay state machine, retry/dead-letter handling, reconnect snapshot replay metadata, WebSocket resync guidance, tests/docs/status updates. Verification limited by missing local Django/vitest dependencies; py_compile and git diff --check passed.

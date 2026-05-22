@@ -6,6 +6,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import connection
+from django.db import models
 from django.db.models import Count
 from django.utils import timezone
 
@@ -13,6 +14,7 @@ from config.celery import app as celery_app
 
 from .logging import duration_ms, safe_error
 from .models import JobRun, OutboxEvent, ProviderHealth
+from .outbox import DEFAULT_LOCK_TIMEOUT_SECONDS
 
 EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "agno"]
 CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "outbox", "maintenance"]
@@ -92,19 +94,37 @@ def job_status_summary() -> dict[str, Any]:
 def outbox_status_summary() -> dict[str, Any]:
     limit = max(1, settings.OUTBOX_STATUS_LIMIT)
     stale_after = max(1, settings.OUTBOX_BACKLOG_DEGRADED_AFTER_SECONDS)
-    pending = OutboxEvent.objects.filter(published_at__isnull=True).order_by("created_at")
-    unpublished_count = pending.count()
-    sample = list(pending[:limit])
+    now = timezone.now()
+    active = OutboxEvent.objects.exclude(status__in=[OutboxEvent.Status.PUBLISHED, OutboxEvent.Status.DEAD_LETTER]).order_by("created_at")
+    stale_lock_before = now - timezone.timedelta(seconds=DEFAULT_LOCK_TIMEOUT_SECONDS)
+    eligible_filter = (
+        models.Q(status__in=[OutboxEvent.Status.PENDING, OutboxEvent.Status.FAILED], published_at__isnull=True, dead_lettered_at__isnull=True)
+        & (models.Q(next_attempt_at__isnull=True) | models.Q(next_attempt_at__lte=now))
+    ) | models.Q(status=OutboxEvent.Status.IN_PROGRESS, published_at__isnull=True, locked_at__lt=stale_lock_before)
+    eligible = OutboxEvent.objects.filter(eligible_filter).order_by("created_at")
+    sample = list(active[:limit])
     last_error_count = sum(1 for event in sample if event.last_error)
-    oldest = sample[0].created_at if sample else None
-    oldest_age = int((timezone.now() - oldest).total_seconds()) if oldest else 0
-    degraded = bool(last_error_count) or bool(oldest and oldest_age > stale_after)
+    oldest_active = active.first()
+    oldest_eligible = eligible.first()
+    oldest_unpublished_age = int((now - oldest_active.created_at).total_seconds()) if oldest_active else 0
+    oldest_eligible_age = int((now - oldest_eligible.created_at).total_seconds()) if oldest_eligible else 0
+    dead_letter_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.DEAD_LETTER).count()
+    degraded = bool(dead_letter_count) or bool(last_error_count) or bool(oldest_eligible and oldest_eligible_age > stale_after)
+    pending_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.PENDING).count()
+    failed_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.FAILED).count()
+    in_progress_count = OutboxEvent.objects.filter(status=OutboxEvent.Status.IN_PROGRESS).count()
+    unpublished_count = pending_count + failed_count + in_progress_count + dead_letter_count
     return {
         "status": "degraded" if degraded else "ok",
         "unpublished_count": unpublished_count,
+        "pending_count": pending_count,
+        "failed_count": failed_count,
+        "in_progress_count": in_progress_count,
+        "dead_letter_count": dead_letter_count,
+        "eligible_count": eligible.count(),
         "last_error_count": last_error_count,
-        "failed_count": last_error_count,
-        "oldest_unpublished_age_seconds": oldest_age,
+        "oldest_unpublished_age_seconds": oldest_unpublished_age,
+        "oldest_eligible_age_seconds": oldest_eligible_age,
         "degraded_after_seconds": stale_after,
         "status_limit": limit,
     }

@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import json
+from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
+from django.db.models import Q
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 from .models import Meeting
@@ -13,7 +15,7 @@ from .models import Meeting
 def user_can_access_meeting(user, meeting_id) -> bool:
     if not user or not user.is_authenticated:
         return False
-    return Meeting.objects.filter(id=meeting_id, workspace__owner=user).exists()
+    return Meeting.objects.filter(id=meeting_id).filter(Q(workspace__owner=user) | Q(workspace__memberships__user=user)).exists()
 
 
 class MeetingConsumer(AsyncWebsocketConsumer):
@@ -25,7 +27,15 @@ class MeetingConsumer(AsyncWebsocketConsumer):
         self.group_name = f"meeting_{self.meeting_id}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
-        await self.send_json({"type": "connected", "meeting_id": str(self.meeting_id)})
+        query = parse_qs(self.scope.get("query_string", b"").decode())
+        last_event_id = (query.get("last_event_id") or [None])[0]
+        await self.send_json({
+            "type": "connected",
+            "meeting_id": str(self.meeting_id),
+            "resync_required": True,
+            "snapshot_url": f"/api/meetings/{self.meeting_id}/snapshot/",
+            "last_event_id": last_event_id,
+        })
 
     async def disconnect(self, _close_code):
         if hasattr(self, "group_name"):

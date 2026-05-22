@@ -32,8 +32,14 @@ def publish_event_after_commit(event: OutboxEvent) -> None:
 
 
 def emit_event(*, workspace, aggregate_type: str, aggregate_id: str, event_type: str, payload: dict) -> OutboxEvent:
+    meeting_id = None
+    if aggregate_type == "meeting":
+        meeting_id = aggregate_id
+    elif payload.get("meeting_id"):
+        meeting_id = payload.get("meeting_id")
     event = OutboxEvent.objects.create(
         workspace=workspace,
+        meeting_id=meeting_id,
         aggregate_type=aggregate_type,
         aggregate_id=aggregate_id,
         event_type=event_type,

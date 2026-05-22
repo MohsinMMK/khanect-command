@@ -463,18 +463,37 @@ class IdempotencyKey(TimestampedModel):
 
 
 class OutboxEvent(TimestampedModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        IN_PROGRESS = "in_progress", "In progress"
+        FAILED = "failed", "Failed"
+        PUBLISHED = "published", "Published"
+        DEAD_LETTER = "dead_letter", "Dead letter"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True)
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, null=True, blank=True)
     aggregate_type = models.CharField(max_length=80)
     aggregate_id = models.CharField(max_length=80)
     event_type = models.CharField(max_length=120)
     payload = models.JSONField(default=dict)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     published_at = models.DateTimeField(null=True, blank=True)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    locked_by = models.CharField(max_length=120, blank=True)
+    dead_lettered_at = models.DateTimeField(null=True, blank=True)
+    max_attempts = models.PositiveIntegerField(default=5)
     attempts = models.PositiveIntegerField(default=0)
     last_error = models.TextField(blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["published_at", "created_at"], name="core_outbox_publish_25f52d_idx")]
+        indexes = [
+            models.Index(fields=["published_at", "created_at"], name="core_outbox_publish_25f52d_idx"),
+            models.Index(fields=["status", "next_attempt_at", "created_at"], name="core_outbox_retry_idx"),
+            models.Index(fields=["workspace", "meeting", "created_at", "id"], name="core_outbox_replay_idx"),
+        ]
 
 
 class JobRun(TimestampedModel):

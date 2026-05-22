@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import uuid
 
 from django.conf import settings
 from django.contrib.auth import login as django_login
@@ -353,6 +354,26 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
         return Response({"ok": True, "credential": ProviderCredentialSerializer(credential).data})
 
 
+def meeting_outbox_queryset(meeting: Meeting, artifact_ids: list[str] | None = None):
+    if artifact_ids is None:
+        artifact_ids = [str(artifact_id) for artifact_id in GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).values_list("id", flat=True)]
+    scope = (
+        models.Q(meeting=meeting)
+        | models.Q(aggregate_type="meeting", aggregate_id=str(meeting.id))
+        | models.Q(payload__meeting_id=str(meeting.id))
+    )
+    if artifact_ids:
+        scope |= models.Q(aggregate_type="artifact", aggregate_id__in=artifact_ids)
+    return OutboxEvent.objects.filter(workspace=meeting.workspace).filter(scope).distinct().order_by("created_at", "id")
+
+
+def event_cursor_payload(event: OutboxEvent | None) -> dict[str, str | None]:
+    return {
+        "latest_event_id": str(event.id) if event else None,
+        "latest_event_created_at": event.created_at.isoformat() if event and event.created_at else None,
+    }
+
+
 class MeetingViewSet(WorkspaceScopedViewSet):
     queryset = Meeting.objects.select_related("workspace").order_by("-created_at")
     serializer_class = MeetingSerializer
@@ -377,7 +398,7 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         return Response(self.get_serializer(meeting).data)
 
     @action(detail=True, methods=["get"])
-    def snapshot(self, _request, pk=None):
+    def snapshot(self, request, pk=None):
         meeting = self.get_object()
         segments = TranscriptSegment.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("start_ms", "created_at")[:500]
         artifacts = list(GeneratedArtifact.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:50])
@@ -388,11 +409,38 @@ class MeetingViewSet(WorkspaceScopedViewSet):
         summary = MeetingSummary.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-revision", "-created_at").first()
         commands = MeetingCommand.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         context_uploads = UploadedContext.objects.filter(workspace=meeting.workspace, status="ready").order_by("-created_at")[:50]
-        events = OutboxEvent.objects.filter(workspace=meeting.workspace).filter(
-            models.Q(aggregate_type="meeting", aggregate_id=str(meeting.id))
-            | models.Q(aggregate_type="artifact", aggregate_id__in=artifact_ids)
-            | models.Q(payload__meeting_id=str(meeting.id))
-        ).order_by("created_at")[:500]
+        replay_limit = 500
+        events_qs = meeting_outbox_queryset(meeting)
+        latest_current = events_qs.last()
+        replay_status = "complete"
+        replay_reason = ""
+        has_more_events = False
+        cursor_value = request.query_params.get("last_event_id")
+        cursor = None
+        if cursor_value:
+            try:
+                cursor_uuid = uuid.UUID(str(cursor_value))
+            except (TypeError, ValueError, AttributeError):
+                replay_status = "cursor_unknown"
+                replay_reason = "last_event_id is not a valid UUID"
+            else:
+                cursor = events_qs.filter(id=cursor_uuid).first()
+                if cursor is None:
+                    replay_status = "cursor_unknown"
+                    replay_reason = "last_event_id is not in this meeting replay scope"
+        if replay_status == "cursor_unknown":
+            events = []
+            cursor_event = latest_current
+        else:
+            replay_qs = events_qs
+            if cursor is not None:
+                replay_qs = replay_qs.filter(models.Q(created_at__gt=cursor.created_at) | models.Q(created_at=cursor.created_at, id__gt=cursor.id))
+            replay_items = list(replay_qs[: replay_limit + 1])
+            has_more_events = len(replay_items) > replay_limit
+            events = replay_items[:replay_limit]
+            if has_more_events:
+                replay_status = "truncated"
+            cursor_event = events[-1] if events else latest_current
         research_tasks = ResearchTask.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100]
         research_results = ResearchResult.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("created_at")[:200]
         workflow_runs = list(WorkflowRun.objects.filter(workspace=meeting.workspace, meeting=meeting).order_by("-created_at")[:100])
@@ -427,6 +475,11 @@ class MeetingViewSet(WorkspaceScopedViewSet):
                 "agent_activity": agent_activity,
                 "simulation_outputs": simulation_outputs,
                 "events": OutboxEventSerializer(events, many=True).data,
+                "replay_status": replay_status,
+                "replay_reason": replay_reason,
+                **event_cursor_payload(cursor_event),
+                "replay_limit": replay_limit,
+                "has_more_events": has_more_events,
             }
         )
 
