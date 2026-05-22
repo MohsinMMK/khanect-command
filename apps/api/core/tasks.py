@@ -45,7 +45,7 @@ def log_task_completed(sender=None, task_id=None, task=None, retval=None, state=
 def log_task_failed(sender=None, task_id=None, exception=None, einfo=None, **extra):
     task_name = getattr(sender, "name", None) or "unknown"
     started = _task_starts.pop(task_id, None) if task_id else None
-    emit_structured(task_logger, logging.ERROR, "task.failed", task_id=task_id, task_name=task_name, duration_ms=duration_ms(started) if started else None, error=str(exception or "task failed"))
+    emit_structured(task_logger, logging.ERROR, "task.failed", task_id=task_id, task_name=task_name, duration_ms=duration_ms(started) if started else None, error=safe_error(exception or "task failed"))
 
 
 @app.task(name="core.health_probe")
@@ -539,6 +539,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
                 record_provider_failure(openai_provider, result.error or "openai summary failed")
                 raise RuntimeError(result.error or "openai summary failed")
             parsed = result.data.get("json") or parse_summary_response(str(result.data.get("text", "")))
+            record_provider_success(openai_provider)
             model_name = model
             metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "openai", "store": settings.OPENAI_STORE_RESPONSES}
         elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
@@ -552,6 +553,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
                 record_provider_failure("ollama", result.error or "ollama summary failed")
                 raise RuntimeError(result.error or "ollama summary failed")
             parsed = parse_summary_response(str(result.data.get("text", "")))
+            record_provider_success("ollama")
             model_name = str(result.data.get("model", ""))
             metadata = {"provider_status": result.data.get("status"), "status_code": result.data.get("status_code"), "provider": "ollama"}
         else:
@@ -589,10 +591,6 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
             ]
         )
         output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
-        if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI:
-            record_provider_success(f"openai:{summary.workspace_id}")
-        elif summary.workspace.ai_provider == Workspace.AiProvider.OLLAMA and settings.OLLAMA_ENABLED:
-            record_provider_success("ollama")
         if job:
             job = succeed_job(job, output=output)
         emit_event(
