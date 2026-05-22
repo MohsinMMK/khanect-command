@@ -64,6 +64,9 @@
 - [x] Cover route resolution
 - [x] Cover retry exhaustion to dead-letter
 - [x] R001 add Celery retry/backoff contract tests
+- [ ] R001 assert retry countdown/max_retries for stt/llm/research/artifacts
+- [ ] R001 add task-level stale success no side effects test
+- [ ] R001 add nonretryable task path no-retry dead-letter test
 - [x] R001 add stale attempt no side-effect/provider failure tests
 - [x] R001 add outbox fresh/stale in-progress reclaim tests
 - [x] Cover outbox failure preserving replay state
@@ -127,3 +130,4 @@
 | 2026-05-22 10:55 | Review R001 | plan Step 4: REVISE |
 | 2026-05-22 10:56 | Review R001 | plan Step 4: APPROVE |
 | 2026-05-22 10:58 | Review R001 | code Step 4: REVISE |
+| 2026-05-22 11:01 | Review R001 | code Step 4: REVISE |
