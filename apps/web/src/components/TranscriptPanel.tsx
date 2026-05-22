@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { AiMicIcon, DocumentAttachmentIcon, MicOff01Icon, NoteAddIcon, RecordIcon, Square01Icon } from '@hugeicons/core-free-icons';
+import { AiMicIcon, DocumentAttachmentIcon, File02Icon, MicOff01Icon, NoteAddIcon, RecordIcon, Square01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { Meeting, TranscriptSegment } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -156,7 +156,7 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
   return (
     <Card className="xl:row-span-3">
       <CardHeader>
-        <CardTitle>Transcript timeline</CardTitle>
+        <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={File02Icon} size={18} /> Transcript timeline</span></CardTitle>
         <CardDescription>Paste meeting notes or transcript. This is what AI uses.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -213,11 +213,11 @@ export function TranscriptPanel({ meeting, segments, onSubmit, onAudioChunk, bus
               </p>
             </Field>
             <Field>
-              <FieldLabel>Speaker</FieldLabel>
+              <FieldLabel className="items-center"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={UserIcon} size={14} /> Speaker</span></FieldLabel>
               <Input value={speaker} onChange={(event) => setSpeaker(event.target.value)} placeholder="Speaker" disabled={ended || busy} />
             </Field>
             <Field>
-              <FieldLabel>Transcript text</FieldLabel>
+              <FieldLabel><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={File02Icon} size={14} /> Transcript text</span></FieldLabel>
               <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={ended ? 'Meeting ended' : 'Add transcript text'} disabled={ended || busy} />
             </Field>
             <div className="flex flex-wrap gap-2">

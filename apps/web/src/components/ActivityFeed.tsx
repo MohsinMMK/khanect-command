@@ -20,7 +20,7 @@ export function ActivityFeed({ events }: { events: OutboxEvent[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Activity</CardTitle>
+        <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={Activity03Icon} size={18} /> Activity</span></CardTitle>
         <CardDescription>Durable outbox events received by this client.</CardDescription>
       </CardHeader>
       <CardContent className="flex max-h-80 flex-col gap-3 overflow-auto">

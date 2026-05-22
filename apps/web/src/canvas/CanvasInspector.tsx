@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity03Icon,
+  AiBrain01Icon,
   AiBrain03Icon,
   ArrowDown01Icon,
   ArrowLeft02Icon,
@@ -10,6 +11,8 @@ import {
   Comment01Icon,
   Database02Icon,
   NoteIcon,
+  PaintBoardIcon,
+  RefreshIcon,
   WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -147,9 +150,9 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
         <CollapsibleContent className="min-h-0 flex-1 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
           <div className="flex h-full flex-col gap-4">
             <div className="flex flex-wrap gap-2" aria-label="Inspector groups">
-              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600">Style</Badge>
-              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600">Evidence/Data</Badge>
-              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600">Review</Badge>
+              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600"><HugeiconsIcon icon={PaintBoardIcon} size={12} /> Style</Badge>
+              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600"><HugeiconsIcon icon={Database02Icon} size={12} /> Evidence/Data</Badge>
+              <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600"><HugeiconsIcon icon={Comment01Icon} size={12} /> Review</Badge>
             </div>
 
             {!hasSelection ? (
@@ -164,7 +167,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
               <p className="mt-1 text-sm font-medium text-zinc-900">{selectedElements.length ? `${selectedElements.length} selected object${selectedElements.length === 1 ? "" : "s"}` : "No object selected"}</p>
               {selectedElements.length ? (
                 <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={onRegenerateSelected} disabled={!onRegenerateSelected}>
-                  Regenerate from linked context
+                  <HugeiconsIcon icon={RefreshIcon} size={14} /> Regenerate from linked context
                 </Button>
               ) : null}
               {regenerationMessage ? <p className="mt-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs leading-5 text-zinc-700" role="status">{regenerationMessage}</p> : null}
@@ -181,7 +184,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
                       {ref.id ? <p className="mt-1 font-mono text-[10px] text-zinc-500">{ref.id}</p> : null}
                       {ref.type === "transcript_segment" && ref.id && onOpenEvidence ? (
                         <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-zinc-200 bg-white px-2 text-[11px] text-zinc-700 hover:bg-zinc-100" onClick={() => onOpenEvidence(ref)}>
-                          Open transcript source
+                          <HugeiconsIcon icon={Database02Icon} size={12} /> Open transcript source
                         </Button>
                       ) : null}
                     </li>

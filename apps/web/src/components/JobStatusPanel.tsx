@@ -9,7 +9,7 @@ export function JobStatusPanel({ jobs }: { jobs: JobRun[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Jobs</CardTitle>
+        <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={WorkflowSquare03Icon} size={18} /> Jobs</span></CardTitle>
         <CardDescription>Async worker state for meeting commands and artifacts.</CardDescription>
       </CardHeader>
       <CardContent>

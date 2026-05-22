@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { PlayIcon, TerminalIcon } from '@hugeicons/core-free-icons';
+import { InformationCircleIcon, PlayIcon, SparklesIcon, TerminalIcon } from '@hugeicons/core-free-icons';
 import type { MeetingCommand } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,18 +47,19 @@ export function CommandPanel({ commands, onSubmit, busy = false }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Commands</CardTitle>
+        <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={TerminalIcon} size={18} /> Commands</span></CardTitle>
         <CardDescription>Queue meeting commands. Status moves queued → running → completed/failed.</CardDescription>
       </CardHeader>
       <CardContent>
         <Alert aria-label="Command beta guidance">
+          <HugeiconsIcon icon={InformationCircleIcon} size={16} className="shrink-0" />
           <AlertTitle>Beta command guidance</AlertTitle>
           <AlertDescription>CPU-only latency: commands run async on CPU queues. No GPU or paid-API speed promise. Degraded mode: AI summaries and web research can be disabled or degraded until providers are approved and validated.</AlertDescription>
         </Alert>
         <form className="mt-4" onSubmit={submit}>
           <FieldGroup>
             <Field>
-              <FieldLabel>Command</FieldLabel>
+              <FieldLabel><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={TerminalIcon} size={14} /> Command</span></FieldLabel>
               <Textarea
                 value={commandText}
                 onChange={(event) => setCommandText(event.target.value)}
@@ -73,7 +74,7 @@ export function CommandPanel({ commands, onSubmit, busy = false }: Props) {
         </form>
         <div className="mt-4 flex flex-wrap gap-2" aria-label="Command examples">
           {examples.map((item) => (
-            <Button variant="outline" type="button" key={item} disabled={busy} onClick={() => setCommandText(item)}>{item}</Button>
+            <Button variant="outline" type="button" key={item} disabled={busy} onClick={() => setCommandText(item)}><HugeiconsIcon icon={SparklesIcon} size={12} /> {item}</Button>
           ))}
         </div>
         {commands.length === 0 && (

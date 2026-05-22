@@ -8,6 +8,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertDiamondIcon, Loading03Icon } from "@hugeicons/core-free-icons";
+
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
 import "@excalidraw/excalidraw/index.css";
 
@@ -370,6 +373,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
             }}
           >
             <strong style={{ display: "block", color: "#0f172a", fontSize: 16, marginBottom: 6 }}>
+              <HugeiconsIcon icon={status === "loading" ? Loading03Icon : AlertDiamondIcon} size={18} style={{ display: "inline", marginRight: 6, verticalAlign: "middle" }} />
               {status === "loading" ? "Opening whiteboard engine…" : "Whiteboard engine paused"}
             </strong>
             <span style={{ display: "block", lineHeight: 1.5 }}>

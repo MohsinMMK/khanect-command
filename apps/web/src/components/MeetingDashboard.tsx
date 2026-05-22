@@ -3,9 +3,11 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Activity03Icon,
   AiBrain01Icon,
+  AlertDiamondIcon,
   Calendar01Icon,
   File02Icon,
   FolderSearchIcon,
+  Loading03Icon,
   Message02Icon,
   Microphone,
   PlayIcon,
@@ -248,7 +250,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
   if (!state.meeting) {
     return (
       <Card>
-        <CardHeader><CardTitle>Loading meeting...</CardTitle></CardHeader>
+        <CardHeader><CardTitle><HugeiconsIcon icon={Loading03Icon} size={18} className="inline animate-spin mr-2" /> Loading meeting...</CardTitle></CardHeader>
         {error && <CardContent><p className="text-destructive">{error}</p></CardContent>}
       </Card>
     );
@@ -266,6 +268,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
   return (
     <section className="flex flex-col gap-4">
       <Alert>
+        <HugeiconsIcon icon={AlertDiamondIcon} size={16} className="shrink-0" />
         <AlertTitle>Next best step</AlertTitle>
         <AlertDescription>{nextStep}</AlertDescription>
       </Alert>
@@ -274,7 +277,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
         <CardHeader>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex flex-col gap-1">
-              <CardDescription>Meeting workbench</CardDescription>
+              <CardDescription><HugeiconsIcon icon={WorkflowSquare03Icon} size={16} /> Meeting workbench</CardDescription>
               <CardTitle className="font-heading text-2xl">{state.meeting.title}</CardTitle>
               <CardDescription>Started {new Date(state.meeting.started_at).toLocaleString()}</CardDescription>
             </div>
@@ -307,6 +310,7 @@ export function MeetingDashboard({ meetingId, onMeetingUpdated, onOpenCanvas, on
 
       {error && (
         <Alert>
+          <HugeiconsIcon icon={AlertDiamondIcon} size={16} className="shrink-0" />
           <AlertTitle>Meeting action failed</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>

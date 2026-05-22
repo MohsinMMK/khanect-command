@@ -1,6 +1,6 @@
 import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, Calendar01Icon, CodeIcon, Comment01Icon, File02Icon, FramerIcon, Image01Icon, LayoutGridIcon, MagicWandIcon, MaximizeIcon, Menu01Icon, NoteAddIcon, PlayIcon, Presentation01Icon, StickyNoteIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
+import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AlertDiamondIcon, Calendar01Icon, CheckmarkCircle01Icon, CodeIcon, Comment01Icon, File02Icon, FramerIcon, Image01Icon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, NoteAddIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, StickyNoteIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -117,6 +117,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
   const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
   const exportTone = useMemo(() => (exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary"), [exportStatus.state]);
+  const saveIcon = useMemo(() => persistence.saveState === "saved" || persistence.saveState === "idle" ? CheckmarkCircle01Icon : persistence.saveState === "saving" ? Loading03Icon : AlertDiamondIcon, [persistence.saveState]);
+  const statusIcon = useMemo(() => engineStatus === "ready" ? CheckmarkCircle01Icon : engineStatus === "loading" ? Loading03Icon : AlertDiamondIcon, [engineStatus]);
+  const exportIcon = useMemo(() => exportStatus.state === "success" ? CheckmarkCircle01Icon : exportStatus.state === "exporting" ? Loading03Icon : AlertDiamondIcon, [exportStatus.state]);
   const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
   const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
   const mermaidSource = deriveMermaidSourceState({
@@ -446,13 +449,13 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={saveTone} className="font-mono text-[11px]">
-              {saveLabel(persistence.saveState)}
+              <HugeiconsIcon icon={saveIcon} size={12} /> {saveLabel(persistence.saveState)}
             </Badge>
             <Badge variant={statusTone} className="font-mono text-[11px]">
-              {statusLabel(engineStatus)}
+              <HugeiconsIcon icon={statusIcon} size={12} /> {statusLabel(engineStatus)}
             </Badge>
             <Badge variant={exportTone} className="hidden max-w-72 truncate font-mono text-[11px] md:inline-flex">
-              {exportLabel(exportStatus)}
+              <HugeiconsIcon icon={exportIcon} size={12} /> {exportLabel(exportStatus)}
             </Badge>
             <Button variant="ghost" size="sm" onClick={onOpenMeetings} className="hidden h-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 sm:inline-flex">
               <HugeiconsIcon icon={Calendar01Icon} size={14} /> Open Meetings
@@ -541,7 +544,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="secondary" className="font-mono text-[10px]">{saveLabel(persistence.saveState)}</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">Tool: {activeTool}</Badge>
               </div>
-              <h2 className="font-heading text-base font-semibold">Start drawing with shape, connector, text, freehand, or eraser tools.</h2>
+              <h2 className="font-heading text-base font-semibold"><HugeiconsIcon icon={PencilEdit01Icon} size={18} className="inline mr-2" /> Start drawing with shape, connector, text, freehand, or eraser tools.</h2>
               <p className="mt-1 text-sm text-zinc-600">{meeting ? `Meeting context: ${meeting.title}. ` : ""}Edits save to a versioned meeting scene; use Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Delete, and Space/Hand for common edit actions.</p>
               <p className="mt-2 text-xs text-zinc-500" aria-live="polite">{exportLabel(exportStatus)}</p>
               <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-2">
@@ -557,7 +560,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]">Frames</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">slides-ready export</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Named presentation frames</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Named presentation frames</h2>
               <p className="mt-1 text-xs text-zinc-600">Create resizable named frames. Slides export downloads Markdown because PPTX binary generation is not available in this local build.</p>
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
@@ -578,7 +581,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]">Smart layout</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">generated objects</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Clean generated diagrams</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={MagicWandIcon} size={16} className="inline mr-2" /> Clean generated diagrams</h2>
               <p className="mt-1 text-xs text-zinc-600">Auto-layout and tidy move generated shapes and labels while preserving manual edits, image files, evidence refs, and custom metadata.</p>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Smart layout actions">
                 <Button type="button" size="sm" variant="outline" onClick={() => applySmartLayout("left-to-right")} disabled={!canRenderEngine}><HugeiconsIcon icon={ArrowRightDoubleIcon} size={14} /> Left-to-right</Button>
@@ -593,7 +596,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]">Library</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">technical symbols</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Khanect technical library</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={File02Icon} size={16} className="inline mr-2" /> Khanect technical library</h2>
               <p className="mt-1 text-xs text-zinc-600">Search bounded first-party icons and shapes. Inserted items stay editable and save with scene JSON.</p>
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
@@ -624,7 +627,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]">Review widgets</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">comments + stickies</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Meeting review tools</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={Comment01Icon} size={16} className="inline mr-2" /> Meeting review tools</h2>
               <p className="mt-1 text-xs text-zinc-600">Add portable sticky notes, cluster them locally, and insert persistent section widgets.</p>
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
@@ -650,7 +653,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]">Templates</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">editable starters</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Starter templates</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={LayoutGridIcon} size={16} className="inline mr-2" /> Starter templates</h2>
               <p className="mt-1 text-xs text-zinc-600">Insert editable architecture, flowchart, swimlane, roadmap, decision tree, and action board diagrams with attached connectors.</p>
               <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Canvas template results">
                 {CANVAS_TEMPLATES.map((template) => (
@@ -670,7 +673,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant={mermaidSource.isMermaid ? "default" : "secondary"} className="font-mono text-[10px]">Mermaid source</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">{mermaidSource.sourceType}</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Original Mermaid fallback</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={WorkflowSquare03Icon} size={16} className="inline mr-2" /> Original Mermaid fallback</h2>
               <p className="mt-1 text-xs text-zinc-600">{mermaidSource.message}</p>
               <p className="mt-1 text-xs text-zinc-500">Supported now: flowchart/graph TD, TB, LR, RL, BT with simple nodes, labels, and arrows. Unsupported syntax fails or is reported without changing the saved scene.</p>
               <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">Source sync warning: rendering Mermaid into canvas is supported for simple diagrams; reverse sync from arbitrary canvas edits back to Mermaid is unsupported.</p>
@@ -691,7 +694,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]">AI scene JSON</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]">bounded schema</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold">Structured AI scene objects</h2>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={AiBrain01Icon} size={16} className="inline mr-2" /> Structured AI scene objects</h2>
               <p className="mt-1 text-xs text-zinc-600">Paste JSON with elements for rectangle, ellipse, diamond, text, line, or arrow. Invalid JSON fails safely without saving or replacing the scene.</p>
               <textarea
                 className="mt-3 min-h-24 w-full rounded-lg border border-zinc-300 bg-white p-3 font-mono text-[11px] text-zinc-900"

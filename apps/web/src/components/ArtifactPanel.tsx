@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ClipboardCopyIcon, Download01Icon, FileDownloadIcon, Presentation01Icon, Rocket01Icon, WorkflowSquare03Icon } from '@hugeicons/core-free-icons';
+import { ClipboardCopyIcon, Download01Icon, FileDownloadIcon, FramerIcon, MultiplicationSignCircleIcon, Presentation01Icon, Rocket01Icon, TextIcon, WorkflowSquare03Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { GeneratedArtifact, Meeting } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -13,6 +13,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const kinds: GeneratedArtifact['kind'][] = ['mermaid', 'chart', 'pptx', 'canvas'];
+
+const kindIcons: Record<GeneratedArtifact['kind'], typeof WorkflowSquare03Icon> = {
+  mermaid: WorkflowSquare03Icon,
+  chart: Presentation01Icon,
+  pptx: Presentation01Icon,
+  canvas: FramerIcon,
+};
 
 const kindLabels: Record<GeneratedArtifact['kind'], string> = {
   mermaid: 'Mermaid diagram',
@@ -197,21 +204,21 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene
         }}>
           <FieldGroup>
             <Field>
-              <FieldLabel>Artifact type</FieldLabel>
+              <FieldLabel><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={Presentation01Icon} size={14} /> Artifact type</span></FieldLabel>
               <Select value={kind} onValueChange={(value) => setKind(value as GeneratedArtifact['kind'])} disabled={busy}>
                 <SelectTrigger className="w-full" aria-label="Artifact type">
                   <SelectValue placeholder="Artifact type" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {kinds.map((item) => <SelectItem key={item} value={item}>{kindLabels[item]}</SelectItem>)}
+                    {kinds.map((item) => <SelectItem key={item} value={item}><HugeiconsIcon icon={kindIcons[item]} size={16} /> {kindLabels[item]}</SelectItem>)}
                   </SelectGroup>
                 </SelectContent>
               </Select>
               <FieldDescription>{kindGuidance[kind]}</FieldDescription>
             </Field>
             <Field>
-              <FieldLabel>Title</FieldLabel>
+              <FieldLabel><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={TextIcon} size={14} /> Title</span></FieldLabel>
               <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Artifact title" disabled={busy} />
             </Field>
             <Button type="submit" disabled={busy}><HugeiconsIcon icon={Rocket01Icon} size={16} /> Request</Button>
@@ -234,6 +241,7 @@ export function ArtifactPanel({ meeting, artifacts, onRequest, onOpenCanvasScene
               <p className="text-muted-foreground" aria-label={`${artifact.title} artifact state`}>{statusCopy(artifact.status)}</p>
               {artifact.status === 'failed' ? (
                 <Alert variant="destructive" aria-label={`${artifact.title} failed`}>
+                  <HugeiconsIcon icon={MultiplicationSignCircleIcon} size={16} className="shrink-0" />
                   <AlertTitle>Artifact failed</AlertTitle>
                   <AlertDescription>{artifact.error_message || 'Worker failed before returning generated content.'}</AlertDescription>
                 </Alert>

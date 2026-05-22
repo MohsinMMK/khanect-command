@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { AiBrain01Icon, AiFileIcon, AlertDiamondIcon, Cancel01Icon, CheckmarkCircle01Icon, ChartEvaluationIcon, SentIcon, ShieldUserIcon, StairsIcon, TimeQuarterPassIcon, WorkflowSquare03Icon } from '@hugeicons/core-free-icons';
+import { AiBrain01Icon, AiFileIcon, AlertDiamondIcon, Cancel01Icon, CheckmarkCircle01Icon, ChartEvaluationIcon, Message02Icon, SentIcon, ShieldUserIcon, StairsIcon, TimeQuarterPassIcon, WorkflowSquare03Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { AgentActivity, ApprovalRequest, MemoryProposal, SimulationOutput, ToolCall, WorkflowRun } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -94,7 +94,7 @@ export function AgentWarRoomPanel({ workflows, toolCalls, agentActivity, approva
         <form onSubmit={submit}>
           <FieldGroup className="gap-4">
             <Field>
-              <FieldLabel>Workflow mode</FieldLabel>
+              <FieldLabel><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={WorkflowSquare03Icon} size={14} /> Workflow mode</span></FieldLabel>
               <ToggleGroup
                 value={[workflowType]}
                 onValueChange={(value) => {
@@ -116,7 +116,7 @@ export function AgentWarRoomPanel({ workflows, toolCalls, agentActivity, approva
               <FieldDescription>{workflowOptions.find((option) => option.value === workflowType)?.description}</FieldDescription>
             </Field>
             <Field>
-              <FieldLabel>Team prompt</FieldLabel>
+              <FieldLabel><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={Message02Icon} size={14} /> Team prompt</span></FieldLabel>
               <InputGroup>
                 <InputGroupInput value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask agent team what to evaluate" disabled={busy} />
                 <InputGroupAddon align="inline-end">

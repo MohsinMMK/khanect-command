@@ -1,6 +1,22 @@
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete01Icon, Delete02Icon, Download04Icon, Menu01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowRight02Icon,
+  Cursor01Icon,
+  CircleIcon,
+  Delete01Icon,
+  Delete02Icon,
+  DiamondIcon,
+  Download04Icon,
+  EraserIcon,
+  FramerIcon,
+  LayoutGridIcon,
+  Menu01Icon,
+  PencilEdit01Icon,
+  SquareIcon,
+  StickyNoteIcon,
+  TextIcon,
+} from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,77 +27,77 @@ const canvasTools: Array<{
   label: string;
   shortcut: string;
   description: string;
-  icon: string;
+  icon: typeof Cursor01Icon;
 }> = [
   {
     id: "select",
     label: "Select",
     shortcut: "V",
     description: "Point, select, move, and resize objects.",
-    icon: "↖",
+    icon: Cursor01Icon,
   },
   {
     id: "rectangle",
     label: "Rect",
     shortcut: "2",
     description: "Create process blocks and cards.",
-    icon: "□",
+    icon: SquareIcon,
   },
   {
     id: "diamond",
     label: "Diamond",
     shortcut: "3",
     description: "Create decision nodes.",
-    icon: "◇",
+    icon: DiamondIcon,
   },
   {
     id: "ellipse",
     label: "Ellipse",
     shortcut: "4",
     description: "Create start, end, and concept nodes.",
-    icon: "○",
+    icon: CircleIcon,
   },
   {
     id: "line",
     label: "Line",
     shortcut: "6",
     description: "Draw straight connectors.",
-    icon: "╱",
+    icon: ArrowRight02Icon,
   },
   {
     id: "arrow",
     label: "Arrow",
     shortcut: "7",
     description: "Connect ideas and show flow direction.",
-    icon: "→",
+    icon: ArrowRight02Icon,
   },
   {
     id: "text",
     label: "Text",
     shortcut: "8",
     description: "Drop labels and working notes.",
-    icon: "T",
+    icon: TextIcon,
   },
   {
     id: "draw",
     label: "Draw",
     shortcut: "P",
     description: "Sketch freehand marks.",
-    icon: "✎",
+    icon: PencilEdit01Icon,
   },
   {
     id: "eraser",
     label: "Eraser",
     shortcut: "E",
     description: "Erase existing strokes and shapes.",
-    icon: "⌫",
+    icon: EraserIcon,
   },
   {
     id: "hand",
     label: "Hand",
     shortcut: "H",
     description: "Pan around the infinite surface.",
-    icon: "✋",
+    icon: Cursor01Icon,
   },
 ];
 
@@ -109,7 +125,7 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
       aria-label="Canvas toolbar"
     >
       <Badge variant="outline" className="hidden shrink-0 rounded-full border-zinc-300 bg-white font-mono text-[10px] text-zinc-500 sm:inline-flex">
-        Draw
+        <HugeiconsIcon icon={PencilEdit01Icon} size={12} /> Draw
       </Badge>
 
       <div className="flex gap-1" role="toolbar" aria-label="Khanect Canvas drawing tools">
@@ -131,7 +147,7 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
                 isActive && "border border-blue-300 bg-blue-50 text-blue-900 shadow-sm",
               )}
             >
-              <span aria-hidden="true" className="text-base leading-none">{tool.icon}</span>
+              <HugeiconsIcon icon={tool.icon} size={18} />
               <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">{tool.shortcut}</span>
             </Button>
           );
@@ -142,15 +158,15 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
 
       <div className="flex gap-1" role="toolbar" aria-label="Khanect Canvas quick create actions">
         <Button type="button" variant="ghost" size="sm" title="Add sticky note" aria-label="Add sticky note" onClick={onCreateStickyNote} className="h-11 min-w-11 flex-col gap-0.5 rounded-full px-2 text-xs text-amber-800 hover:bg-amber-50">
-          <span aria-hidden="true" className="text-base leading-none">▣</span>
+          <span aria-hidden="true" className="text-base leading-none"><HugeiconsIcon icon={StickyNoteIcon} size={16} /></span>
           <span className="font-mono text-[9px] uppercase tracking-[0.14em]">Sticky</span>
         </Button>
         <Button type="button" variant="ghost" size="sm" title="Add section" aria-label="Add section" onClick={onCreateSection} className="h-11 min-w-11 flex-col gap-0.5 rounded-full px-2 text-xs text-violet-800 hover:bg-violet-50">
-          <span aria-hidden="true" className="text-base leading-none">▤</span>
+          <span aria-hidden="true" className="text-base leading-none"><HugeiconsIcon icon={LayoutGridIcon} size={16} /></span>
           <span className="font-mono text-[9px] uppercase tracking-[0.14em]">Section</span>
         </Button>
         <Button type="button" variant="ghost" size="sm" title="Add frame" aria-label="Add frame" onClick={onCreateFrame} className="h-11 min-w-11 flex-col gap-0.5 rounded-full px-2 text-xs text-sky-800 hover:bg-sky-50">
-          <span aria-hidden="true" className="text-base leading-none">▢</span>
+          <span aria-hidden="true" className="text-base leading-none"><HugeiconsIcon icon={FramerIcon} size={16} /></span>
           <span className="font-mono text-[9px] uppercase tracking-[0.14em]">Frame</span>
         </Button>
       </div>

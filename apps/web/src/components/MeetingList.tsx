@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { AddCircleIcon, Calendar01Icon } from '@hugeicons/core-free-icons';
+import { AddCircleIcon, Calendar01Icon, TextIcon } from '@hugeicons/core-free-icons';
 import type { Meeting } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +32,7 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
     <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
       <Card>
         <CardHeader>
-          <CardTitle>Create meeting</CardTitle>
+          <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={AddCircleIcon} size={18} /> Create meeting</span></CardTitle>
           <CardDescription>One meeting = one call, transcript, summary, actions, and outputs.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -45,7 +45,7 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
           <form onSubmit={submit}>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="meeting-title">Title</FieldLabel>
+                <FieldLabel htmlFor="meeting-title"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={TextIcon} size={14} /> Title</span></FieldLabel>
                 <Input id="meeting-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Beta planning meeting" disabled={busy} />
               </Field>
               <Button type="submit" disabled={busy || !title.trim()}><HugeiconsIcon icon={AddCircleIcon} data-icon="inline-start" /> Create</Button>
@@ -56,7 +56,7 @@ export function MeetingList({ meetings, selectedMeetingId, busy, onCreate, onSel
 
       <Card>
         <CardHeader>
-          <CardTitle>Meetings</CardTitle>
+          <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={Calendar01Icon} size={18} /> Meetings</span></CardTitle>
           <CardDescription>{meetings.length} workspace meetings</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">

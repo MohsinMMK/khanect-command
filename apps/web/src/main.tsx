@@ -7,22 +7,31 @@ import {
   AiBrain01Icon,
   AiBrain03Icon,
   AiSettingIcon,
+  AlertDiamondIcon,
   ArrowRight02Icon,
   Calendar01Icon,
+  Cancel01Icon,
   CheckmarkCircle01Icon,
+  CommandIcon,
   Database02Icon,
   Delete02Icon,
   File02Icon,
+  HelpCircleIcon,
   Home01Icon,
   InformationCircleIcon,
+  Loading03Icon,
   LockKeyIcon,
   Logout01Icon,
+  Mail01Icon,
+  Presentation01Icon,
   Radio01Icon,
   Search02Icon,
   ServerStack01Icon,
   Settings01Icon,
   Shield02Icon,
   Task01Icon,
+  TextIcon,
+  TimeQuarterPassIcon,
   UserIcon,
   UserGroupIcon,
   WorkflowSquare03Icon,
@@ -376,7 +385,7 @@ export function App() {
   if (authenticated) {
     if (activeTab === 'canvas') {
       return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading canvas…</div>}>
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground"><HugeiconsIcon icon={Loading03Icon} size={16} className="mr-2 animate-spin" /> Loading canvas…</div>}>
           <KhanectCanvasWorkspace meeting={selectedCanvasMeeting} onBack={() => goTo(lastStandardTab)} onOpenMeetings={() => goTo('meetings')} />
         </Suspense>
       );
@@ -419,7 +428,7 @@ export function App() {
                       <SelectContent>
                         <SelectGroup>
                           {session?.workspaces.map((workspace) => (
-                            <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                            <SelectItem value={workspace.id} key={workspace.id}><HugeiconsIcon icon={Database02Icon} size={16} /> {workspace.name}</SelectItem>
                           ))}
                         </SelectGroup>
                       </SelectContent>
@@ -431,11 +440,11 @@ export function App() {
                 <form onSubmit={submitWorkspace}>
                   <FieldGroup>
                     <Field>
-                      <FieldLabel htmlFor="workspace-name-shell">New team space</FieldLabel>
+                      <FieldLabel htmlFor="workspace-name-shell"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={Database02Icon} size={14} /> New team space</span></FieldLabel>
                       <Input id="workspace-name-shell" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="workspace-slug-shell">Slug</FieldLabel>
+                      <FieldLabel htmlFor="workspace-slug-shell"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={TextIcon} size={14} /> Slug</span></FieldLabel>
                       <Input id="workspace-slug-shell" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
                       <FieldDescription>Leave blank to auto-generate.</FieldDescription>
                     </Field>
@@ -447,12 +456,12 @@ export function App() {
 
             <Card>
               <CardHeader>
-                <CardTitle>How team space works</CardTitle>
+                <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={InformationCircleIcon} size={18} /> How team space works</span></CardTitle>
                 <CardDescription>Use one space per company, project, or client.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Table>
-                  <TableHeader><TableRow><TableHead>Contains</TableHead><TableHead>Meaning</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead><span className="inline-flex items-center gap-1"><HugeiconsIcon icon={File02Icon} size={14} /> Contains</span></TableHead><TableHead><span className="inline-flex items-center gap-1"><HugeiconsIcon icon={InformationCircleIcon} size={14} /> Meaning</span></TableHead></TableRow></TableHeader>
                   <TableBody>
                     <TableRow><TableCell>Meetings</TableCell><TableCell>All transcript, summaries, actions, outputs.</TableCell></TableRow>
                     <TableRow><TableCell>AI settings</TableCell><TableCell>Local/OpenAI choice and encrypted workspace key.</TableCell></TableRow>
@@ -467,7 +476,7 @@ export function App() {
         <TabsContent value="ai">
           <Card>
             <CardHeader>
-              <CardTitle>AI settings</CardTitle>
+                <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={AiBrain01Icon} size={18} /> AI settings</span></CardTitle>
               <CardDescription>Start local. Add OpenAI BYOK only when you want higher quality summaries.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -483,13 +492,13 @@ export function App() {
                     <FieldDescription>Local = no API key. OpenAI BYOK = encrypted workspace key, no plaintext returned.</FieldDescription>
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="ai-model-shell">OpenAI model</FieldLabel>
+                    <FieldLabel htmlFor="ai-model-shell"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={AiBrain01Icon} size={14} /> OpenAI model</span></FieldLabel>
                     <Input id="ai-model-shell" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
                     <FieldDescription>{aiSettings?.model_choices?.length ? `Suggested: ${aiSettings.model_choices.join(', ')}` : 'Custom model ID allowed.'}</FieldDescription>
                   </Field>
                   {aiProvider === 'openai' && (
                     <Field>
-                      <FieldLabel htmlFor="openai-key-shell">OpenAI API key</FieldLabel>
+                      <FieldLabel htmlFor="openai-key-shell"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={LockKeyIcon} size={14} /> OpenAI API key</span></FieldLabel>
                       <Input id="openai-key-shell" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
                       <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
                     </Field>
@@ -525,7 +534,7 @@ export function App() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Session</CardTitle>
+                <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={TimeQuarterPassIcon} size={18} /> Session</span></CardTitle>
                 <CardDescription>Private beta access.</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
@@ -728,13 +737,13 @@ export function App() {
                   <CardContent>
                     {meetings.length ? (
                       <Table>
-                        <TableHeader><TableRow><TableHead>Meeting</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
+                        <TableHeader><TableRow><TableHead><span className="inline-flex items-center gap-1"><HugeiconsIcon icon={Calendar01Icon} size={14} /> Meeting</span></TableHead><TableHead><span className="inline-flex items-center gap-1"><HugeiconsIcon icon={CheckmarkCircle01Icon} size={14} /> Status</span></TableHead><TableHead className="text-right"><span className="inline-flex items-center gap-1 justify-end"><HugeiconsIcon icon={ArrowRight02Icon} size={14} /> Action</span></TableHead></TableRow></TableHeader>
                         <TableBody>
                           {meetings.slice(0, 5).map((meeting) => (
                             <TableRow key={meeting.id}>
                               <TableCell>{meeting.title}</TableCell>
                               <TableCell><Badge variant="outline">{meeting.status}</Badge></TableCell>
-                              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedMeetingId(meeting.id); goTo('meetings'); }}>Open</Button></TableCell>
+                              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => { setSelectedMeetingId(meeting.id); goTo('meetings'); }}><HugeiconsIcon icon={ArrowRight02Icon} size={16} /> Open</Button></TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -768,15 +777,15 @@ export function App() {
             {activeTab === 'help' && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Product map</CardTitle>
+                  <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={InformationCircleIcon} size={18} /> Product map</span></CardTitle>
                   <CardDescription>Simple names for each area.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Accordion>
-                    <AccordionItem value="team"><AccordionTrigger>Team space</AccordionTrigger><AccordionContent>Container for team/client meeting memory and AI settings.</AccordionContent></AccordionItem>
-                    <AccordionItem value="meeting"><AccordionTrigger>Meeting</AccordionTrigger><AccordionContent>Place to paste transcript, view summary, commands, action items, decisions, and outputs.</AccordionContent></AccordionItem>
-                    <AccordionItem value="memory"><AccordionTrigger>Memory search</AccordionTrigger><AccordionContent>Searches current meeting snapshot: transcript, summary, decisions, actions, commands, and artifacts.</AccordionContent></AccordionItem>
-                    <AccordionItem value="outputs"><AccordionTrigger>Outputs</AccordionTrigger><AccordionContent>Generated artifacts like diagrams, charts, briefs, and follow-up material.</AccordionContent></AccordionItem>
+                    <AccordionItem value="team"><AccordionTrigger><HugeiconsIcon icon={Database02Icon} size={16} /> Team space</AccordionTrigger><AccordionContent>Container for team/client meeting memory and AI settings.</AccordionContent></AccordionItem>
+                    <AccordionItem value="meeting"><AccordionTrigger><HugeiconsIcon icon={Calendar01Icon} size={16} /> Meeting</AccordionTrigger><AccordionContent>Place to paste transcript, view summary, commands, action items, decisions, and outputs.</AccordionContent></AccordionItem>
+                    <AccordionItem value="memory"><AccordionTrigger><HugeiconsIcon icon={File02Icon} size={16} /> Memory search</AccordionTrigger><AccordionContent>Searches current meeting snapshot: transcript, summary, decisions, actions, commands, and artifacts.</AccordionContent></AccordionItem>
+                    <AccordionItem value="outputs"><AccordionTrigger><HugeiconsIcon icon={Presentation01Icon} size={16} /> Outputs</AccordionTrigger><AccordionContent>Generated artifacts like diagrams, charts, briefs, and follow-up material.</AccordionContent></AccordionItem>
                   </Accordion>
                 </CardContent>
               </Card>
@@ -847,8 +856,8 @@ export function App() {
                 </Alert>
               </div>
               <SheetFooter>
-                <Button onClick={() => { goTo('meetings'); setGuideOpen(false); }} disabled={!workspaceReady}>Go to Meetings</Button>
-                <Button variant="outline" onClick={() => setGuideOpen(false)}>Close</Button>
+                <Button onClick={() => { goTo('meetings'); setGuideOpen(false); }} disabled={!workspaceReady}><HugeiconsIcon icon={Calendar01Icon} size={16} /> Go to Meetings</Button>
+                <Button variant="outline" onClick={() => setGuideOpen(false)}><HugeiconsIcon icon={Cancel01Icon} size={16} /> Close</Button>
               </SheetFooter>
             </SheetContent>
           </Sheet>
@@ -866,9 +875,9 @@ export function App() {
             <span>KHANECT COMMAND</span>
           </a>
           <div className="public-nav-links">
-            <a href="#systems">SYSTEMS</a>
-            <a href="#process">PROCESS</a>
-            <a href="#access">ACCESS</a>
+            <a href="#systems"><HugeiconsIcon icon={CommandIcon} size={14} /> SYSTEMS</a>
+            <a href="#process"><HugeiconsIcon icon={WorkflowSquare03Icon} size={14} /> PROCESS</a>
+            <a href="#access"><HugeiconsIcon icon={LockKeyIcon} size={14} /> ACCESS</a>
           </div>
           <button type="button" className="nav-cta" onClick={() => setShowLogin(true)}><HugeiconsIcon icon={LockKeyIcon} size={16} /> SIGN IN</button>
         </nav>
@@ -904,12 +913,12 @@ export function App() {
                 <button type="button" className="primary-cta" onClick={() => setShowLogin(true)}>
                   PRIVATE BETA SIGN IN <AppIcon icon={ArrowRight02Icon} />
                 </button>
-                <a className="secondary-cta" href="mailto:hello@khanect.com?subject=Khanect%20Command%20beta%20access">REQUEST ACCESS</a>
+                <a className="secondary-cta" href="mailto:hello@khanect.com?subject=Khanect%20Command%20beta%20access"><HugeiconsIcon icon={Mail01Icon} size={16} /> REQUEST ACCESS</a>
               </div>
               <div className="hero-stats" aria-label="Beta system facts">
-                <div><strong>5–10s</strong><span>CPU chunk cadence</span></div>
-                <div><strong>0</strong><span>Public app ports</span></div>
-                <div><strong>403</strong><span>Status endpoint blocked</span></div>
+                <div><HugeiconsIcon icon={TimeQuarterPassIcon} size={14} /> <strong>5–10s</strong><span>CPU chunk cadence</span></div>
+                <div><HugeiconsIcon icon={LockKeyIcon} size={14} /> <strong>0</strong><span>Public app ports</span></div>
+                <div><HugeiconsIcon icon={Shield02Icon} size={14} /> <strong>403</strong><span>Status endpoint blocked</span></div>
               </div>
             </div>
             <div className="nexus-panel" aria-hidden="true">
@@ -945,7 +954,7 @@ export function App() {
                     <DialogTrigger render={<Button variant="outline" size="sm" />}>Product tour</DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
-                        <DialogTitle>How to use Khanect Command</DialogTitle>
+                        <DialogTitle><HugeiconsIcon icon={InformationCircleIcon} size={18} /> How to use Khanect Command</DialogTitle>
                         <DialogDescription>Use one workspace per team or client. Use one meeting per call. Paste transcript text, then run summary, search, and artifact actions.</DialogDescription>
                       </DialogHeader>
                       <div className="flex flex-col gap-3 text-sm">
@@ -976,7 +985,7 @@ export function App() {
                 </div>
                 <Accordion>
                   <AccordionItem value="help">
-                    <AccordionTrigger>What should I do after setup?</AccordionTrigger>
+                    <AccordionTrigger><HugeiconsIcon icon={HelpCircleIcon} size={16} /> What should I do after setup?</AccordionTrigger>
                     <AccordionContent>
                       Create a meeting, paste transcript text in Transcript, then use Commands for summary/action extraction and Artifacts for diagrams or docs. Memory search finds anything from meeting snapshot.
                     </AccordionContent>
@@ -1011,16 +1020,16 @@ export function App() {
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-4">
             <TabsList>
-              <TabsTrigger value="start">1. Setup</TabsTrigger>
-              <TabsTrigger value="meetings" disabled={!workspaceReady}>2. Meetings</TabsTrigger>
-              <TabsTrigger value="help">Help</TabsTrigger>
+              <TabsTrigger value="start"><HugeiconsIcon icon={Settings01Icon} size={16} /> 1. Setup</TabsTrigger>
+              <TabsTrigger value="meetings" disabled={!workspaceReady}><HugeiconsIcon icon={Calendar01Icon} size={16} /> 2. Meetings</TabsTrigger>
+              <TabsTrigger value="help"><HugeiconsIcon icon={InformationCircleIcon} size={16} /> Help</TabsTrigger>
             </TabsList>
 
             <TabsContent value="start">
               <section className="grid gap-4 lg:grid-cols-3">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Workspace</CardTitle>
+                    <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={Database02Icon} size={18} /> Workspace</span></CardTitle>
                     <CardDescription>Pick where meeting data writes.</CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
@@ -1034,7 +1043,7 @@ export function App() {
                           <SelectContent>
                             <SelectGroup>
                               {session?.workspaces.map((workspace) => (
-                                <SelectItem value={workspace.id} key={workspace.id}>{workspace.name}</SelectItem>
+                                <SelectItem value={workspace.id} key={workspace.id}><HugeiconsIcon icon={Database02Icon} size={16} /> {workspace.name}</SelectItem>
                               ))}
                             </SelectGroup>
                           </SelectContent>
@@ -1045,15 +1054,15 @@ export function App() {
                     <form onSubmit={submitWorkspace}>
                       <FieldGroup>
                         <Field>
-                          <FieldLabel htmlFor="workspace-name">New workspace name</FieldLabel>
+                          <FieldLabel htmlFor="workspace-name"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={Database02Icon} size={14} /> New workspace name</span></FieldLabel>
                           <Input id="workspace-name" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor="workspace-slug">Slug</FieldLabel>
+                          <FieldLabel htmlFor="workspace-slug"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={TextIcon} size={14} /> Slug</span></FieldLabel>
                           <Input id="workspace-slug" value={workspaceSlug} placeholder={generatedSlug || 'my-workspace'} onChange={(event) => setWorkspaceSlug(slugify(event.target.value))} />
                           <FieldDescription>Leave blank to auto-generate.</FieldDescription>
                         </Field>
-                        <Button type="submit" disabled={busy || !workspaceName.trim()}>Create workspace</Button>
+                        <Button type="submit" disabled={busy || !workspaceName.trim()}><HugeiconsIcon icon={Add02Icon} size={16} /> Create workspace</Button>
                       </FieldGroup>
                     </form>
                   </CardContent>
@@ -1061,7 +1070,7 @@ export function App() {
 
                 <Card className="lg:col-span-2">
                   <CardHeader>
-                    <CardTitle>AI provider</CardTitle>
+                    <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={AiBrain01Icon} size={18} /> AI provider</span></CardTitle>
                     <CardDescription>Local works immediately. OpenAI BYOK improves summaries with encrypted workspace key.</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -1077,13 +1086,13 @@ export function App() {
                           <FieldDescription>Choose Local if you want no external API key.</FieldDescription>
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor="ai-model">OpenAI model</FieldLabel>
+                          <FieldLabel htmlFor="ai-model"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={AiBrain01Icon} size={14} /> OpenAI model</span></FieldLabel>
                           <Input id="ai-model" value={aiModel} placeholder={aiSettings?.model_choices?.[0] ?? 'gpt-4o-mini'} onChange={(event) => setAiModel(event.target.value)} disabled={busy || aiProvider !== 'openai'} />
                           <FieldDescription>{aiSettings?.model_choices?.length ? `Suggested: ${aiSettings.model_choices.join(', ')}` : 'Custom model ID allowed.'}</FieldDescription>
                         </Field>
                         {aiProvider === 'openai' && (
                           <Field>
-                            <FieldLabel htmlFor="openai-key">OpenAI API key</FieldLabel>
+                            <FieldLabel htmlFor="openai-key"><span className="inline-flex items-center gap-1.5"><HugeiconsIcon icon={LockKeyIcon} size={14} /> OpenAI API key</span></FieldLabel>
                             <Input id="openai-key" type="password" autoComplete="off" value={openAiKey} placeholder={aiSettings?.credential?.configured ? `Stored key ending ${aiSettings.credential.secret_last4}` : 'sk-...'} onChange={(event) => setOpenAiKey(event.target.value)} disabled={busy} />
                             <FieldDescription>Write-only. Stored encrypted. Requests use store=false.</FieldDescription>
                           </Field>
@@ -1142,25 +1151,25 @@ export function App() {
             <TabsContent value="help">
               <Card>
                 <CardHeader>
-                  <CardTitle>Product map</CardTitle>
+                  <CardTitle><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={InformationCircleIcon} size={18} /> Product map</span></CardTitle>
                   <CardDescription>Where things are and what each area does.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Accordion>
                     <AccordionItem value="workspace">
-                      <AccordionTrigger>Workspace</AccordionTrigger>
+                      <AccordionTrigger><HugeiconsIcon icon={Database02Icon} size={16} /> Workspace</AccordionTrigger>
                       <AccordionContent>Team/client container. AI provider key and all meeting memory belong here.</AccordionContent>
                     </AccordionItem>
                     <AccordionItem value="meeting">
-                      <AccordionTrigger>Meeting</AccordionTrigger>
+                      <AccordionTrigger><HugeiconsIcon icon={Calendar01Icon} size={16} /> Meeting</AccordionTrigger>
                       <AccordionContent>Call container. Paste transcript, review summary, decisions, actions, commands, jobs, and artifacts.</AccordionContent>
                     </AccordionItem>
                     <AccordionItem value="commands">
-                      <AccordionTrigger>Commands</AccordionTrigger>
+                      <AccordionTrigger><HugeiconsIcon icon={CommandIcon} size={16} /> Commands</AccordionTrigger>
                       <AccordionContent>Ask meeting questions, update summary, extract actions, or generate follow-up work from transcript context.</AccordionContent>
                     </AccordionItem>
                     <AccordionItem value="artifacts">
-                      <AccordionTrigger>Artifacts</AccordionTrigger>
+                      <AccordionTrigger><HugeiconsIcon icon={Presentation01Icon} size={16} /> Artifacts</AccordionTrigger>
                       <AccordionContent>Create diagrams, charts, notes, or presentation-ready outputs from meeting memory.</AccordionContent>
                     </AccordionItem>
                   </Accordion>
@@ -1267,7 +1276,7 @@ export function App() {
               <div className="flex flex-col gap-1">
                 <CardTitle>Beta runtime boundary</CardTitle>
                 <CardDescription>Dashboard uses durable REST snapshots plus best-effort WebSocket events. Provider state stays honest.</CardDescription>
-                {error && <p className="text-destructive">{error}</p>}
+                {error && <p className="text-destructive"><HugeiconsIcon icon={AlertDiamondIcon} size={14} className="inline shrink-0 mr-1" />{error}</p>}
               </div>
             </CardContent>
           </Card>
