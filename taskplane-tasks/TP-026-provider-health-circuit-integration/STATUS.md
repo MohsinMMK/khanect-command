@@ -1,8 +1,8 @@
 # TP-026: Provider Health Circuit Integration — Status
 
 **Status:** ✅ Complete
-**Iteration:** 2
-**Current Step:** Step 6: Delivery
+**Iteration:** 3
+**Current Step:** Step 0: Preflight
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -195,3 +195,7 @@ Open-circuit behavior:
 | 2026-05-22 10:22 | Review R001 | code Step 5: APPROVE |
 
 | 2026-05-22 10:23 | Exit intercept reprompt | Supervisor provided instructions (100 chars) — reprompting worker |
+| 2026-05-22 10:24 | Exit intercept close | Supervisor directed session close: "close" |
+| 2026-05-22 10:24 | Worker iter 2 | done in 484s, tools: 50 |
+| 2026-05-22 10:24 | No progress | Iteration 2: 0 new checkboxes (2/3 stall limit) |
+| 2026-05-22 10:24 | Step 0 started | Preflight |
