@@ -4,9 +4,7 @@ Status: REVISE
 
 ## Findings
 
-1. `apps/api/core/tests/test_idempotency_coverage.py:107-123` — Generic job replay test misses required outbox/domain assertions. Step/status require replay counts/enqueues/outbox for generic job paths. Current test only checks `JobRun` count and enqueue once. Regression could create duplicate `llm.queued`, `research.queued`, or `workflow.run.queued` events, or duplicate `ResearchTask` / `WorkflowRun`, and still pass. Add per-case expected `OutboxEvent` count, plus `ResearchTask` and `WorkflowRun` count/id replay assertions where applicable.
-
-2. `apps/api/core/tests/test_idempotency_coverage.py:67-88` — Audio replay test name/mission claims file coverage, but no file-system assertion. Regression could write extra orphan audio file on replay/conflict and test would still pass because DB count stays one. Assert stored media files count/path before+after replay/conflict, or mock storage/write path and assert single write.
+1. `apps/api/core/tests/test_idempotency_coverage.py:16,91,159` — Shared `MEDIA_ROOT` across whole class makes file-count assertions order-dependent. `@override_settings(MEDIA_ROOT=mkdtemp(...))` runs once at import/class decoration, while DB rolls back per test but files remain. `test_audio_replay...` leaves one file; later `test_json_and_multipart_conflicts...` creates another and still expects total files == 1. Use per-test temp dir/cleanup (`TemporaryDirectory` in `setUp` + `override_settings`, cleanup in `addCleanup`) or assert delta/count under current chunk path only.
 
 ## Verification
 
@@ -14,4 +12,4 @@ Status: REVISE
 
 ## Notes
 
-Good coverage added for required-key, malformed key, no active workspace, client-error release, JSON/multipart conflict, and core replay ids/counts. Need close above coverage gaps before approving Step 3.
+Previous gaps closed: generic job replay now asserts outbox/domain counts; audio replay/conflict now assert single stored file intent. Need isolate media files so coverage test suite is stable.

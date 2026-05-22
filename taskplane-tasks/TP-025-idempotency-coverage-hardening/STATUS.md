@@ -53,6 +53,7 @@
 - [x] Cover incompatible payload/scope conflict
 - [x] R001 code Step3 assert generic job replay outbox/domain counts
 - [x] R001 code Step3 assert audio replay/conflict writes only one stored file
+- [ ] R001 code Step3 isolate media root per idempotency coverage test
 
 ## Step 4: Verification
 
@@ -159,3 +160,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 08:04 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 08:06 | Review R001 | plan Step 3: APPROVE |
 | 2026-05-22 08:15 | Review R001 | code Step 3: REVISE |
+| 2026-05-22 08:17 | Review R001 | code Step 3: REVISE |
