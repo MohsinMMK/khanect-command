@@ -1,6 +1,6 @@
 # TP-025: Idempotency Coverage Hardening — Status
 
-**Status:** 🟡 In Progress
+**Status:** ✅ Complete
 **Iteration:** 1
 **Current Step:** Step 5: Delivery
 **Review Level:** 2 (Plan + Code)  
