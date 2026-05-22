@@ -168,3 +168,7 @@
 | 2026-05-22 12:01 | Worker iter 2 | done in 63s, tools: 10 |
 | 2026-05-22 12:01 | No progress | Iteration 2: 0 new checkboxes (2/3 stall limit) |
 | 2026-05-22 12:01 | Step 0 started | Preflight |
+| 2026-05-22 12:02 | Exit intercept close | Supervisor directed session close: "close" |
+| 2026-05-22 12:02 | Worker iter 3 | done in 63s, tools: 6 |
+| 2026-05-22 12:02 | No progress | Iteration 3: 0 new checkboxes (3/3 stall limit) |
+| 2026-05-22 12:02 | Task blocked | No progress after 3 iterations |
