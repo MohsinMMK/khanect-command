@@ -36,6 +36,8 @@
 - [x] R001 Step2 handle audio file rollback/cleanup risk
 - [x] Ensure duplicate async job creation returns existing job/result
 - [x] Add transaction boundaries around key + write + outbox where applicable
+- [ ] R001 code release idempotency reservation when downstream view raises
+- [ ] R001 code delete saved audio file if DB create fails inside `store_audio_file()`
 
 ## Step 3: Add coverage tests
 
@@ -143,3 +145,4 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 | 2026-05-22 07:48 | Review R001 | plan Step 1: APPROVE |
 | 2026-05-22 07:49 | Review R001 | plan Step 2: REVISE |
 | 2026-05-22 07:50 | Review R001 | plan Step 2: APPROVE |
+| 2026-05-22 07:57 | Review R001 | code Step 2: REVISE |
