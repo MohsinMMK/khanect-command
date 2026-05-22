@@ -50,9 +50,9 @@
 - [x] Revise Step 3 plan for R001: terminal fail helper, outbox migration, transition contract
 - [x] Resolve R001 atomic succeed/fail/dead-letter helper plan
 - [x] Resolve R001 attempt-token guard plan
-- [ ] Make JobRun transitions atomic and observable
-- [ ] Mark failed vs dead-lettered consistently
-- [ ] Preserve outbox events on dispatch failure
+- [x] Make JobRun transitions atomic and observable
+- [x] Mark failed vs dead-lettered consistently
+- [x] Preserve outbox events on dispatch failure
 
 ## Step 4: Add queue/dead-letter tests
 
@@ -113,3 +113,4 @@
 | 2026-05-22 10:44 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 10:45 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 10:47 | Review R001 | plan Step 3: REVISE |
+| 2026-05-22 10:48 | Review R001 | plan Step 3: APPROVE |

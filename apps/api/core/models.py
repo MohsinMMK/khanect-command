@@ -484,7 +484,7 @@ class OutboxEvent(TimestampedModel):
     locked_at = models.DateTimeField(null=True, blank=True)
     locked_by = models.CharField(max_length=120, blank=True)
     dead_lettered_at = models.DateTimeField(null=True, blank=True)
-    max_attempts = models.PositiveIntegerField(default=5)
+    max_attempts = models.PositiveIntegerField(default=10)
     attempts = models.PositiveIntegerField(default=0)
     last_error = models.TextField(blank=True)
 

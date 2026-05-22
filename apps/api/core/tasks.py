@@ -12,7 +12,7 @@ from config.celery import app
 
 from .agentic import build_agentic_plan
 from .artifacts import generate_artifact_content
-from .jobs import fail_job, start_job, succeed_job
+from .jobs import fail_job, start_job, succeed_job, JobStartResult
 from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured, safe_error
@@ -23,6 +23,24 @@ from .services import create_transcript_segment, emit_event, request_agentic_wor
 
 task_logger = logging.getLogger("core.task")
 _task_starts: dict[str, float] = {}
+
+
+def _job_from_start(start: JobStartResult) -> JobRun | None:
+    return start.job
+
+
+def _should_skip_job(start: JobStartResult) -> bool:
+    return bool(start.job and not start.started)
+
+
+def _skip_payload(start: JobStartResult) -> dict:
+    job = start.job
+    return {
+        "job_id": str(job.id) if job else None,
+        "status": job.status if job else "missing",
+        "reason": start.reason,
+        "output": job.output if job else {},
+    }
 
 
 @task_prerun.connect
@@ -63,8 +81,11 @@ def dispatch_outbox_events(limit: int | None = None) -> dict:
 def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> dict:
     audio_chunk = AudioChunk.objects.select_related("workspace", "meeting").get(id=audio_chunk_id)
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
-    if job:
-        job = start_job(job)
+    start = start_job(job, category="stt") if job else None
+    if start and _should_skip_job(start):
+        return _skip_payload(start)
+    job = _job_from_start(start) if start else None
+    attempt = start.attempt_number if start else None
     try:
         assert_provider_available("faster-whisper")
         try:
@@ -103,7 +124,7 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
             "segments": result.data.get("segments", []),
         }
         if job:
-            job = succeed_job(job, output=output)
+            job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -119,7 +140,7 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -141,7 +162,7 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
         audio_chunk.attempts += 1
         audio_chunk.save(update_fields=["status", "last_error", "attempts", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=audio_chunk.workspace,
             aggregate_type="audio_chunk",
@@ -161,7 +182,11 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
 @app.task(name="core.generate_with_ollama")
 def generate_with_ollama(job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
-    job = start_job(job)
+    start = start_job(job, category="llm")
+    if _should_skip_job(start):
+        return _skip_payload(start)
+    job = start.job
+    attempt = start.attempt_number
     try:
         prompt = str(job.input.get("prompt", "")).strip()
         assert_provider_available("ollama")
@@ -180,7 +205,7 @@ def generate_with_ollama(job_id: str) -> dict:
             "purpose": job.input.get("purpose", "generate"),
             **result.data,
         }
-        job = succeed_job(job, output=output)
+        job = succeed_job(job, expected_attempt=attempt, output=output).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -191,7 +216,7 @@ def generate_with_ollama(job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("ollama")
-        job = fail_job(job, error)
+        job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -207,7 +232,7 @@ def generate_with_ollama(job_id: str) -> dict:
         raise
     except Exception as exc:
         error = safe_error(exc)
-        job = fail_job(job, error)
+        job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=job.workspace,
             aggregate_type="job",
@@ -233,7 +258,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         if command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
             return {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
         if job and job.status != JobRun.Status.SUCCEEDED:
-            job = start_job(job)
+            job = start_job(job).job
         command.status = MeetingCommand.Status.RUNNING
         command.error_message = ""
         command.save(update_fields=["status", "error_message", "updated_at"])
@@ -289,7 +314,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
             command.save(update_fields=["command_type", "status", "result", "result_text", "updated_at"])
             output = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
             if job:
-                job = succeed_job(job, output=output)
+                job = succeed_job(job, output=output).job
             emit_event(
                 workspace=command.workspace,
                 aggregate_type="meeting_command",
@@ -305,7 +330,7 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         with transaction.atomic():
             command.save(update_fields=["command_type", "status", "error_message", "updated_at"])
             if job:
-                job = fail_job(job, error)
+                job = fail_job(job, error).job
             payload = {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "status": command.status, "error": command.error_message, "command": serialize_command_payload(command)}
             emit_event(
                 workspace=command.workspace,
@@ -353,7 +378,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         if existing_tool_count:
             ToolCall.objects.filter(workflow=workflow).delete()
         if job:
-            job = start_job(job)
+            job = start_job(job).job
         workflow.status = "running"
         workflow.save(update_fields=["status", "updated_at"])
     emit_event(
@@ -449,7 +474,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
             "memory_proposal_id": str(memory.id),
         }
         if job:
-            job = succeed_job(job, output=output)
+            job = succeed_job(job, output=output).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -469,7 +494,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -484,7 +509,7 @@ def run_agentic_workflow(workflow_id: str) -> dict:
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error).job
         emit_event(
             workspace=workflow.workspace,
             aggregate_type="workflow_run",
@@ -502,7 +527,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
     if job and (job.workspace_id != summary.workspace_id or str(job.input.get("meeting_id")) != str(summary.meeting_id) or str(job.input.get("summary_id")) != str(summary.id)):
         raise RuntimeError("summary job does not match summary")
     if job:
-        job = start_job(job)
+        job = start_job(job).job
     summary.status = MeetingSummary.Status.RUNNING
     summary.error_message = ""
     summary.save(update_fields=["status", "error_message", "updated_at"])
@@ -600,7 +625,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         )
         output = {"job_id": str(job.id) if job else None, "meeting_id": str(summary.meeting_id), "summary_id": str(summary.id), "summary": serialize_summary_payload(summary)}
         if job:
-            job = succeed_job(job, output=output)
+            job = succeed_job(job, output=output).job
         emit_event(
             workspace=summary.workspace,
             aggregate_type="meeting_summary",
@@ -616,7 +641,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
@@ -639,7 +664,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error).job
         payload = {
             "job_id": str(job.id) if job else None,
             "meeting_id": str(summary.meeting_id),
@@ -661,7 +686,7 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
 @app.task(name="core.run_searxng_search")
 def run_searxng_search(job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
-    job = start_job(job)
+    job = start_job(job).job
     research_task_id = job.input.get("research_task_id")
     meeting_id = job.input.get("meeting_id")
     research_task = (
@@ -711,7 +736,7 @@ def run_searxng_search(job_id: str) -> dict:
             "meeting_id": job.input.get("meeting_id"),
             **result.data,
         }
-        job = succeed_job(job, output=output)
+        job = succeed_job(job, output=output).job
         if research_task:
             research_task.results.all().delete()
             rows = [
@@ -753,7 +778,7 @@ def run_searxng_search(job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("searxng")
-        job = fail_job(job, error)
+        job = fail_job(job, error).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -782,7 +807,7 @@ def run_searxng_search(job_id: str) -> dict:
         raise
     except Exception as exc:
         error = safe_error(exc)
-        job = fail_job(job, error)
+        job = fail_job(job, error).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -816,7 +841,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
     artifact = GeneratedArtifact.objects.select_related("workspace", "meeting").get(id=artifact_id)
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
     if job:
-        job = start_job(job)
+        job = start_job(job).job
     artifact.status = "processing"
     artifact.error_message = ""
     artifact.save(update_fields=["status", "error_message", "updated_at"])
@@ -839,7 +864,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         artifact.status = "ready"
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
         if job:
-            job = succeed_job(job, output={"artifact_id": artifact_id})
+            job = succeed_job(job, output={"artifact_id": artifact_id}).job
         scene = CanvasScene.objects.filter(artifact=artifact).order_by("-updated_at").first()
         emit_event(
             workspace=artifact.workspace,
@@ -855,7 +880,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -877,7 +902,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error)
+            job = fail_job(job, error).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
