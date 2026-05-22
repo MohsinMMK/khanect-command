@@ -1,6 +1,6 @@
 # Provider failure recovery
 
-Provider runtime state must stay honest for beta demos. `ProviderHealth` is source of truth for STT, LLM, and search readiness. `JobRun` is source of truth for queued/running/succeeded/failed/dead-letter work.
+Provider runtime state must stay honest for beta demos. `ProviderHealth` is source of truth for STT, LLM, search, embedding, artifact generation, and Agno workflow readiness. `JobRun` is source of truth for queued/running/succeeded/failed/dead-letter work.
 
 ## Observe provider state
 
@@ -19,7 +19,7 @@ curl -fsS http://localhost:8000/api/status/ | python -m json.tool
 
 Read these fields:
 
-- `providers[]`: per-provider `status`, `failure_count`, `circuit_open`, `circuit_open_until`, `has_error`.
+- `providers[]`: per-provider `status`, `failure_count`, `circuit_open`, `circuit_open_until`, `checked_at`, `has_error`. Expected global rows are `faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, and `agno`; missing rows appear as `unknown`.
 - `readiness.providers.status`: `ok`, `degraded`, or `unknown`.
 - `readiness.providers.degraded`: provider names blocking demo confidence.
 - `jobs.dead_letter_count` and `readiness.jobs.status`: failed work needing operator review.
@@ -45,10 +45,10 @@ Expected app behavior:
 2. Task records failed `JobRun`; final attempt becomes `dead_letter`.
 3. `ProviderHealth.failure_count` increments.
 4. Provider becomes `degraded`; when threshold reached, `down` with `circuit_open_until`.
-5. `/api/status/` remains honest: overall `degraded`, provider listed in `readiness.providers.degraded`.
+5. `/api/status/` remains honest: overall `degraded`, provider listed in `readiness.providers.degraded`; provider degradation does not make `/api/health/` fail.
 6. Later successful mocked/live call records provider `ok`, clears `failure_count`, clears `last_error`, and closes circuit.
 
-If circuit is open, wait until `circuit_open_until` passes before retrying live work unless approved operator action says otherwise.
+If circuit is open, app skips expensive provider work until `circuit_open_until` passes. Open-circuit skips do not increment `failure_count` or extend cooldown. Embedding falls back to deterministic local vectors; artifact and agent jobs fail safely with provider-unavailable messages. Workspace OpenAI health keys are stored as `openai:{workspace_id}` for isolation and are excluded from public/global status; authenticated output omits raw errors.
 
 ## Demo go/no-go
 

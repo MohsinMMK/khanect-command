@@ -133,7 +133,7 @@ class SummaryWorkflowTests(TestCase):
         provider_cls.return_value.generate.assert_not_called()
         self.assertEqual(summary.status, MeetingSummary.Status.FAILED)
         self.assertEqual(summary.job.status, JobRun.Status.FAILED)
-        self.assertIn("ollama circuit open", summary.error_message)
+        self.assertEqual(summary.error_message, "ollama provider temporarily unavailable")
         self.assertTrue(OutboxEvent.objects.filter(event_type="meeting.summary.failed", payload__summary_id=str(summary.id)).exists())
 
     def test_summary_task_rejects_mismatched_job_id(self):

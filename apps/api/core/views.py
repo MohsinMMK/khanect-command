@@ -889,6 +889,12 @@ class ProviderHealthViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ProviderHealthSerializer
     permission_classes = [IsAuthenticated]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return qs
+        return qs.exclude(provider__contains=":")
+
 
 def _safe_download_filename(title: str, extension: str) -> str:
     safe = "".join(char.lower() if char.isalnum() else "-" for char in title).strip("-")

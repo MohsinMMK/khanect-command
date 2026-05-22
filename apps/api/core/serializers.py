@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from django.contrib.auth import authenticate, get_user_model
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import (
@@ -405,10 +406,26 @@ class AiProviderSettingsSerializer(serializers.Serializer):
 
 
 class ProviderHealthSerializer(serializers.ModelSerializer):
+    has_error = serializers.SerializerMethodField()
+    circuit_open = serializers.SerializerMethodField()
+    display_provider = serializers.SerializerMethodField()
+
     class Meta:
         model = ProviderHealth
-        fields = ["provider", "status", "failure_count", "circuit_open_until", "last_error", "checked_at"]
+        fields = ["provider", "display_provider", "status", "failure_count", "circuit_open", "circuit_open_until", "has_error", "checked_at"]
         read_only_fields = fields
+
+    def get_has_error(self, obj) -> bool:
+        return bool(obj.last_error)
+
+    def get_circuit_open(self, obj) -> bool:
+        return bool(obj.circuit_open_until and obj.circuit_open_until > timezone.now())
+
+    def get_display_provider(self, obj) -> str:
+        provider = str(obj.provider)
+        if provider.startswith("openai:"):
+            return "openai"
+        return provider
 
 
 class OutboxEventSerializer(serializers.ModelSerializer):

@@ -23,7 +23,7 @@ Read these provider docs before beta demo or mode change:
 | Database | `/api/status/ readiness.database.status=ok` and release gate `health_status database=ok` | Release gate JSON, `Release gate summary` | `down`, migration errors, DB connection errors |
 | Redis | `/api/status/ readiness.redis.status=ok` | Release gate JSON | `down`, broker/channel layer errors |
 | Worker | `/api/status/ readiness.worker.status=ok`, `worker_count >= 1`, worker includes `outbox` queue | Release gate JSON, worker command/queue config | `degraded`, zero workers, missing `outbox` queue |
-| Providers | `readiness.providers.status=ok` or explicit accepted risk for `unknown` local/free provider | Provider readiness JSON | provider `degraded`/`down`, circuit open, unexpected unknown |
+| Providers | `readiness.providers.status=ok` or explicit accepted risk for `unknown` local/free provider (`faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, `agno`) | Provider readiness JSON from `/api/status/` (sanitized; no raw provider errors) | provider `degraded`/`down`, circuit open, unexpected unknown |
 | Jobs | `readiness.jobs.status=ok`, `dead_letter_count=0` | Release gate JSON | dead letters, growing queued backlog |
 | Outbox | `readiness.outbox.status=ok`, old backlog clears | `/api/status/` outbox fields, optional manual dispatch result | `degraded`, stale unpublished events, `last_error_count > 0` |
 | Backup/restore proof | Release gate `backup_restore` PASS from restore drill; status may stay `unknown` because app stores no proof record | Restore drill JSON, dump path, checksum, metadata, temp DB cleanup | skipped proof without risk acceptance, restore/catalog/checksum failure |

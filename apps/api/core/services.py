@@ -17,6 +17,7 @@ from .knowledge import build_pre_meeting_brief, embed_query, embed_texts, fallba
 from .agentic import AGENTIC_WORKFLOW_TYPES
 from .models import ActionItem, ApprovalRequest, AudioChunk, ContextChunk, GeneratedArtifact, JobRun, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace
 from .outbox import dispatch_event, meeting_id_for_event
+from .provider_health import ProviderCircuitOpen, assert_provider_available, record_provider_failure, record_provider_success, safe_provider_error
 
 
 def publish_event_after_commit(event: OutboxEvent) -> None:
@@ -373,11 +374,19 @@ def ingest_context(upload: UploadedContext) -> int:
     embeddings: list[list[float]]
     if settings.EMBEDDINGS_ENABLED:
         try:
+            assert_provider_available("embedding")
             embeddings = embed_texts(chunks)
-        except Exception as exc:
+            record_provider_success("embedding")
+        except ProviderCircuitOpen:
             embeddings = [fallback_embedding(text) for text in chunks]
             upload.brief_status = "degraded"
-            upload.pre_meeting_brief = f"{upload.name}: embedding provider unavailable; keyword and local fallback retrieval remain available. Error: {str(exc)[:240]}"
+            upload.pre_meeting_brief = f"{upload.name}: embedding provider temporarily unavailable; keyword and local fallback retrieval remain available."
+        except Exception as exc:
+            error = safe_provider_error(exc)
+            record_provider_failure("embedding", error)
+            embeddings = [fallback_embedding(text) for text in chunks]
+            upload.brief_status = "degraded"
+            upload.pre_meeting_brief = f"{upload.name}: embedding provider unavailable; keyword and local fallback retrieval remain available. Error: {error[:240]}"
         else:
             upload.brief_status = "ready"
             upload.pre_meeting_brief = build_pre_meeting_brief(title=upload.name, chunks=chunks)
@@ -405,8 +414,20 @@ def retrieve_context(workspace, query: str, *, limit: int = 5) -> list[dict]:
     if not query.strip() or limit <= 0:
         return []
     if ContextChunk.objects.filter(workspace=workspace, embedding__isnull=False).exists():
+        query_embedding = None
+        if settings.EMBEDDINGS_ENABLED:
+            try:
+                assert_provider_available("embedding")
+                query_embedding = embed_query(query)
+                record_provider_success("embedding")
+            except ProviderCircuitOpen:
+                query_embedding = fallback_embedding(query)
+            except Exception as exc:
+                record_provider_failure("embedding", safe_provider_error(exc))
+                query_embedding = fallback_embedding(query)
+        else:
+            query_embedding = fallback_embedding(query)
         try:
-            query_embedding = embed_query(query) if settings.EMBEDDINGS_ENABLED else fallback_embedding(query)
             chunks = (
                 ContextChunk.objects.filter(workspace=workspace, embedding__isnull=False)
                 .annotate(distance=CosineDistance("embedding", query_embedding))
