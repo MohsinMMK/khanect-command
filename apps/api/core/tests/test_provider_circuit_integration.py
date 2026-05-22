@@ -25,7 +25,7 @@ class ProviderCircuitIntegrationTests(TestCase):
     def make_job(self, *, provider: str, job_type: str, input_data: dict | None = None) -> JobRun:
         return JobRun.objects.create(workspace=self.workspace, provider=provider, job_type=job_type, input=input_data or {})
 
-    def open_health(self, provider: str) -> ProviderHealth:
+    def seed_open_circuit_health(self, provider: str) -> ProviderHealth:
         return ProviderHealth.objects.create(
             provider=provider,
             status=ProviderHealth.Status.DOWN,
@@ -74,7 +74,7 @@ class ProviderCircuitIntegrationTests(TestCase):
         self.assertGreater(health.circuit_open_until, timezone.now())
 
     def test_open_ollama_circuit_skips_provider_without_incrementing_health(self):
-        health = self.open_health("ollama")
+        health = self.seed_open_circuit_health("ollama")
         original_until = health.circuit_open_until
         job = self.make_job(provider="ollama", job_type="llm.summary", input_data={"meeting_id": str(self.meeting.id), "prompt": "Summarize"})
 
@@ -104,7 +104,7 @@ class ProviderCircuitIntegrationTests(TestCase):
 
     @override_settings(EMBEDDINGS_ENABLED=True)
     def test_open_embedding_circuit_falls_back_without_incrementing_health(self):
-        health = self.open_health("embedding")
+        health = self.seed_open_circuit_health("embedding")
         original_until = health.circuit_open_until
         upload = UploadedContext.objects.create(workspace=self.workspace, name="Notes", mime_type="text/plain", content="launch pricing context")
 
@@ -120,7 +120,7 @@ class ProviderCircuitIntegrationTests(TestCase):
         self.assertEqual(health.circuit_open_until, original_until)
 
     def test_open_artifacts_circuit_skips_generator_without_incrementing_health(self):
-        health = self.open_health("artifacts")
+        health = self.seed_open_circuit_health("artifacts")
         original_until = health.circuit_open_until
         artifact = GeneratedArtifact.objects.create(workspace=self.workspace, meeting=self.meeting, kind=GeneratedArtifact.Kind.CHART, title="Chart")
         job = self.make_job(provider="artifacts", job_type="artifact.chart", input_data={"artifact_id": str(artifact.id), "meeting_id": str(self.meeting.id)})
@@ -140,7 +140,7 @@ class ProviderCircuitIntegrationTests(TestCase):
         self.assertEqual(health.circuit_open_until, original_until)
 
     def test_open_agno_circuit_skips_planner_without_incrementing_health(self):
-        health = self.open_health("agno")
+        health = self.seed_open_circuit_health("agno")
         original_until = health.circuit_open_until
         with patch("core.tasks.run_agentic_workflow.apply_async"):
             workflow = request_agentic_workflow(workspace=self.workspace, meeting=self.meeting, workflow_type="war_room", prompt="Launch?")
