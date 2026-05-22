@@ -1,25 +1,31 @@
-# R001 Plan Review — Step 3: Harden JobRun retry/dead-letter transitions
+# R001 Plan Review — Step 3
 
 Verdict: REVISE
 
-## Blocking finding
+## Blocking issue
 
-1. Atomicity plan still incomplete for `succeed_job` / `fail_job`.
-   - Step 3 plan now says `start_job` refetches by id with `select_for_update` and returns `JobStartResult`.
-   - Task requirement says `JobRun` attempts/max attempts/status transitions must be atomic and observable.
-   - Current code has `succeed_job(job)` / `fail_job(job, ...)` mutating loaded model instances. Plan does not explicitly replace these with locked/guarded transitions.
-   - Risk: duplicate delivery can race: stale task can mark `succeeded` after newer retry, or final failure can overwrite terminal/success state.
+1. Missing attempt-token guard for stale duplicate completions.
 
-## Required plan update
+Plan says stale duplicate task completions must not overwrite `succeeded`, `dead_letter`, or newer attempt state, but helper contract only says `succeed_job`/`fail_job` lock row and guard by status. With no schema change, status guard cannot distinguish old attempt from current attempt.
 
-- State `succeed_job` and `fail_job`/`dead_letter_job` also refetch by id inside `transaction.atomic()` with `select_for_update` or conditional `UPDATE` guard.
-- Define allowed transitions:
-  - `succeed_job`: only `running -> succeeded`; terminal rows unchanged/no-op.
-  - `fail_job`: only active/nonterminal rows; `running -> failed` when `attempts < max_attempts`, `running -> dead_letter` when exhausted or `terminal=True`.
-  - stale/duplicate task finishing after newer state must not overwrite `succeeded` / `dead_letter` / newer attempt state.
-- State helpers return refreshed job plus transition metadata or no-op reason, and emit logs/events only when transition actually happens.
+Failure case:
+- attempt 1 starts, `attempts=1`, task hangs past stale threshold
+- duplicate/redelivery starts attempt 2, `attempts=2`, status `running`
+- old attempt 1 resumes and calls `succeed_job(job_id)`
+- helper sees `running` and can mark attempt 2 as `succeeded`
+
+Fix plan:
+- `JobStartResult` must include `attempt_number` captured after increment.
+- `succeed_job`, `fail_job`, and `dead_letter_job` must accept `expected_attempt` (or equivalent attempt token).
+- Atomic update/lock must require `job.attempts == expected_attempt` plus status guard before terminal mutation.
+- Tasks must pass `start_result.attempt_number` to all completion/failure helpers.
+- Stale completion with mismatched attempt must no-op + structured log reason, not emit success/failure events.
+- Tests must cover old attempt cannot overwrite newer running/succeeded/dead-letter state.
+
+No new DB field needed if `attempts` used as token.
 
 ## Non-blocking notes
 
-- Prior R001 gaps are fixed: explicit terminal helper preserves `max_attempts`; outbox max-attempts migration included; task `bind=True` retry-helper contract included; task branch rule for `JobStartResult` included; terminal/nonretryable test noted.
-- Keep outbox durable-state logic separate from Celery retry logic. Dispatcher must never delete failed/dead-letter rows.
+- Outbox migration plan sound: default/data migration to `max_attempts=10`, preserve terminal rows.
+- `start_job` stale-running policy sound for visibility, but duplicate domain side effects remain possible after stale retry. Tests should at least prove JobRun state not corrupted; separate idempotency controls can handle domain duplicates.
+- Keep nonretryable path explicit: force terminal dead-letter without lowering `max_attempts`; preserve policy observability.
