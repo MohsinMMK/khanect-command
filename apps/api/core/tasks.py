@@ -330,6 +330,8 @@ def process_meeting_command(self, command_id: str, job_id: str | None = None) ->
         from .commands import classify_command
 
         intent = classify_command(command.command_text)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         command.command_type = intent.command_type
         if intent.command_type == MeetingCommand.CommandType.SUMMARY_REFRESH:
             summary = request_summary_update(workspace=command.workspace, meeting=command.meeting, trigger="command", source=MeetingSummary.Source.MANUAL)
@@ -396,7 +398,7 @@ def process_meeting_command(self, command_id: str, job_id: str | None = None) ->
                 event_type="meeting.command.failed",
                 payload=payload,
             )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
 @app.task(name="core.run_agentic_workflow", bind=True)
@@ -420,17 +422,6 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
                 "agent_activity_count": len(workflow.metadata.get("agent_activity", [])) or existing_tool_count,
                 "approval_request_id": str(existing_approval.id) if existing_approval else None,
                 "memory_proposal_id": str(existing_memory.id) if existing_memory else None,
-            }
-        if workflow.status == "running" and job and job.status == JobRun.Status.RUNNING:
-            return {
-                "job_id": str(job.id),
-                "meeting_id": str(workflow.meeting_id),
-                "workflow_run_id": str(workflow.id),
-                "status": workflow.status,
-                "runtime": workflow.metadata.get("runtime", "pending"),
-                "agent_activity_count": existing_tool_count,
-                "approval_request_id": None,
-                "memory_proposal_id": None,
             }
         attempt = None
         if existing_tool_count:
@@ -459,6 +450,8 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
         except Exception as exc:
             record_provider_failure("agno", safe_provider_error(exc))
             raise
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("agno")
         activity = []
         for step in plan["steps"]:
@@ -552,6 +545,8 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("agno")
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         workflow.status = "failed"
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
@@ -564,9 +559,11 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
             event_type="workflow.run.failed",
             payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         workflow.status = "failed"
         workflow.metadata = {**workflow.metadata, "error": error[:4000]}
         workflow.save(update_fields=["status", "metadata", "updated_at"])
@@ -579,7 +576,7 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
             event_type="workflow.run.failed",
             payload={"job_id": str(job.id) if job else None, "meeting_id": str(workflow.meeting_id), "workflow_run_id": str(workflow.id), "status": workflow.status, "error": error},
         )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
 @app.task(name="core.update_meeting_summary", bind=True)
@@ -665,6 +662,8 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
             )
             model_name = "local-extractive-beta"
             metadata = {"provider_status": "disabled", "provider": "local_extractive"}
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         summary.summary_text = parsed["summary_text"]
         summary.key_points = parsed["key_points"]
         summary.open_questions = parsed["open_questions"]
@@ -704,6 +703,8 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
     except ProviderCircuitOpen:
         provider = "openai" if summary.workspace.ai_provider == Workspace.AiProvider.OPENAI else "ollama"
         error = provider_unavailable_message(provider)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
@@ -724,9 +725,11 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
             event_type="meeting.summary.failed",
             payload=payload,
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
+        if job and not _attempt_current(job, attempt):
+            return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         summary.status = MeetingSummary.Status.FAILED
         summary.error_message = error[:4000]
         summary.save(update_fields=["status", "error_message", "updated_at"])
@@ -747,7 +750,7 @@ def update_meeting_summary(self, summary_id: str, job_id: str | None = None) -> 
             event_type="meeting.summary.failed",
             payload=payload,
         )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
 @app.task(name="core.run_searxng_search", bind=True)
