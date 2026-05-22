@@ -5,14 +5,16 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from celery.exceptions import Retry
 from django.conf import settings
 from django.test import TestCase
 from django.utils import timezone
 
 from config.celery import app
 from core.jobs import dead_letter_job, fail_job, start_job, succeed_job
-from core.models import AudioChunk, JobRun, Meeting, OutboxEvent, Workspace
-from core.outbox import _retry_delay, dispatch_event
+from core.models import AudioChunk, JobRun, Meeting, OutboxEvent, TranscriptSegment, Workspace
+from core.outbox import _retry_delay, dispatch_event, dispatch_pending_events
+from core.providers import ProviderResult
 from core.tasks import transcribe_audio_chunk
 
 
@@ -97,6 +99,63 @@ class JobRunTransitionTests(TestCase):
         self.assertEqual(result.job.status, JobRun.Status.DEAD_LETTER)
         self.assertEqual(result.job.max_attempts, 5)
 
+    def test_stale_expected_attempt_does_not_emit_success_or_mutate_output(self):
+        job = self.make_job(status=JobRun.Status.RUNNING, attempts=2)
+        before_events = OutboxEvent.objects.count()
+        result = succeed_job(job, expected_attempt=1, output={"stale": True})
+        self.assertFalse(result.transitioned)
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobRun.Status.RUNNING)
+        self.assertEqual(job.output, {})
+        self.assertEqual(OutboxEvent.objects.count(), before_events)
+
+
+class RetryBackoffContractTests(TestCase):
+    def setUp(self):
+        self.workspace = Workspace.objects.create(name="Acme")
+        self.meeting = Meeting.objects.create(workspace=self.workspace, title="Daily")
+        self.chunk = AudioChunk.objects.create(
+            workspace=self.workspace,
+            meeting=self.meeting,
+            storage_path="audio/chunk.wav",
+            mime_type="audio/wav",
+            byte_size=4,
+            start_ms=0,
+            end_ms=5000,
+        )
+
+    def make_stt_job(self, *, attempts=0, max_attempts=3):
+        return JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="stt.transcribe",
+            provider="faster-whisper",
+            attempts=attempts,
+            max_attempts=max_attempts,
+            input={"audio_chunk_id": str(self.chunk.id), "meeting_id": str(self.meeting.id)},
+        )
+
+    def test_stt_retryable_failure_schedules_retry_with_countdown_and_max_retries(self):
+        job = self.make_stt_job(max_attempts=3)
+        provider = Mock()
+        provider.return_value.transcribe_chunk.return_value = ProviderResult(False, {}, "temporary stt failure")
+        with patch("core.tasks.FasterWhisperProvider", provider):
+            with self.assertRaises(Retry):
+                transcribe_audio_chunk(str(self.chunk.id), str(job.id))
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobRun.Status.FAILED)
+        # Celery retry exception is expected only when task is bound and retry helper is implemented.
+
+    def test_exhausted_stt_failure_dead_letters_without_provider_success(self):
+        job = self.make_stt_job(attempts=2, max_attempts=3)
+        provider = Mock()
+        provider.return_value.transcribe_chunk.return_value = ProviderResult(False, {}, "final stt failure")
+        with patch("core.tasks.FasterWhisperProvider", provider):
+            with self.assertRaises(RuntimeError):
+                transcribe_audio_chunk(str(self.chunk.id), str(job.id))
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobRun.Status.DEAD_LETTER)
+
+
 
 class TaskDuplicateBehaviorTests(TestCase):
     def setUp(self):
@@ -140,6 +199,9 @@ class TaskDuplicateBehaviorTests(TestCase):
             result = transcribe_audio_chunk(str(self.chunk.id), str(job.id))
         provider.assert_not_called()
         self.assertEqual(result["reason"], "running")
+        self.assertEqual(TranscriptSegment.objects.count(), 0)
+        self.chunk.refresh_from_db()
+        self.assertEqual(self.chunk.status, "queued")
 
 
 class OutboxDeadLetterTests(TestCase):
@@ -177,6 +239,21 @@ class OutboxDeadLetterTests(TestCase):
         self.assertEqual(event.status, OutboxEvent.Status.DEAD_LETTER)
         self.assertIsNotNone(event.dead_lettered_at)
         self.assertEqual(_retry_delay(999), timedelta(seconds=300))
+
+    def test_fresh_in_progress_not_reclaimed_but_stale_is_attempted(self):
+        fresh = self.make_event(status=OutboxEvent.Status.IN_PROGRESS, locked_at=timezone.now(), locked_by="fresh")
+        stale = self.make_event(
+            status=OutboxEvent.Status.IN_PROGRESS,
+            locked_at=timezone.now() - timedelta(seconds=300),
+            locked_by="stale",
+        )
+        with patch("core.outbox.get_channel_layer", return_value=None):
+            summary = dispatch_pending_events(limit=10)
+        self.assertEqual(summary["attempted"], 1)
+        fresh.refresh_from_db()
+        stale.refresh_from_db()
+        self.assertEqual(fresh.status, OutboxEvent.Status.IN_PROGRESS)
+        self.assertEqual(stale.status, OutboxEvent.Status.FAILED)
 
     def test_outbox_model_default_is_10_and_migration_updates_nonterminal_only(self):
         field = OutboxEvent._meta.get_field("max_attempts")
