@@ -13,7 +13,7 @@ from config.celery import app
 from .agentic import build_agentic_plan
 from .artifacts import generate_artifact_content
 from .jobs import fail_job, start_job, succeed_job, JobStartResult
-from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
+from .models import ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, MeetingCommand, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ResearchResult, ResearchTask, ToolCall, WorkflowRun, Workspace
 from .outbox import dispatch_pending_events
 from .logging import duration_ms, emit_structured, safe_error
 from .provider_health import ProviderCircuitOpen, assert_provider_available, provider_unavailable_message, record_provider_failure, record_provider_success, safe_provider_error
@@ -424,14 +424,14 @@ def run_agentic_workflow(self, workflow_id: str) -> dict:
                 "memory_proposal_id": str(existing_memory.id) if existing_memory else None,
             }
         attempt = None
-        if existing_tool_count:
-            ToolCall.objects.filter(workflow=workflow).delete()
         if job:
             start = start_job(job, category="agentic")
             if _should_skip_job(start):
                 return _skip_payload(start)
             job = start.job
             attempt = start.attempt_number
+        if existing_tool_count:
+            ToolCall.objects.filter(workflow=workflow).delete()
         workflow.status = "running"
         workflow.save(update_fields=["status", "updated_at"])
     emit_event(
@@ -807,6 +807,13 @@ def run_searxng_search(self, job_id: str) -> dict:
             record_provider_failure("searxng", result.error or "searxng search failed")
             raise RuntimeError(result.error or "searxng search failed")
         if job and not _attempt_current(job, attempt):
+            if tool_call:
+                tool_call.delete()
+            if workflow:
+                workflow.delete()
+            if research_task and research_task.status == ResearchTask.Status.RUNNING:
+                research_task.status = ResearchTask.Status.QUEUED
+                research_task.save(update_fields=["status", "updated_at"])
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("searxng")
         output = {
@@ -947,6 +954,9 @@ def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict
             record_provider_failure("artifacts", safe_provider_error(exc))
             raise
         if job and not _attempt_current(job, attempt):
+            artifact.status = "queued"
+            artifact.save(update_fields=["status", "updated_at"])
+            OutboxEvent.objects.filter(aggregate_type="artifact", aggregate_id=str(artifact.id), event_type="artifact.processing").delete()
             return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
         record_provider_success("artifacts")
         artifact.content_json = content

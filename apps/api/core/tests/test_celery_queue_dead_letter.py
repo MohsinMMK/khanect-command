@@ -12,10 +12,10 @@ from django.utils import timezone
 
 from config.celery import app
 from core.jobs import JobStartResult, dead_letter_job, fail_job, start_job, succeed_job
-from core.models import AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, OutboxEvent, ResearchTask, TranscriptSegment, Workspace
+from core.models import AudioChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, OutboxEvent, ResearchTask, ToolCall, TranscriptSegment, WorkflowRun, Workspace
 from core.outbox import _retry_delay, dispatch_event, dispatch_pending_events
 from core.providers import ProviderResult
-from core.tasks import _retry_after_failure, generate_artifact, process_meeting_command, run_searxng_search, transcribe_audio_chunk
+from core.tasks import _retry_after_failure, generate_artifact, process_meeting_command, run_agentic_workflow, run_searxng_search, transcribe_audio_chunk
 
 
 class CeleryQueueRoutingTests(TestCase):
@@ -296,6 +296,21 @@ class TaskDuplicateBehaviorTests(TestCase):
         running.refresh_from_db()
         self.assertEqual(running.status, JobRun.Status.DEAD_LETTER)
 
+    def test_artifact_retryable_failure_schedules_retry(self):
+        artifact = GeneratedArtifact.objects.create(workspace=self.workspace, meeting=self.meeting, kind=GeneratedArtifact.Kind.CHART, title="Chart", status="queued")
+        job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="artifact.chart",
+            provider="local-template",
+            max_attempts=2,
+            input={"meeting_id": str(self.meeting.id), "artifact_id": str(artifact.id)},
+        )
+        with patch("core.tasks.generate_artifact_content", side_effect=RuntimeError("temporary artifact failure")):
+            with self.assertRaises(Retry):
+                generate_artifact(str(artifact.id), str(job.id))
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobRun.Status.FAILED)
+
     def test_artifact_nonretryable_value_error_dead_letters_without_retry(self):
         artifact = GeneratedArtifact.objects.create(workspace=self.workspace, meeting=self.meeting, kind=GeneratedArtifact.Kind.CHART, title="Chart", status="queued")
         job = JobRun.objects.create(
@@ -310,6 +325,26 @@ class TaskDuplicateBehaviorTests(TestCase):
                 generate_artifact(str(artifact.id), str(job.id))
         job.refresh_from_db()
         self.assertEqual(job.status, JobRun.Status.DEAD_LETTER)
+
+    def test_agentic_fresh_running_duplicate_keeps_existing_tool_call(self):
+        job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="agentic.war_room",
+            provider="agno",
+            status=JobRun.Status.RUNNING,
+            attempts=1,
+            started_at=timezone.now(),
+            input={"meeting_id": str(self.meeting.id), "workflow_run_id": "pending"},
+        )
+        workflow = WorkflowRun.objects.create(workspace=self.workspace, meeting=self.meeting, job=job, workflow_type="war_room", status="running")
+        job.input = {"meeting_id": str(self.meeting.id), "workflow_run_id": str(workflow.id)}
+        job.save(update_fields=["input", "updated_at"])
+        tool = ToolCall.objects.create(workspace=self.workspace, meeting=self.meeting, workflow=workflow, job=job, tool_name="existing", status="running")
+        with patch("core.tasks.build_agentic_plan") as plan:
+            result = run_agentic_workflow(str(workflow.id))
+        plan.assert_not_called()
+        self.assertEqual(result["reason"], "running")
+        self.assertTrue(ToolCall.objects.filter(id=tool.id).exists())
 
     def test_stale_research_and_artifact_skip_initial_domain_mutations(self):
         research_job = JobRun.objects.create(
