@@ -16,7 +16,7 @@ from .logging import duration_ms, safe_error
 from .models import JobRun, OutboxEvent, ProviderHealth
 from .outbox import DEFAULT_LOCK_TIMEOUT_SECONDS
 
-EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "agno"]
+EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "embedding", "artifacts", "agno"]
 CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "outbox", "maintenance"]
 
 
@@ -64,7 +64,7 @@ def provider_statuses() -> list[dict[str, Any]]:
     for provider in EXPECTED_PROVIDERS:
         row = rows.get(provider)
         if not row:
-            payload.append({"provider": provider, "status": "unknown", "failure_count": 0, "circuit_open": False, "checked_at": None})
+            payload.append({"provider": provider, "status": "unknown", "failure_count": 0, "circuit_open": False, "circuit_open_until": None, "checked_at": None, "has_error": False})
             continue
         circuit_open = bool(row.circuit_open_until and row.circuit_open_until > timezone.now())
         payload.append(

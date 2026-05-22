@@ -29,6 +29,7 @@ Rationale: Hostinger target is CPU-only (2 vCPU / 8 GB RAM, no GPU). Current pro
 - Ollama request failure returns provider status `degraded`; caller marks `ProviderHealth` failure and `JobRun` failed/dead-letter according to retries.
 - SearXNG request failure returns provider status `degraded`; caller marks `ProviderHealth` failure and `JobRun` failed/dead-letter according to retries.
 - UI/status must present degraded provider state honestly; do not market GPU-speed or paid-API latency.
+- `/api/health/` stays lightweight database liveness. `/api/status/` carries sanitized provider readiness and can be `degraded` while HTTP remains 200 when core dependencies are up.
 
 ## Resource assumptions
 

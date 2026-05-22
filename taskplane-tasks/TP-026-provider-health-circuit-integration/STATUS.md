@@ -88,7 +88,7 @@ Open-circuit behavior:
 
 ## Step 3: Surface honest provider status
 
-- [ ] Update status/health output safely
+- [x] Update status/health output safely
 
 **Step 3 implementation plan (R001):**
 - `core/status.py`: set `EXPECTED_PROVIDERS` to `faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, `agno`; public/global status excludes scoped `openai:{workspace_id}` rows.
@@ -98,8 +98,8 @@ Open-circuit behavior:
 - Authenticated provider-health endpoint excludes scoped provider rows containing `:` for non-staff users; staff/admin can see internal `provider` keys plus `display_provider`, still without raw errors. Public/global readiness remains limited to `EXPECTED_PROVIDERS`.
 - `/api/health/` remains DB-only/liveness semantics and provider health does not affect HTTP status. `/api/status/` remains HTTP 200 for provider degraded/down; only core dependency down should return unavailable if view currently does so.
 - Docs: update provider failure recovery for embedding/artifacts/Agno, circuit-open meaning, unknown expected rows, public health vs detailed status, scoped OpenAI privacy; check `provider-runtime-mode.md` and `beta-operations-readiness.md` for stale status semantics.
-- [ ] Keep public health suitable for uptime checks
-- [ ] Document degraded/down interpretation
+- [x] Keep public health suitable for uptime checks
+- [x] Document degraded/down interpretation
 
 ## Step 4: Add integration tests
 
@@ -151,3 +151,4 @@ Open-circuit behavior:
 | 2026-05-22 09:20 | Review R001 | code Step 2: APPROVE |
 | 2026-05-22 09:21 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 09:22 | Review R001 | plan Step 3: REVISE |
+| 2026-05-22 09:23 | Review R001 | plan Step 3: APPROVE |
