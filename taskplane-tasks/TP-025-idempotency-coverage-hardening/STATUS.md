@@ -20,9 +20,9 @@
 - [x] Define replay/conflict/in-progress semantics
 - [x] Decide schema/index changes
 - [ ] Plan review complete
-- [ ] R001.2 define expired-lock recovery and atomic reservation details
-- [ ] R001.2 define response cache policy and async duplicate suppression
-- [ ] R001.2 define canonical hash inputs, key validation, and endpoint/test target list
+- [x] R001.2 define expired-lock recovery and atomic reservation details
+- [x] R001.2 define response cache policy and async duplicate suppression
+- [x] R001.2 define canonical hash inputs, key validation, and endpoint/test target list
 - [x] R001 define missing-key, active-workspace, null-workspace behavior
 - [x] R001 define in-progress TTL/recovery and atomic finalize pattern
 - [x] R001 define stable payload hashing and async replay freshness semantics
@@ -56,15 +56,17 @@
 
 ## Idempotency Contract
 
-### Key sources
+### Key sources and endpoint targets
 
-| Path | Required key source |
+| Path / view target | Required key source |
 |------|---------------------|
-| Commands | `Idempotency-Key` header on `POST /api/meetings/{id}/commands/` |
-| Audio chunks | `Idempotency-Key` header on multipart `POST /api/audio-chunks/`; client should use meeting/session chunk ordinal or capture UUID. |
-| Transcript chunks | `Idempotency-Key` header on `POST /api/transcript-segments/`; client should use meeting/session segment ordinal or capture UUID. |
-| Artifact jobs | `Idempotency-Key` header on `POST /api/artifacts/`. |
-| Generic job creation | `Idempotency-Key` header on `POST /api/meetings/{id}/generate/`, `research/`, and `agentic-workflows/`. |
+| `MeetingViewSet.commands` / `POST /api/meetings/{id}/commands/` | `Idempotency-Key` header |
+| `AudioChunkViewSet.create` / multipart `POST /api/audio-chunks/` | `Idempotency-Key` header; client should use stable meeting/session chunk ordinal or capture UUID. |
+| `TranscriptSegmentViewSet.create` / `POST /api/transcript-segments/` | `Idempotency-Key` header; client should use stable meeting/session segment ordinal or capture UUID. |
+| `GeneratedArtifactViewSet.create` / `POST /api/artifacts/` | `Idempotency-Key` header |
+| `MeetingViewSet.generate` / `POST /api/meetings/{id}/generate/` | `Idempotency-Key` header |
+| `MeetingViewSet.research` / `POST /api/meetings/{id}/research/` | `Idempotency-Key` header |
+| `MeetingViewSet.agentic_workflows` / `POST /api/meetings/{id}/agentic-workflows/` | `Idempotency-Key` header |
 
 ### Scope rules
 
@@ -76,19 +78,35 @@ Required MVP write paths must reject missing `Idempotency-Key` with HTTP 428 `Id
 
 ### Replay/conflict/in-progress semantics
 
-First request reserves key with `locked_until`, performs write, enqueues async work after DB commit, and stores JSON response for replay. Exact duplicate returns original response/status and must not create extra domain rows, jobs, outbox events, or Celery enqueues. Same key with different canonical payload hash returns HTTP 409. Concurrent duplicate before response capture returns HTTP 409 `Idempotency-Key request is still in progress`; client retries later with same key. If `locked_until` expires before response capture, next identical retry may take over and run request again; service/view logic must be duplicate-safe enough for required paths or return current existing resource where available.
+First request atomically reserves key with `locked_until = now + 10 minutes` and attaches the row to the request. Reservation uses row-level lock/conditional update: create when absent, reuse only when same hash and `response_status` is set, return in-progress while unexpired, or reclaim only when `response_status is null` and `locked_until < now`. No lock renewal for MVP; required writes should finish quickly and heavy work stays async. Exact duplicate returns stored response/status and must not create extra domain rows, jobs, outbox events, or Celery enqueues. Same key with different canonical payload hash returns HTTP 409. Concurrent duplicate before response capture returns HTTP 409 `Idempotency-Key request is still in progress`; client retries later with same key.
+
+### Expired-lock recovery
+
+Expired locks represent requests that did not commit/finalize. Required write views finalize idempotency inside the same `transaction.atomic()` block as domain rows, jobs, and outbox events, before `on_commit` enqueue registration. Therefore a committed required write has replay data; an unfinalized expired lock is safe to reclaim because its transaction did not complete. If a required view cannot finalize inside its transaction, it must not be added to required coverage.
 
 ### Atomic finalize pattern
 
-Middleware owns HTTP key reservation/replay. Step 2 should wrap required view writes in `transaction.atomic()` where missing and defer Celery enqueue with `transaction.on_commit()`. Response capture remains middleware-level after view commit, but `locked_until` prevents permanent stuck keys and tests must prove replay does not duplicate rows/events/enqueues for normal successful retries.
+Middleware owns HTTP key reservation/replay/missing-key checks. Required views/services wrap key finalization + domain write + `JobRun` + `OutboxEvent` in one `transaction.atomic()` block and clear `locked_until` while setting `response_status`/`response_body` before commit. Celery enqueue uses `transaction.on_commit()` only after finalized response is stored. Middleware response capture remains fallback for non-required idempotent JSON paths.
 
-### Stable payload hashing
+### Stable payload hashing and key validation
 
-JSON required paths hash a canonical JSON representation after parsing when possible, falling back to raw body only for invalid/non-JSON requests. Multipart audio hashes method/path plus validated form fields and uploaded file name/size/content SHA-256, ignoring multipart boundary bytes so equivalent retries do not false-conflict.
+`Idempotency-Key` must be 1-160 printable non-whitespace characters after stripping; blank/overlong/malformed keys return HTTP 400. Canonical hash includes method, path, sorted query params, content type family, and behavior-affecting body. JSON required paths hash parsed canonical JSON when possible, falling back to raw body only for invalid/non-JSON requests. Multipart audio hashes method/path/query plus validated form fields and uploaded file name/size/content SHA-256, ignoring multipart boundary bytes so equivalent retries do not false-conflict.
+
+### Test targets
+
+Coverage must include duplicate replay, missing key, incompatible payload conflict, active-workspace/no-null-key behavior, and no duplicate domain rows/jobs/outbox/enqueues for command, transcript/audio where implemented, artifact, and generic job creation paths.
 
 ### Async replay freshness
 
 Replay returns stored first response snapshot and status. For async resources, clients must follow returned command/job/artifact/audio/transcript ids with GET or meeting snapshot to observe current status. Replay is about duplicate suppression, not live status refresh.
+
+### Response cache and failure policy
+
+Required write paths cache only successful `2xx`/`201`/`202` responses after domain write succeeds. Missing-key/no-workspace validation happens before key creation. Other validation/permission/client errors delete or release the reserved key so corrected requests may use a fresh or same key without stuck rows. Unexpected `5xx` responses are never cached; middleware clears the unfinalized key so retry can run again. Body-hash conflicts remain deterministic `409` and do not mutate existing completed keys.
+
+### Async duplicate suppression
+
+For commands/audio/artifacts/generic job paths, first successful request stores response body containing created resource ids before enqueue. Replay is served by middleware and never enters view/service code, so no duplicate `JobRun`, domain row, outbox event, file write, or Celery enqueue occurs. Tests must assert object counts and mocked enqueue calls stay at one for replay.
 
 ### Schema/index decision
 
