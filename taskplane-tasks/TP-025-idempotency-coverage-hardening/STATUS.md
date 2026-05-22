@@ -51,8 +51,8 @@
 - [x] Cover duplicate audio/transcript chunk submission where implemented
 - [x] Cover duplicate artifact/job creation
 - [x] Cover incompatible payload/scope conflict
-- [ ] R001 code Step3 assert generic job replay outbox/domain counts
-- [ ] R001 code Step3 assert audio replay/conflict writes only one stored file
+- [x] R001 code Step3 assert generic job replay outbox/domain counts
+- [x] R001 code Step3 assert audio replay/conflict writes only one stored file
 
 ## Step 4: Verification
 

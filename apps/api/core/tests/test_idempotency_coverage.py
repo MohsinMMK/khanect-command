@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from tempfile import mkdtemp
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 
-from core.models import AudioChunk, GeneratedArtifact, IdempotencyKey, JobRun, Meeting, MeetingCommand, OutboxEvent, TranscriptSegment, WorkflowRun, Workspace
+from core.models import AudioChunk, GeneratedArtifact, IdempotencyKey, JobRun, Meeting, MeetingCommand, OutboxEvent, ResearchTask, TranscriptSegment, WorkflowRun, Workspace
 
 
 @override_settings(MEDIA_ROOT=mkdtemp(prefix="idempotency-coverage-media-"))
@@ -85,6 +87,8 @@ class IdempotencyCoverageTests(TestCase):
         self.assertEqual(AudioChunk.objects.count(), 1)
         self.assertEqual(JobRun.objects.filter(job_type="stt.transcribe").count(), 1)
         self.assertEqual(OutboxEvent.objects.filter(event_type="audio_chunk.queued").count(), 1)
+        self.assertTrue(Path(chunk.storage_path).exists())
+        self.assertEqual(len([path for path in Path(settings.MEDIA_ROOT).rglob("*") if path.is_file()]), 1)
         apply_async.assert_called_once_with(args=[str(chunk.id), str(JobRun.objects.get(input__audio_chunk_id=str(chunk.id)).id)], queue="stt")
 
     def test_artifact_replay_keeps_single_artifact_job_outbox_and_enqueue(self):
@@ -106,11 +110,11 @@ class IdempotencyCoverageTests(TestCase):
 
     def test_generic_job_replay_for_generate_research_and_agentic_workflows(self):
         cases = [
-            (f"/api/meetings/{self.meeting.id}/generate/", {"prompt": "Summarize", "purpose": "summary"}, "core.tasks.generate_with_ollama.apply_async", "llm.summary"),
-            (f"/api/meetings/{self.meeting.id}/research/", {"query": "cpu whisper", "max_results": 2}, "core.tasks.run_searxng_search.apply_async", "research.search"),
-            (f"/api/meetings/{self.meeting.id}/agentic-workflows/", {"workflow_type": "war_room", "prompt": "Launch?"}, "core.tasks.run_agentic_workflow.apply_async", "agentic.war_room"),
+            (f"/api/meetings/{self.meeting.id}/generate/", {"prompt": "Summarize", "purpose": "summary"}, "core.tasks.generate_with_ollama.apply_async", "llm.summary", "llm.queued"),
+            (f"/api/meetings/{self.meeting.id}/research/", {"query": "cpu whisper", "max_results": 2}, "core.tasks.run_searxng_search.apply_async", "research.search", "research.queued"),
+            (f"/api/meetings/{self.meeting.id}/agentic-workflows/", {"workflow_type": "war_room", "prompt": "Launch?"}, "core.tasks.run_agentic_workflow.apply_async", "agentic.war_room", "workflow.run.queued"),
         ]
-        for index, (path, payload, patch_path, job_type) in enumerate(cases):
+        for index, (path, payload, patch_path, job_type, event_type) in enumerate(cases):
             with self.subTest(path=path):
                 with patch(patch_path) as apply_async:
                     with self.captureOnCommitCallbacks(execute=True):
@@ -120,6 +124,13 @@ class IdempotencyCoverageTests(TestCase):
                 self.assertEqual(second.status_code, 202)
                 self.assertEqual(first.json()["id"], second.json()["id"])
                 self.assertEqual(JobRun.objects.filter(job_type=job_type).count(), 1)
+                self.assertEqual(OutboxEvent.objects.filter(event_type=event_type).count(), 1)
+                if job_type == "research.search":
+                    self.assertEqual(ResearchTask.objects.count(), 1)
+                    self.assertEqual(ResearchTask.objects.get().job_id, JobRun.objects.get(job_type=job_type).id)
+                if job_type == "agentic.war_room":
+                    self.assertEqual(WorkflowRun.objects.count(), 1)
+                    self.assertEqual(str(WorkflowRun.objects.get().id), first.json()["id"])
                 apply_async.assert_called_once()
 
     def test_json_and_multipart_conflicts_do_not_duplicate_work(self):
@@ -145,6 +156,7 @@ class IdempotencyCoverageTests(TestCase):
         self.assertEqual(audio_first.status_code, 201)
         self.assertEqual(audio_conflict.status_code, 409)
         self.assertEqual(AudioChunk.objects.count(), 1)
+        self.assertEqual(len([path for path in Path(settings.MEDIA_ROOT).rglob("*") if path.is_file()]), 1)
 
     def test_missing_malformed_no_workspace_and_client_error_release(self):
         missing = self.client.post(
