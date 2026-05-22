@@ -11,11 +11,11 @@ from django.test import TestCase
 from django.utils import timezone
 
 from config.celery import app
-from core.jobs import dead_letter_job, fail_job, start_job, succeed_job
-from core.models import AudioChunk, JobRun, Meeting, OutboxEvent, TranscriptSegment, Workspace
+from core.jobs import JobStartResult, dead_letter_job, fail_job, start_job, succeed_job
+from core.models import AudioChunk, JobRun, Meeting, MeetingCommand, OutboxEvent, TranscriptSegment, Workspace
 from core.outbox import _retry_delay, dispatch_event, dispatch_pending_events
 from core.providers import ProviderResult
-from core.tasks import transcribe_audio_chunk
+from core.tasks import _retry_after_failure, process_meeting_command, transcribe_audio_chunk
 
 
 class CeleryQueueRoutingTests(TestCase):
@@ -134,6 +134,21 @@ class RetryBackoffContractTests(TestCase):
             input={"audio_chunk_id": str(self.chunk.id), "meeting_id": str(self.meeting.id)},
         )
 
+    def test_retry_helper_uses_category_countdown_and_max_retries(self):
+        cases = [("stt", 10, 3), ("llm", 5, 2), ("research", 30, 3), ("artifacts", 10, 2)]
+        for category, countdown, max_attempts in cases:
+            with self.subTest(category=category):
+                job = self.make_stt_job(max_attempts=max_attempts)
+                start = start_job(job, category=category)
+                failed = fail_job(job, "temporary", expected_attempt=start.attempt_number).job
+                task = Mock()
+                task.retry.side_effect = Retry("scheduled")
+                with self.assertRaises(Retry):
+                    _retry_after_failure(task, failed, RuntimeError("temporary"), category)
+                task.retry.assert_called_once()
+                self.assertEqual(task.retry.call_args.kwargs["countdown"], countdown)
+                self.assertEqual(task.retry.call_args.kwargs["max_retries"], max_attempts - 1)
+
     def test_stt_retryable_failure_schedules_retry_with_countdown_and_max_retries(self):
         job = self.make_stt_job(max_attempts=3)
         provider = Mock()
@@ -143,7 +158,6 @@ class RetryBackoffContractTests(TestCase):
                 transcribe_audio_chunk(str(self.chunk.id), str(job.id))
         job.refresh_from_db()
         self.assertEqual(job.status, JobRun.Status.FAILED)
-        # Celery retry exception is expected only when task is bound and retry helper is implemented.
 
     def test_exhausted_stt_failure_dead_letters_without_provider_success(self):
         job = self.make_stt_job(attempts=2, max_attempts=3)
@@ -202,6 +216,46 @@ class TaskDuplicateBehaviorTests(TestCase):
         self.assertEqual(TranscriptSegment.objects.count(), 0)
         self.chunk.refresh_from_db()
         self.assertEqual(self.chunk.status, "queued")
+
+    def test_stale_attempt_success_path_skips_provider_domain_and_outbox(self):
+        job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="stt.transcribe",
+            provider="faster-whisper",
+            status=JobRun.Status.RUNNING,
+            attempts=2,
+            started_at=timezone.now(),
+            input={"audio_chunk_id": str(self.chunk.id), "meeting_id": str(self.meeting.id)},
+        )
+        stale = JobStartResult(job=job, started=True, reason="started", attempt_number=1)
+        before_events = OutboxEvent.objects.count()
+        with patch("core.tasks.start_job", return_value=stale), patch("core.tasks.FasterWhisperProvider") as provider:
+            result = transcribe_audio_chunk(str(self.chunk.id), str(job.id))
+        provider.assert_not_called()
+        self.assertEqual(result["reason"], "attempt_mismatch")
+        self.assertEqual(TranscriptSegment.objects.count(), 0)
+        self.assertEqual(OutboxEvent.objects.count(), before_events)
+        self.chunk.refresh_from_db()
+        self.assertEqual(self.chunk.status, "queued")
+
+    def test_nonretryable_command_mismatch_dead_letters_without_retry(self):
+        command = MeetingCommand.objects.create(
+            workspace=self.workspace,
+            meeting=self.meeting,
+            command_text="summarize",
+        )
+        job = JobRun.objects.create(
+            workspace=self.workspace,
+            job_type="command.process",
+            provider="local-command-router",
+            max_attempts=3,
+            input={"meeting_id": str(self.meeting.id), "command_id": "wrong"},
+        )
+        with self.assertRaises(RuntimeError):
+            process_meeting_command(str(command.id), str(job.id))
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobRun.Status.DEAD_LETTER)
+        self.assertEqual(job.max_attempts, 3)
 
 
 class OutboxDeadLetterTests(TestCase):

@@ -43,6 +43,30 @@ def _skip_payload(start: JobStartResult) -> dict:
     }
 
 
+RETRY_COUNTDOWNS = {
+    "stt": [10, 30],
+    "llm": [5],
+    "research": [30, 120],
+    "artifacts": [10],
+}
+
+
+def _attempt_current(job: JobRun | None, attempt: int | None) -> bool:
+    if job is None or attempt is None:
+        return True
+    return JobRun.objects.filter(id=job.id, status=JobRun.Status.RUNNING, attempts=attempt).exists()
+
+
+def _retry_after_failure(task, job: JobRun | None, exc: Exception, category: str):
+    if job is None or job.status == JobRun.Status.DEAD_LETTER:
+        raise exc
+    countdowns = RETRY_COUNTDOWNS.get(category, [])
+    if not countdowns or job.attempts >= job.max_attempts:
+        raise exc
+    countdown = countdowns[min(max(job.attempts - 1, 0), len(countdowns) - 1)]
+    raise task.retry(exc=exc, countdown=countdown, max_retries=max(job.max_attempts - 1, 0))
+
+
 @task_prerun.connect
 def log_task_started(sender=None, task_id=None, task=None, args=None, kwargs=None, **extra):
     task_name = getattr(sender, "name", None) or getattr(task, "name", None) or "unknown"
@@ -77,8 +101,8 @@ def dispatch_outbox_events(limit: int | None = None) -> dict:
     return dispatch_pending_events(limit=dispatch_limit)
 
 
-@app.task(name="core.transcribe_audio_chunk")
-def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.transcribe_audio_chunk", bind=True)
+def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None) -> dict:
     audio_chunk = AudioChunk.objects.select_related("workspace", "meeting").get(id=audio_chunk_id)
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
     start = start_job(job, category="stt") if job else None
@@ -86,6 +110,8 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
         return _skip_payload(start)
     job = _job_from_start(start) if start else None
     attempt = start.attempt_number if start else None
+    if job and not _attempt_current(job, attempt):
+        return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}
     try:
         assert_provider_available("faster-whisper")
         try:
@@ -154,7 +180,7 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "stt")
     except Exception as exc:
         error = safe_provider_error(exc)
         audio_chunk.status = "failed"
@@ -176,11 +202,11 @@ def transcribe_audio_chunk(audio_chunk_id: str, job_id: str | None = None) -> di
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "stt")
 
 
-@app.task(name="core.generate_with_ollama")
-def generate_with_ollama(job_id: str) -> dict:
+@app.task(name="core.generate_with_ollama", bind=True)
+def generate_with_ollama(self, job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
     start = start_job(job, category="llm")
     if _should_skip_job(start):
@@ -229,7 +255,7 @@ def generate_with_ollama(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "llm")
     except Exception as exc:
         error = safe_error(exc)
         job = fail_job(job, error, expected_attempt=attempt).job
@@ -245,7 +271,7 @@ def generate_with_ollama(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "llm")
 
 
 @app.task(name="core.process_meeting_command")
@@ -254,6 +280,9 @@ def process_meeting_command(command_id: str, job_id: str | None = None) -> dict:
         command = MeetingCommand.objects.select_for_update().select_related("workspace", "meeting").get(id=command_id)
         job = JobRun.objects.filter(id=job_id or command.job_id).first()
         if job and (job.workspace_id != command.workspace_id or str(job.input.get("meeting_id")) != str(command.meeting_id) or str(job.input.get("command_id")) != str(command.id)):
+            start = start_job(job, category="command")
+            if start.started:
+                fail_job(job, "command job does not match command", expected_attempt=start.attempt_number, terminal=True)
             raise RuntimeError("command job does not match command")
         if command.status in [MeetingCommand.Status.COMPLETED, MeetingCommand.Status.UNSUPPORTED] and (job is None or job.status == JobRun.Status.SUCCEEDED):
             return {"job_id": str(job.id) if job else None, "meeting_id": str(command.meeting_id), "command_id": str(command.id), "command": serialize_command_payload(command)}
@@ -683,10 +712,14 @@ def update_meeting_summary(summary_id: str, job_id: str | None = None) -> dict:
         raise
 
 
-@app.task(name="core.run_searxng_search")
-def run_searxng_search(job_id: str) -> dict:
+@app.task(name="core.run_searxng_search", bind=True)
+def run_searxng_search(self, job_id: str) -> dict:
     job = JobRun.objects.select_related("workspace").get(id=job_id)
-    job = start_job(job).job
+    start = start_job(job, category="research")
+    if _should_skip_job(start):
+        return _skip_payload(start)
+    job = start.job
+    attempt = start.attempt_number
     research_task_id = job.input.get("research_task_id")
     meeting_id = job.input.get("meeting_id")
     research_task = (
@@ -778,7 +811,7 @@ def run_searxng_search(job_id: str) -> dict:
         return output
     except ProviderCircuitOpen:
         error = provider_unavailable_message("searxng")
-        job = fail_job(job, error).job
+        job = fail_job(job, error, expected_attempt=attempt).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -804,10 +837,10 @@ def run_searxng_search(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "research")
     except Exception as exc:
         error = safe_error(exc)
-        job = fail_job(job, error).job
+        job = fail_job(job, error, expected_attempt=attempt).job
         if research_task:
             research_task.status = ResearchTask.Status.FAILED
             research_task.error_message = error[:4000]
@@ -833,15 +866,18 @@ def run_searxng_search(job_id: str) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "research")
 
 
-@app.task(name="core.generate_artifact")
-def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
+@app.task(name="core.generate_artifact", bind=True)
+def generate_artifact(self, artifact_id: str, job_id: str | None = None) -> dict:
     artifact = GeneratedArtifact.objects.select_related("workspace", "meeting").get(id=artifact_id)
     job = JobRun.objects.filter(id=job_id).first() if job_id else None
-    if job:
-        job = start_job(job).job
+    start = start_job(job, category="artifacts") if job else None
+    if start and _should_skip_job(start):
+        return _skip_payload(start)
+    job = start.job if start else None
+    attempt = start.attempt_number if start else None
     artifact.status = "processing"
     artifact.error_message = ""
     artifact.save(update_fields=["status", "error_message", "updated_at"])
@@ -864,7 +900,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         artifact.status = "ready"
         artifact.save(update_fields=["content_json", "file_path", "status", "updated_at"])
         if job:
-            job = succeed_job(job, output={"artifact_id": artifact_id}).job
+            job = succeed_job(job, expected_attempt=attempt, output={"artifact_id": artifact_id}).job
         scene = CanvasScene.objects.filter(artifact=artifact).order_by("-updated_at").first()
         emit_event(
             workspace=artifact.workspace,
@@ -880,7 +916,7 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error).job
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -895,14 +931,14 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, RuntimeError(error), "artifacts")
     except Exception as exc:
         error = safe_error(exc)
         artifact.status = "failed"
         artifact.error_message = error
         artifact.save(update_fields=["status", "error_message", "updated_at"])
         if job:
-            job = fail_job(job, error).job
+            job = fail_job(job, error, expected_attempt=attempt).job
         emit_event(
             workspace=artifact.workspace,
             aggregate_type="artifact",
@@ -917,4 +953,4 @@ def generate_artifact(artifact_id: str, job_id: str | None = None) -> dict:
                 "error": error,
             },
         )
-        raise
+        _retry_after_failure(self, job, exc, "artifacts")
