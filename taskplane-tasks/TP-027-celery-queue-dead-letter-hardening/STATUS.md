@@ -1,7 +1,7 @@
 # TP-027: Celery Queue and Dead-Letter Hardening — Status
 
 **Status:** ✅ Complete
-**Iteration:** 1
+**Iteration:** 2
 **Current Step:** Step 6: Delivery
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
@@ -88,7 +88,7 @@
 
 - [x] Update operations docs if affected
 - [x] Record remaining default-queue tasks
-- [x] Create `.DONE`
+- [x] Confirm `.DONE` creation is runtime-owned (worker did not create/touch it)
 
 ## Reviews
 
@@ -159,3 +159,8 @@
 | 2026-05-22 11:51 | Review R001 | plan Step 5: REVISE |
 | 2026-05-22 11:52 | Review R001 | plan Step 5: APPROVE |
 | 2026-05-22 11:56 | Review R001 | code Step 5: APPROVE |
+
+| 2026-05-22 12:00 | Exit intercept close | Supervisor directed session close: "close" |
+| 2026-05-22 12:00 | Worker iter 1 | done in 5375s, tools: 429 |
+| 2026-05-22 12:00 | No progress | Iteration 1: 0 new checkboxes (1/3 stall limit) |
+| 2026-05-22 12:00 | Step 0 started | Preflight |
