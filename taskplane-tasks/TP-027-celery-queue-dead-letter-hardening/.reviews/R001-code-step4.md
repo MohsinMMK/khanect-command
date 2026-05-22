@@ -4,29 +4,18 @@ Verdict: REVISE
 
 ## Findings
 
-### 1. Retry/backoff contract still under-tested
+### 1. Stale worker can still mutate domain state after provider returns
 Severity: High
 
-`apps/api/core/tests/test_celery_queue_dead_letter.py:137` only asserts `Retry` is raised for STT. It never verifies `self.retry(...)` countdown or `max_retries`, and it has no LLM/research/artifact coverage despite Step 4 matrix requiring all four categories. Test can pass with wrong backoff table or wrong retry cap.
+`apps/api/core/tasks.py:130-156` creates `TranscriptSegment`, marks `AudioChunk` transcribed, and emits `audio_chunk.transcribed` even if `succeed_job(... expected_attempt=attempt)` no-ops because newer attempt already owns job. New test `test_stale_attempt_success_path_skips_provider_domain_and_outbox` only patches `start_job` to stale attempt, so `_attempt_current` exits before provider call. It does not cover real race: old attempt starts current, newer retry starts while old provider call runs, old provider returns success, then stale completion mutates domain before `succeed_job` rejection.
 
-Fix: patch bound task retry path/helper and assert `countdown` + `max_retries` for STT, LLM, research, artifacts; assert exhausted attempt does not retry and leaves `dead_letter`.
+Same pattern exists failure path: stale worker can mark chunk failed, emit `stt.failed`, and `_retry_after_failure` may schedule retry after `fail_job` returned `attempt_mismatch`.
 
-### 2. Stale task completion side effects not protected by tests
-Severity: High
-
-`apps/api/core/tests/test_celery_queue_dead_letter.py:102` covers `succeed_job(...)` helper no-op only. It does not execute representative task stale-success path. Current `transcribe_audio_chunk` creates `TranscriptSegment`, mutates `AudioChunk`, and emits `audio_chunk.transcribed` before `succeed_job(...)` can reject stale `expected_attempt`, so stale workers can still create domain side effects while JobRun transition no-ops. Step 4 required no domain mutation/event on stale attempt.
-
-Fix: add task-level stale-attempt test: running job `attempts=2`, old worker attempt `1`, provider returns success, assert no `TranscriptSegment`, no `AudioChunk` transcribed mutation, no outbox event, and job remains running/newer attempt owned.
-
-### 3. Nonretryable task path missing
-Severity: Medium
-
-Step 4 matrix requires validation/mismatch/nonretryable path: no provider call, no Celery retry, terminal `dead_letter`. New tests only cover retryable STT failure and duplicate skips. No command/job mismatch or validation path proves nonretryable errors bypass retry and become terminal.
-
-Fix: add representative nonretryable task test (command/job mismatch or validation failure) with retry mocked; assert retry not called, provider not called, `JobRun.status == dead_letter`.
+Fix: after provider returns and before domain mutation/event/retry, re-check current attempt or make domain mutation conditional on successful `succeed_job`/`fail_job` transition. Add task-level test where provider succeeds/fails, `succeed_job`/`fail_job` no-ops due attempt mismatch, and assert no segment/audio/outbox mutation and no Celery retry.
 
 ## Verification
 
 - `git diff 9f9bf39..HEAD --name-only` run.
 - `git diff 9f9bf39..HEAD` run.
-- `cd apps/api && python3 manage.py test core.tests.test_celery_queue_dead_letter` failed: `ModuleNotFoundError: No module named 'django'`.
+- `python3 -m py_compile apps/api/core/tasks.py apps/api/core/tests/test_celery_queue_dead_letter.py` passed.
+- `cd apps/api && python3 manage.py test core.tests.test_celery_queue_dead_letter --verbosity 2` blocked: `ModuleNotFoundError: No module named 'django'`.
