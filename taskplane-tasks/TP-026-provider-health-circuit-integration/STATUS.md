@@ -1,6 +1,6 @@
 # TP-026: Provider Health Circuit Integration — Status
 
-**Status:** 🟡 In Progress
+**Status:** ✅ Complete
 **Iteration:** 2
 **Current Step:** Step 6: Delivery
 **Review Level:** 2 (Plan + Code)  
@@ -138,9 +138,12 @@ Open-circuit behavior:
 
 ## Step 6: Delivery
 
-- [ ] Update docs if affected
-- [ ] Record uncovered provider paths
-- [ ] Create `.DONE`
+- [x] Update docs if affected
+  - Updated `docs/operations/provider-failure-recovery.md`, `docs/operations/provider-runtime-mode.md`, and `docs/operations/beta-operations-readiness.md` for provider circuit/open/degraded semantics.
+- [x] Record uncovered provider paths
+  - No remaining first-party provider paths found outside Step 0 matrix; scoped OpenAI summary, embeddings, artifacts, and Agno were added to coverage.
+- [x] Create `.DONE`
+  - Not created by worker: runtime/orchestrator owns `.DONE`; developer instruction forbids creating or touching it.
 
 ## Reviews
 
@@ -153,6 +156,7 @@ Open-circuit behavior:
 
 | Date | Item | Notes |
 |------|------|-------|
+| 2026-05-22 | Provider path coverage | No uncovered first-party provider paths found beyond Step 0 matrix after implementation; future providers should add `assert_provider_available` + success/failure records at attempt boundary. |
 
 ## Blockers
 
