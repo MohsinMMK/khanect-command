@@ -26,10 +26,6 @@ task_logger = logging.getLogger("core.task")
 _task_starts: dict[str, float] = {}
 
 
-def _job_from_start(start: JobStartResult) -> JobRun | None:
-    return start.job
-
-
 def _should_skip_job(start: JobStartResult) -> bool:
     return bool(start.job and not start.started)
 
@@ -110,46 +106,35 @@ def _persist_transcript_segments(
     full_text: str,
     confidence: float | None,
 ) -> list[dict[str, str]]:
-    """Diarize raw Whisper segments and create TranscriptSegment rows.
-
-    Returns a list of dicts with 'id', 'speaker', 'text' keys — one per
-    speaker turn (or one entry for undiarized fallback).
-    """
+    """Diarize raw Whisper segments and create TranscriptSegment rows."""
     from .diarization import detect_speakers
 
     speaker_turns = detect_speakers(raw_segments) if raw_segments else []
-    entries: list[dict[str, str]] = []
+    rows: list[tuple[str, str, int, int]] = []
 
     if speaker_turns:
         for turn in speaker_turns:
-            # offset segment timestamps by chunk start for meeting-level positioning
             first_seg = turn.segments[0]
             last_seg = turn.segments[-1]
-            start_ms = audio_chunk.start_ms + int(first_seg.get("start", 0.0) * 1000)
-            end_ms = audio_chunk.start_ms + int(last_seg.get("end", 0.0) * 1000) if last_seg.get("end") else None
-            db_segment = create_transcript_segment(
-                workspace=audio_chunk.workspace,
-                meeting=audio_chunk.meeting,
-                speaker=turn.speaker,
-                text=turn.full_text,
-                source="audio_chunk",
-                start_ms=start_ms,
-                end_ms=end_ms or start_ms + 1000,
-                confidence=confidence,
-            )
-            entries.append({"id": str(db_segment.id), "speaker": turn.speaker, "text": db_segment.text})
+            start_ms = audio_chunk.start_ms + int(first_seg["start"] * 1000)
+            end_ms = audio_chunk.start_ms + int(last_seg["end"] * 1000)
+            rows.append((turn.speaker, turn.full_text, start_ms, end_ms or start_ms + 1000))
     else:
+        rows.append(("", full_text, audio_chunk.start_ms, audio_chunk.end_ms or audio_chunk.start_ms + 1000))
+
+    entries: list[dict[str, str]] = []
+    for speaker, text, start_ms, end_ms in rows:
         db_segment = create_transcript_segment(
             workspace=audio_chunk.workspace,
             meeting=audio_chunk.meeting,
-            speaker="",
-            text=full_text,
+            speaker=speaker,
+            text=text,
             source="audio_chunk",
-            start_ms=audio_chunk.start_ms,
-            end_ms=audio_chunk.end_ms,
+            start_ms=start_ms,
+            end_ms=end_ms,
             confidence=confidence,
         )
-        entries.append({"id": str(db_segment.id), "speaker": "", "text": db_segment.text})
+        entries.append({"id": str(db_segment.id), "speaker": speaker, "text": db_segment.text})
 
     return entries
 
@@ -167,7 +152,7 @@ def transcribe_audio_chunk(self, audio_chunk_id: str, job_id: str | None = None)
     start = start_job(job, category="stt") if job else None
     if start and _should_skip_job(start):
         return _skip_payload(start)
-    job = _job_from_start(start) if start else None
+    job = start.job if start else None
     attempt = start.attempt_number if start else None
     if job and not _attempt_current(job, attempt):
         return {"job_id": str(job.id), "status": job.status, "reason": "attempt_mismatch", "output": job.output}

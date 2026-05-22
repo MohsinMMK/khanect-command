@@ -60,7 +60,7 @@ class GapSpeakerDetectionTests(SimpleTestCase):
     # -- filtering edge cases --
 
     def test_none_text_value_does_not_crash(self):
-        """R2 fix: dict.get('text', '') returns None when key exists with None value."""
+        """None text values should not crash detect_speakers."""
         segments = [
             {"start": 0.0, "end": 1.0, "text": None},
             {"start": 1.5, "end": 2.5, "text": "Real text"},
@@ -176,21 +176,16 @@ class GapSpeakerDetectionTests(SimpleTestCase):
         self.assertEqual(result[0].segments, [segments[0]])
         self.assertEqual(result[1].segments, [segments[1]])
 
-    def test_missing_start_end_keys_defaults(self):
+    def test_missing_start_key_raises_key_error(self):
+        """Direct dict access surfaces malformed segments (KeyError > silent wrong result)."""
         segments = [
-            {"text": "No timing fields"},
-            {"start": 3.0, "end": 4.0, "text": "Has timing"},
+            {"start": 0.0, "end": 1.0, "text": "First"},
+            {"text": "No start key"},
         ]
-        result = detect_speakers(segments, turn_gap_seconds=2.0)
-        # gap: 3.0 - 0.0 (default) = 3.0 >= 2.0 → change
-        self.assertEqual(len(result), 2)
-        self.assertEqual(result[0].speaker, "Speaker 0")
-        self.assertEqual(result[0].full_text, "No timing fields")
-        self.assertEqual(result[1].speaker, "Speaker 1")
-        self.assertEqual(result[1].full_text, "Has timing")
+        with self.assertRaises(KeyError):
+            detect_speakers(segments, turn_gap_seconds=2.0)
 
-    def test_default_turn_gap_is_applied_when_not_specified(self):
-        """Verify default gap is actually used (not just a constant test)."""
+    def test_uses_default_gap(self):
         segments = [
             {"start": 0.0, "end": 1.0, "text": "A"},
             {"start": 1.0 + DEFAULT_TURN_GAP_SECONDS + 0.1, "end": 3.1, "text": "B"},
