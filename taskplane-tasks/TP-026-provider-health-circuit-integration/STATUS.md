@@ -121,6 +121,7 @@ Open-circuit behavior:
 - [x] Cover repeated failure circuit open
 - [x] Cover open-circuit short-circuiting
 - [x] Cover sanitized status output
+- [ ] Address R001 Step 4 code review: seed success-reset health without active open circuit
 
 ## Step 5: Verification
 
@@ -170,3 +171,4 @@ Open-circuit behavior:
 | 2026-05-22 09:30 | Review R001 | plan Step 4: APPROVE |
 
 | 2026-05-22 09:43 | Exit intercept reprompt | Supervisor provided instructions (478 chars) — reprompting worker |
+| 2026-05-22 09:46 | Review R001 | code Step 4: REVISE |
