@@ -25,6 +25,9 @@
 - [x] Resolve R001 outbox attempt-count conflict
 - [x] Resolve R001 atomic JobRun state-machine details
 - [x] Resolve R001 queue config current-state plan
+- [ ] Resolve R001 retry-doc drift decision
+- [ ] Resolve R001 terminal duplicate-delivery task guard
+- [ ] Resolve R001 retry helper contract
 - [ ] Plan review complete
 
 ## Step 2: Implement Celery queue routing
@@ -86,3 +89,4 @@
 | 2026-05-22 10:30 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-22 10:30 | Step 0 started | Preflight |
 | 2026-05-22 10:33 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 10:35 | Review R001 | plan Step 1: REVISE |
