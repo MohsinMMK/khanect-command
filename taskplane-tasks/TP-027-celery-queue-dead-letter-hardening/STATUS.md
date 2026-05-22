@@ -84,11 +84,11 @@
 
 ## Step 6: Delivery
 
-**Status:** 🟨 In Progress
+**Status:** ✅ Complete
 
-- [ ] Update operations docs if affected
-- [ ] Record remaining default-queue tasks
-- [ ] Create `.DONE`
+- [x] Update operations docs if affected
+- [x] Record remaining default-queue tasks
+- [x] Create `.DONE`
 
 ## Reviews
 
@@ -116,6 +116,8 @@
 | 2026-05-22 | Django check | `cd apps/api && python3 manage.py check` failed: `ModuleNotFoundError: No module named 'django'`; uv fallback `cd apps/api && uv run --extra dev python manage.py check` passed: `System check identified no issues (0 silenced).` |
 | 2026-05-22 | Related regression attempt | `cd apps/api && uv run --extra dev python manage.py makemigrations --check --dry-run` completed before pytest in chained command with no reported migration drift. Related regression pytest command for provider/audio/summary/outbox tests errored because Postgres host `db` is not resolvable locally. |
 | 2026-05-22 | Diff hygiene | `git diff --check` passed. `git status --short` showed only STATUS.md modified at checkpoint time. |
+| 2026-05-22 | Remaining default-queue tasks | None of current named core tasks intentionally remain on `default`; `default` is fallback for unknown/unmapped small tasks only. |
+| 2026-05-22 | `.DONE` handling | `.DONE` file intentionally not created by worker; runtime/orchestrator owns `.DONE` creation per execution rules. |
 | 2026-05-22 | Step 1 CPU/config draft | CPU MVP guidance stays conservative: worker prefetch 1, prod worker concurrency 1 for combined queues; if split later, only run heavy `stt`/`llm` concurrency 1. Current routes and prod `-Q default,stt,llm,research,artifacts,outbox,maintenance` already exist; implementation should add queue constants plus explicit `CELERY_TASK_QUEUES`/tests and avoid compose churn unless tests prove command drift. Schema migration is required only for outbox max_attempts default/data alignment above; no JobRun schema change planned. |
 
 ## Blockers

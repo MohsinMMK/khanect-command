@@ -32,6 +32,7 @@ python -m pytest core/tests/test_auth_workspace.py
 python -m pytest core/tests/test_meeting_dashboard.py
 python -m pytest core/tests/test_command_workflow.py
 python -m pytest core/tests/test_phase17_regression_gate.py
+python -m pytest core/tests/test_celery_queue_dead_letter.py
 ```
 
 ## Critical flow map
@@ -42,6 +43,7 @@ python -m pytest core/tests/test_phase17_regression_gate.py
 | Meeting create/list/end/snapshot, transcript, artifact visibility | `apps/api/core/tests/test_meeting_dashboard.py` |
 | Meeting commands, command worker, unsupported/error honesty | `apps/api/core/tests/test_command_workflow.py` |
 | Health/status dependencies, provider degradation | `apps/api/core/tests/test_health_status.py` |
+| Celery queue routing, JobRun attempt guards, retry/dead-letter behavior, outbox replay durability | `apps/api/core/tests/test_celery_queue_dead_letter.py` |
 | Provider circuit breaker, JobRun lifecycle, dead-letter events | `apps/api/core/tests/test_provider_foundation.py` |
 | LLM/search job endpoints and task outcomes | `apps/api/core/tests/test_provider_jobs.py` |
 | Ollama adapter request/timeout/retry/failure behavior | `apps/api/core/tests/test_ollama_provider.py` |
