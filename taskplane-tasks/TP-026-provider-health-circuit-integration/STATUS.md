@@ -64,7 +64,7 @@ Open-circuit behavior:
 - Status/readiness `EXPECTED_PROVIDERS` includes stable global providers: `faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, `agno`. Workspace-scoped OpenAI rows stay private as `openai:{workspace_id}` and are excluded from public/global readiness; authenticated provider-health list may show exact rows visible to admin APIs but without raw errors.
 - User/job/event/provider error strings must use `safe_error` or bounded generic provider-unavailable text for provider/circuit failures; no secrets, prompts, request payloads, or stack traces in status/events.
 - Successful provider call resets failure count and closes circuit.
-- [ ] Plan review complete
+- [x] Plan review complete
 - [x] Address R001 contract revision: open-circuit accounting, status inclusion, embedding disabled/failure semantics, artifact scope, sanitized message policy
 
 ## Step 2: Integrate circuit checks into providers
@@ -120,3 +120,4 @@ Open-circuit behavior:
 | 2026-05-22 08:58 | Task started | Runtime V2 lane-runner execution |
 | 2026-05-22 08:58 | Step 0 started | Preflight |
 | 2026-05-22 09:02 | Review R001 | plan Step 1: REVISE |
+| 2026-05-22 09:03 | Review R001 | plan Step 1: APPROVE |
