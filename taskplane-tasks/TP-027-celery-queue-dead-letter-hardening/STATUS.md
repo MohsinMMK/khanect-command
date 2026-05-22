@@ -21,10 +21,10 @@
 - [x] Define retry/backoff/dead-letter behavior by job category
 - [x] Define conservative CPU worker guidance
 - [x] Decide schema/config changes
-- [ ] Resolve R001 retry/backoff/dead-letter policy gaps
-- [ ] Resolve R001 outbox attempt-count conflict
-- [ ] Resolve R001 atomic JobRun state-machine details
-- [ ] Resolve R001 queue config current-state plan
+- [x] Resolve R001 retry/backoff/dead-letter policy gaps
+- [x] Resolve R001 outbox attempt-count conflict
+- [x] Resolve R001 atomic JobRun state-machine details
+- [x] Resolve R001 queue config current-state plan
 - [ ] Plan review complete
 
 ## Step 2: Implement Celery queue routing
@@ -73,8 +73,10 @@
 | 2026-05-22 | Preflight task-to-queue matrix | `core.transcribe_audio_chunk` → `stt`; `core.generate_with_ollama`, `core.process_meeting_command`, `core.update_meeting_summary`, `core.run_agentic_workflow` → `llm`; `core.run_searxng_search` → `research`; `core.generate_artifact` → `artifacts`; `core.dispatch_outbox_events` → `outbox`; `core.health_probe` → `maintenance`; Celery default queue remains `default` for unmapped tasks. |
 | 2026-05-22 | Current retry/dead-letter behavior | `JobRun.start_job` increments attempts and `fail_job` marks `failed` until attempts >= max_attempts then `dead_letter`; current helpers mutate loaded model without row locks. `OutboxEvent` uses atomic claim, 5 attempts, delays `[5,30,120,300]`, preserves failed/dead-letter rows for replay/status. Prod worker command already listens to `default,stt,llm,research,artifacts,outbox,maintenance` with concurrency 1 and prefetch 1. |
 | 2026-05-22 | Step 1 policy draft | Queues: `default` fallback/small app tasks, `stt` faster-whisper, `llm` Ollama/OpenAI summaries/commands/agentic, `research` SearXNG, `artifacts` generation, `outbox` WebSocket publish, `maintenance` health/cleanup. Route via `CELERY_TASK_QUEUES` + `CELERY_TASK_ROUTES`; keep explicit `apply_async(queue=...)` matching routes. |
-| 2026-05-22 | Step 1 retry/dead-letter draft | Use DB-visible `JobRun` state as source of truth: atomic `start_job`, `succeed_job`, `fail_job`; set category max attempts at creation where needed: STT 3, LLM 2 for generation/commands/summaries/agentic, research 3, artifacts 2, outbox event max attempts 10, maintenance/health default 1/no JobRun. Celery retry remains bounded by task exceptions; this task will make final DB states deterministic/tested, not delete failed rows. |
-| 2026-05-22 | Step 1 CPU/config draft | CPU MVP guidance stays conservative: worker prefetch 1, prod worker concurrency 1 for combined queues; if split later, only run heavy `stt`/`llm` concurrency 1. Schema migration likely not needed; config/source/test/docs changes expected. Potential config change: declare `kombu.Queue` objects and central queue constants. |
+| 2026-05-22 | Step 1 retry/dead-letter draft | Use DB-visible `JobRun` state as source of truth: atomic `start_job`, `succeed_job`, `fail_job`; set category max attempts at creation where needed: STT 3, LLM 2 for generation/commands/summaries/agentic, research 3, artifacts 2, maintenance/health default 1/no JobRun. Provider tasks will be `bind=True` and call `self.retry(countdown=...)` after `fail_job`; Celery `max_retries = JobRun.max_attempts - 1`; final task attempt re-raises after `fail_job` marks `dead_letter`. Do not retry validation/mismatch/unsupported errors. |
+| 2026-05-22 | Step 1 exact backoff table | STT: max 3, countdown `[10,30]`, dead-letter on 3rd failed run. LLM/command/summary/agentic: max 2, countdown `[5]` then dead-letter. Research: max 3, countdown `[30,120]`, dead-letter on 3rd. Artifacts: max 2, countdown `[10]`, dead-letter on 2nd. Outbox: keep model default 5 (no migration), dispatcher delays `[5,30,120,300]`, dead-letter on 5th failed publish; existing rows unchanged. Maintenance/default: no JobRun retry unless explicit future task requires it. |
+| 2026-05-22 | Step 1 atomic state machine | `start_job` will lock/guard row and only transition `queued`/`failed` -> `running`, increment attempts, clear stale `finished_at`, leave terminal `succeeded`/`dead_letter` unchanged for duplicate delivery. `succeed_job` will guard `running` -> `succeeded`. `fail_job` will guard active/nonterminal rows, set `failed` when attempts < max_attempts and `dead_letter` when attempts >= max_attempts, preserve `last_error`/`finished_at`, emit event after commit path. Duplicate redelivery after success returns current terminal row without incrementing attempts. |
+| 2026-05-22 | Step 1 CPU/config draft | CPU MVP guidance stays conservative: worker prefetch 1, prod worker concurrency 1 for combined queues; if split later, only run heavy `stt`/`llm` concurrency 1. Current routes and prod `-Q default,stt,llm,research,artifacts,outbox,maintenance` already exist; implementation should add queue constants plus explicit `CELERY_TASK_QUEUES`/tests and avoid compose churn unless tests prove command drift. Schema migration not needed. |
 
 ## Blockers
 
