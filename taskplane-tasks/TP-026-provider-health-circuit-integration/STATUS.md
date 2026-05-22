@@ -83,6 +83,7 @@ Open-circuit behavior:
 - Step 4 tests will verify open circuit no provider call/no failure increment, success reset, repeated failure opens, sanitized status/errors.
 - [x] Record provider success/failure around existing paths
 - [x] Ensure sanitized user/log errors
+- [ ] Address R001 code review: sanitize task failure logs, move summary provider success to provider boundary, update summary circuit-open expectation
 
 ## Step 3: Surface honest provider status
 
@@ -135,3 +136,4 @@ Open-circuit behavior:
 | 2026-05-22 09:05 | Review R001 | plan Step 2: REVISE |
 | 2026-05-22 09:06 | Review R001 | plan Step 2: REVISE |
 | 2026-05-22 09:08 | Review R001 | plan Step 2: APPROVE |
+| 2026-05-22 09:14 | Review R001 | code Step 2: REVISE |
