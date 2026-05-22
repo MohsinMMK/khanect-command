@@ -104,6 +104,19 @@ Open-circuit behavior:
 ## Step 4: Add integration tests
 
 - [ ] Create `test_provider_circuit_integration.py`
+
+**Step 4 test matrix (R001):**
+
+| Scenario | Code path | Patch target | Assertions |
+|---|---|---|---|
+| success reset | `generate_with_ollama` | `core.tasks.OllamaProvider` returns ok | failed/open health becomes `ok`, `failure_count=0`, `circuit_open_until=None`, job succeeds |
+| repeated failure opens | `run_searxng_search` | `core.tasks.SearxngProvider` returns failed result | threshold count reached, provider `down`, future circuit, job failed |
+| open circuit skips | `generate_with_ollama` | `core.tasks.OllamaProvider` | provider not called, job failed safe message, health failure count/time unchanged |
+| embedding disabled | `ingest_context` | `override_settings(EMBEDDINGS_ENABLED=False)`, `core.services.embed_texts` | fallback chunks created, no `ProviderHealth(embedding)` row |
+| embedding open | `ingest_context` | `core.services.embed_texts` | embed function not called, fallback used, no health increment |
+| artifacts open | `generate_artifact` | `core.tasks.generate_artifact_content` | generator not called, artifact/job failed safe message, no increment |
+| agno open | `run_agentic_workflow` | `core.tasks.build_agentic_plan` | planner not called, workflow/job failed safe message, no increment |
+| status sanitized/privacy | `/api/status/` + `/api/provider-health/` | seeded rows incl `openai:<workspace_id>` and secret-ish errors | no `last_error`, no scoped key in public status, no secret strings, `has_error`, staff sees `display_provider=openai`; non-staff scoped rows excluded |
 - [ ] Cover success reset behavior
 - [ ] Cover repeated failure circuit open
 - [ ] Cover open-circuit short-circuiting
@@ -153,3 +166,4 @@ Open-circuit behavior:
 | 2026-05-22 09:22 | Review R001 | plan Step 3: REVISE |
 | 2026-05-22 09:23 | Review R001 | plan Step 3: APPROVE |
 | 2026-05-22 09:27 | Review R001 | code Step 3: APPROVE |
+| 2026-05-22 09:28 | Review R001 | plan Step 4: REVISE |
