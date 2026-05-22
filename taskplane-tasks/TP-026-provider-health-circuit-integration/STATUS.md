@@ -125,10 +125,16 @@ Open-circuit behavior:
 
 ## Step 5: Verification
 
-- [ ] Run targeted provider circuit tests
-- [ ] Run `cd apps/api && python manage.py check`
-- [ ] Run full configured gates when feasible
-- [ ] Run `git diff --check`
+- [x] Run targeted provider circuit tests
+  - `cd apps/api && uv run python manage.py test core.tests.test_provider_circuit_integration` failed before tests: PostgreSQL host `db` unresolved (`django.db.utils.OperationalError: failed to resolve host 'db'`); Docker daemon unavailable locally.
+- [x] Run `cd apps/api && python manage.py check`
+  - `cd apps/api && uv run python manage.py check` passed: `System check identified no issues (0 silenced).`
+- [x] Run full configured gates when feasible
+  - `cd apps/web && npm run test` failed: `vitest: command not found` (web dependencies not installed).
+  - `cd apps/web && npm run build` failed: `tsc: command not found` (web dependencies not installed).
+  - `cd apps/api && uv run python manage.py check` passed.
+- [x] Run `git diff --check`
+  - `git diff --check` passed with no whitespace errors.
 
 ## Step 6: Delivery
 
