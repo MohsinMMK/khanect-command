@@ -1,7 +1,7 @@
 # TP-027: Celery Queue and Dead-Letter Hardening — Status
 
 **Status:** ✅ Complete
-**Iteration:** 2
+**Iteration:** 3
 **Current Step:** Step 6: Delivery
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
@@ -164,3 +164,7 @@
 | 2026-05-22 12:00 | Worker iter 1 | done in 5375s, tools: 429 |
 | 2026-05-22 12:00 | No progress | Iteration 1: 0 new checkboxes (1/3 stall limit) |
 | 2026-05-22 12:00 | Step 0 started | Preflight |
+| 2026-05-22 12:01 | Exit intercept close | Supervisor directed session close: "close" |
+| 2026-05-22 12:01 | Worker iter 2 | done in 63s, tools: 10 |
+| 2026-05-22 12:01 | No progress | Iteration 2: 0 new checkboxes (2/3 stall limit) |
+| 2026-05-22 12:01 | Step 0 started | Preflight |
