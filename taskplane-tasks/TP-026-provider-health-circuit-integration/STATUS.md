@@ -2,7 +2,7 @@
 
 **Status:** 🟡 In Progress
 **Iteration:** 1
-**Current Step:** Step 2: Integrate circuit checks into providers
+**Current Step:** Step 3: Surface honest provider status
 **Review Level:** 2 (Plan + Code)  
 **Owner:** Orchestrator worker  
 **Last Updated:** 2026-05-22
@@ -139,3 +139,4 @@ Open-circuit behavior:
 | 2026-05-22 09:08 | Review R001 | plan Step 2: APPROVE |
 | 2026-05-22 09:14 | Review R001 | code Step 2: REVISE |
 | 2026-05-22 09:18 | Review R001 | code Step 2: REVISE |
+| 2026-05-22 09:20 | Review R001 | code Step 2: APPROVE |
