@@ -93,10 +93,11 @@ Open-circuit behavior:
 **Step 3 implementation plan (R001):**
 - `core/status.py`: set `EXPECTED_PROVIDERS` to `faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, `agno`; public/global status excludes scoped `openai:{workspace_id}` rows.
 - `/api/status/` provider schema: `provider`, `status`, `failure_count`, `circuit_open`, `circuit_open_until`, `checked_at`, `has_error`; no `last_error`, prompts, file paths, API keys, scoped OpenAI IDs, or workspace secrets.
-- `ProviderHealthSerializer`: remove raw `last_error`; add computed `has_error`, `circuit_open`, and `display_provider`. Mask scoped OpenAI rows as `openai` in serialized provider/display fields.
-- Authenticated provider-health endpoint remains authenticated; scoped OpenAI rows are masked to avoid workspace UUID leakage. Public/global readiness remains limited to `EXPECTED_PROVIDERS`.
+- `ProviderHealthSerializer`: remove raw `last_error`; add computed `has_error`, `circuit_open`, and `display_provider`. `provider` remains stable internal key only for rows authorized to be shown; `display_provider` masks scoped providers (for example OpenAI displays `openai`).
+- `provider_statuses()` unknown rows use stable schema with `circuit_open_until: None` and `has_error: False`.
+- Authenticated provider-health endpoint excludes scoped provider rows containing `:` for non-staff users; staff/admin can see internal `provider` keys plus `display_provider`, still without raw errors. Public/global readiness remains limited to `EXPECTED_PROVIDERS`.
 - `/api/health/` remains DB-only/liveness semantics and provider health does not affect HTTP status. `/api/status/` remains HTTP 200 for provider degraded/down; only core dependency down should return unavailable if view currently does so.
-- Docs: update provider failure recovery for embedding/artifacts/Agno, circuit-open meaning, unknown expected rows, public health vs detailed status, scoped OpenAI privacy.
+- Docs: update provider failure recovery for embedding/artifacts/Agno, circuit-open meaning, unknown expected rows, public health vs detailed status, scoped OpenAI privacy; check `provider-runtime-mode.md` and `beta-operations-readiness.md` for stale status semantics.
 - [ ] Keep public health suitable for uptime checks
 - [ ] Document degraded/down interpretation
 
@@ -149,3 +150,4 @@ Open-circuit behavior:
 | 2026-05-22 09:18 | Review R001 | code Step 2: REVISE |
 | 2026-05-22 09:20 | Review R001 | code Step 2: APPROVE |
 | 2026-05-22 09:21 | Review R001 | plan Step 3: REVISE |
+| 2026-05-22 09:22 | Review R001 | plan Step 3: REVISE |

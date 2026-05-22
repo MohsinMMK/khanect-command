@@ -1,22 +1,42 @@
-# R001 Plan Review — Step 3
+# R001 Plan Review — Step 3: Surface honest provider status
 
-Status: REVISE
+Verdict: REVISE
 
-Step 3 plan too thin. Current STATUS only repeats checklist; needs concrete file/field/access decisions before code.
+## Must fix
 
-Required revisions:
-- `core/status.py`: update `EXPECTED_PROVIDERS` to contract list: `faster-whisper`, `ollama`, `searxng`, `embedding`, `artifacts`, `agno`. Current code omits `embedding` and `artifacts`, so readiness can stay falsely OK.
-- `ProviderHealthSerializer`: remove raw `last_error`. Expose `has_error` and computed `circuit_open`; keep `circuit_open_until`, `checked_at`, `failure_count`, `status`. Current serializer leaks raw error to authenticated endpoint.
-- Scoped OpenAI rows: define safe behavior for `openai:{workspace_id}`. Public/global status must exclude scoped rows. Authenticated `/api/provider-health/` must not leak other workspaces or raw scoped IDs/errors. Plan should either admin-gate all rows or filter/mask workspace-scoped provider keys.
-- Public health split: explicitly leave `/api/health/` DB-only/liveness and HTTP 200/503 behavior unchanged. `/api/status/` may show sanitized provider readiness and should remain HTTP 200 for provider degraded/down, 503 only core dependency down.
-- Sanitized status schema: list exact fields for both `/api/status/` providers and `/api/provider-health/`; assert no `last_error`, prompts, file paths, API keys, or workspace secrets in serialized output.
-- Docs: update `docs/operations/provider-failure-recovery.md` for embedding/artifacts/Agno, circuit-open meaning, `unknown` expected-provider rows, public health vs detailed status, and OpenAI scoped-provider privacy.
+1. `ProviderHealthViewSet` auth scope too broad.
+   - Current viewset returns all `ProviderHealth` rows to any authenticated user.
+   - Plan masks `openai:{workspace_id}` to `openai`, but still leaks presence/count/status of other workspace BYOK providers.
+   - Fix plan: either exclude scoped provider rows from this endpoint unless staff/admin, or define clear permission/filter rule. Mask alone not enough.
 
-Recommended tests to tee up for Step 4:
-- Status includes `embedding` and `artifacts` as expected providers when no rows exist (`unknown`, not omitted).
-- ProviderHealth API omits `last_error`, exposes `has_error`/`circuit_open`.
-- Open circuit provider degrades readiness but keeps `/api/status/` HTTP 200.
-- `/api/health/` ignores provider down state.
-- Scoped `openai:{workspace_id}` not exposed on public/global status; authenticated endpoint privacy behavior covered.
+2. Status schema must be stable for unknown providers.
+   - Existing `provider_statuses()` unknown row lacks `circuit_open_until` and `has_error`.
+   - Step contract says schema includes `provider`, `status`, `failure_count`, `circuit_open`, `circuit_open_until`, `checked_at`, `has_error`.
+   - Fix plan: unknown rows include `circuit_open_until: None`, `has_error: False`.
 
-Revise plan with concrete implementation choices, then proceed.
+## Should fix
+
+3. Define `display_provider` behavior precisely.
+   - Plan says add `display_provider` and mask scoped OpenAI rows as `openai` in serialized provider/display fields.
+   - If `provider` itself is changed to `openai`, clients lose stable row key and duplicate rows may collide.
+   - Better: keep internal `provider` only where authorized, otherwise exclude scoped rows; if exposed, use `display_provider` for masked value and do not expose workspace UUID.
+
+4. Confirm docs touched beyond failure recovery if status semantics changed.
+   - Public health vs detailed status semantics affect ops readiness/runtime docs maybe.
+   - Plan should explicitly check `provider-runtime-mode.md` and `beta-operations-readiness.md`, update if stale.
+
+## Good
+
+- Adds missing expected providers: `embedding`, `artifacts`.
+- Keeps `/api/health/` DB/liveness-only, suitable for uptime checks.
+- Keeps scoped OpenAI out of public/global readiness.
+- Removes raw `last_error` from public/status serializer path.
+- Documents degraded/down/circuit-open interpretation.
+
+## Required plan revision
+
+Revise Step 3 plan with:
+- scoped provider endpoint authorization/filtering rule
+- stable unknown-provider schema
+- exact serializer field semantics for `provider` vs `display_provider`
+- docs checklist for affected ops docs
