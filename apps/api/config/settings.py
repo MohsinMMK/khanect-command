@@ -4,6 +4,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from kombu import Queue
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -115,17 +117,35 @@ LOGGING = {
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
-CELERY_TASK_DEFAULT_QUEUE = "default"
+CELERY_QUEUE_DEFAULT = "default"
+CELERY_QUEUE_STT = "stt"
+CELERY_QUEUE_LLM = "llm"
+CELERY_QUEUE_RESEARCH = "research"
+CELERY_QUEUE_ARTIFACTS = "artifacts"
+CELERY_QUEUE_OUTBOX = "outbox"
+CELERY_QUEUE_MAINTENANCE = "maintenance"
+CELERY_RELIABILITY_QUEUES = [
+    CELERY_QUEUE_DEFAULT,
+    CELERY_QUEUE_STT,
+    CELERY_QUEUE_LLM,
+    CELERY_QUEUE_RESEARCH,
+    CELERY_QUEUE_ARTIFACTS,
+    CELERY_QUEUE_OUTBOX,
+    CELERY_QUEUE_MAINTENANCE,
+]
+CELERY_TASK_DEFAULT_QUEUE = CELERY_QUEUE_DEFAULT
+CELERY_TASK_CREATE_MISSING_QUEUES = True
+CELERY_TASK_QUEUES = tuple(Queue(queue) for queue in CELERY_RELIABILITY_QUEUES)
 CELERY_TASK_ROUTES = {
-    "core.dispatch_outbox_events": {"queue": "outbox"},
-    "core.generate_artifact": {"queue": "artifacts"},
-    "core.generate_with_ollama": {"queue": "llm"},
-    "core.process_meeting_command": {"queue": "llm"},
-    "core.update_meeting_summary": {"queue": "llm"},
-    "core.health_probe": {"queue": "maintenance"},
-    "core.run_searxng_search": {"queue": "research"},
-    "core.run_agentic_workflow": {"queue": "llm"},
-    "core.transcribe_audio_chunk": {"queue": "stt"},
+    "core.dispatch_outbox_events": {"queue": CELERY_QUEUE_OUTBOX},
+    "core.generate_artifact": {"queue": CELERY_QUEUE_ARTIFACTS},
+    "core.generate_with_ollama": {"queue": CELERY_QUEUE_LLM},
+    "core.process_meeting_command": {"queue": CELERY_QUEUE_LLM},
+    "core.update_meeting_summary": {"queue": CELERY_QUEUE_LLM},
+    "core.health_probe": {"queue": CELERY_QUEUE_MAINTENANCE},
+    "core.run_searxng_search": {"queue": CELERY_QUEUE_RESEARCH},
+    "core.run_agentic_workflow": {"queue": CELERY_QUEUE_LLM},
+    "core.transcribe_audio_chunk": {"queue": CELERY_QUEUE_STT},
 }
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_ACKS_LATE = True

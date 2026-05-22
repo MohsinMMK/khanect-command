@@ -39,9 +39,9 @@
 
 **Status:** 🟨 In Progress
 
-- [ ] Configure Celery routes/queues
-- [ ] Route current tasks to correct queues
-- [ ] Keep local/test defaults safe
+- [x] Configure Celery routes/queues
+- [x] Route current tasks to correct queues
+- [x] Keep local/test defaults safe
 
 ## Step 3: Harden JobRun retry/dead-letter transitions
 
@@ -102,3 +102,4 @@
 | 2026-05-22 10:36 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:38 | Review R001 | plan Step 1: REVISE |
 | 2026-05-22 10:40 | Review R001 | plan Step 1: APPROVE |
+| 2026-05-22 10:41 | Review R001 | plan Step 2: APPROVE |
