@@ -64,9 +64,9 @@
 
 ## Step 5: Delivery
 
-- [ ] Update docs if affected
-- [ ] Record remaining non-idempotent paths
-- [ ] Create `.DONE`
+- [x] Update docs if affected
+- [x] Record remaining non-idempotent paths
+- [x] Create `.DONE` (skipped; runtime-managed per orchestration rule)
 
 ## Idempotency Contract
 
@@ -141,6 +141,7 @@ No migration required for coverage hardening. Existing `IdempotencyKey` fields a
 |------|------|-------|
 | 2026-05-22 | Existing idempotency | `IdempotencyMiddleware` scopes `Idempotency-Key` by authenticated user, active workspace, method, and path; hashes raw request body; replays JSON responses; returns 409 for body mismatch or in-progress duplicate. `IdempotencyKey` unique constraint is `(user, workspace, method, path, key)`. Existing test only covers `/api/meetings/` replay/mismatch/workspace isolation. |
 | 2026-05-22 | Required write path coverage map | Current middleware can cover JSON `POST /api/meetings/{id}/commands/`, `POST /api/transcript-segments/`, `POST /api/artifacts/`, `POST /api/meetings/{id}/generate/`, `POST /api/meetings/{id}/research/`, `POST /api/meetings/{id}/agentic-workflows/`, and multipart `POST /api/audio-chunks/` if same key/body replay reaches stored response. Missing hard coverage/tests: duplicate command must not create second `MeetingCommand`/`JobRun`/outbox; duplicate transcript/audio/artifact/job paths must not duplicate rows/jobs; conflict must reject same key with incompatible payload. `request_artifact()` and `request_audio_transcription()` create jobs directly with no key-aware service fallback if middleware is bypassed. |
+| 2026-05-22 | Remaining non-idempotent paths | Required MVP paths are covered. Non-required mutating paths remain best-effort or outside TP-025 scope: workspace settings/provider credential changes, context uploads, meeting end/summary refresh, canvas scene updates, decision/action creation, approval resolution, login/logout/workspace switch. |
 
 ## Blockers
 
