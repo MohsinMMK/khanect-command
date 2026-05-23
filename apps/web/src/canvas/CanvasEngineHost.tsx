@@ -148,6 +148,7 @@ function normalizeInitialScene(scene: CanvasSceneJson) {
     files,
     appState: {
       ...appState,
+      viewBackgroundColor: "transparent",
       collaborators: new Map(),
     },
   };
@@ -377,7 +378,13 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   return (
     <div
       className={className}
-      style={{ height, width: "100%", position: "relative" }}
+      style={{
+        height,
+        width: "100%",
+        position: "relative",
+        backgroundImage: "radial-gradient(var(--border) 1.5px, transparent 1.5px)",
+        backgroundSize: "24px 24px",
+      }}
       data-khanect-canvas-host=""
       data-canvas-status={status}
     >
@@ -436,7 +443,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           }}
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
-          gridModeEnabled={true}
+          gridModeEnabled={false}
           theme={excalidrawTheme}
           UIOptions={KHANECT_EXCALIDRAW_UI_OPTIONS}
           renderTopRightUI={renderNoTopRightUi}
