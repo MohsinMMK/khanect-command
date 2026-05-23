@@ -729,60 +729,57 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               {imageIngestionMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{imageIngestionMessage}</p> : null}
             </div> : null}
             {activePanel === "frames" ? <section id="canvas-panel-frames" className="space-y-3" aria-label="Frame and export controls">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={FramerIcon} size={12} /> Frames</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={Presentation01Icon} size={12} /> slides-ready export</Badge>
-              </div>
-              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Frames organize large boards into sections</h2>
-              <p className="mt-1 text-xs text-zinc-600">A frame is a transparent slide-sized boundary. Put related diagrams inside one frame, then jump/export by frame order.</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3" aria-label="Frame workflow steps">
-                {[
-                  ["1", "Create", "Add a named frame or meeting set."],
-                  ["2", "Fill", "Drag diagrams and notes inside."],
-                  ["3", "Use", "Jump via outline or export slides."],
-                ].map(([step, title, text]) => (
-                  <div key={step} className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700">
-                    <span className="mb-2 flex size-6 items-center justify-center rounded-full bg-white font-mono text-[11px] font-semibold text-blue-700 ring-1 ring-blue-100">{step}</span>
-                    <strong className="block font-semibold text-zinc-900">{title}</strong>
-                    <span className="mt-1 block text-zinc-500">{text}</span>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={FramerIcon} size={12} /> Frames</Badge>
+                    <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={Presentation01Icon} size={12} /> slides-ready</Badge>
                   </div>
-                ))}
+                  <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Sections for big boards</h2>
+                  <p className="mt-1 text-xs text-zinc-600">Transparent boundaries. Group content, jump by outline, export as slides.</p>
+                </div>
+                <div className="flex rounded-full border border-zinc-200 bg-zinc-50 p-1 text-[10px] text-zinc-500" aria-label="Frame workflow summary">
+                  <span className="px-2 py-1"><strong className="text-zinc-700">1</strong> Create</span>
+                  <span className="px-2 py-1"><strong className="text-zinc-700">2</strong> Fill</span>
+                  <span className="px-2 py-1"><strong className="text-zinc-700">3</strong> Use</span>
+                </div>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-3">
-                <h3 className="mb-2 flex items-center gap-1.5 font-heading text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Add02Icon} size={12} /> Create frame</h3>
-                <input
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
-                  aria-label="Frame or section title"
-                  placeholder="Section 1, Architecture flow, Risks, Decisions..."
-                  value={frameName}
-                  onChange={(event) => setFrameName(event.target.value)}
-                />
-                <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Frame title presets">
-                  {["Overview", "Workflow", "Risks", "Decisions", "Actions"].map((label) => (
-                    <Button key={label} type="button" size="sm" variant="ghost" onClick={() => setFrameName(label)} className="h-7 rounded-full px-2 text-[11px] text-zinc-600">{label}</Button>
-                  ))}
+              <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_12rem]">
+                <div className="rounded-2xl border border-zinc-200 bg-white p-3">
+                  <h3 className="mb-2 flex items-center gap-1.5 font-heading text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Add02Icon} size={12} /> Create</h3>
+                  <input
+                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+                    aria-label="Frame or section title"
+                    placeholder="Section title..."
+                    value={frameName}
+                    onChange={(event) => setFrameName(event.target.value)}
+                  />
+                  <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Frame title presets">
+                    {["Overview", "Workflow", "Risks", "Decisions", "Actions"].map((label) => (
+                      <Button key={label} type="button" size="sm" variant="ghost" onClick={() => setFrameName(label)} className="h-7 rounded-full px-2 text-[11px] text-zinc-600">{label}</Button>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame create actions">
+                    <Button type="button" size="sm" variant="default" onClick={requestNamedFrame} disabled={!canRenderEngine}><HugeiconsIcon icon={FramerIcon} size={14} /> Add frame</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={requestMeetingFrameSet} disabled={!canRenderEngine}><HugeiconsIcon icon={LayoutGridIcon} size={14} /> Meeting set</Button>
+                  </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame create actions">
-                  <Button type="button" size="sm" variant="default" onClick={requestNamedFrame} disabled={!canRenderEngine}><HugeiconsIcon icon={FramerIcon} size={14} /> Add frame</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={requestMeetingFrameSet} disabled={!canRenderEngine}><HugeiconsIcon icon={LayoutGridIcon} size={14} /> Add meeting set</Button>
+
+                <div className="rounded-2xl border border-zinc-200 bg-white p-3">
+                  <h3 className="mb-2 flex items-center gap-1.5 font-heading text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Presentation01Icon} size={12} /> Export</h3>
+                  <div className="flex flex-col gap-2" aria-label="Frame export actions">
+                    <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine || activeFrames.length === 0}><HugeiconsIcon icon={Presentation01Icon} size={14} /> Slides</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}><HugeiconsIcon icon={CodeIcon} size={14} /> Markdown</Button>
+                  </div>
                 </div>
               </div>
+              {!canRenderEngine ? <p className="text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
+              {frameMessage ? <p className="text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
 
               <div className="rounded-2xl border border-zinc-200 bg-white p-3">
-                <h3 className="mb-2 flex items-center gap-1.5 font-heading text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Presentation01Icon} size={12} /> Export board</h3>
-                <p className="mb-3 text-xs text-zinc-500">Slides use frame order. Markdown exports full board notes and metadata.</p>
-                <div className="flex flex-wrap gap-2" aria-label="Frame export actions">
-                  <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine || activeFrames.length === 0}><HugeiconsIcon icon={Presentation01Icon} size={14} /> Export slides</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}><HugeiconsIcon icon={CodeIcon} size={14} /> Export Markdown</Button>
-                </div>
-              </div>
-              {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
-              {frameMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
-
-              <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-3">
                 <h3 className="font-heading text-xs font-semibold text-zinc-500 uppercase tracking-[0.18em] mb-2 flex items-center gap-1.5">
-                  <HugeiconsIcon icon={LayersIcon} size={12} /> Board Map Outline ({activeFrames.length})
+                  <HugeiconsIcon icon={LayersIcon} size={12} /> Outline ({activeFrames.length})
                 </h3>
                 {activeFrames.length > 0 ? (
                   <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1" role="navigation" aria-label="Frame map outline">
