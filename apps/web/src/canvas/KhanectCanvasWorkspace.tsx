@@ -635,7 +635,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-0 text-sm font-semibold">+</Button>
               </div>
             </div>
-            {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(25rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
+            {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(46rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-500">Board menu</p>
@@ -643,23 +643,26 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 </div>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)} aria-label="Close board menu" className="h-8 rounded-full px-2"><HugeiconsIcon icon={MultiplicationSignIcon} size={16} /></Button>
               </div>
-              <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Canvas board menu sections">
-                {([
-                  ["starter", "Start", PlayIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["frames", "Frames", FramerIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["templates", "Templates", LayoutGridIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["library", "Library", File02Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["inspector", "Inspector", Search02Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["review", "Review", Comment01Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["layout", "Layout", LayoutGridIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["mermaid", "Mermaid", WorkflowSquare03Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                  ["ai", "AI JSON", AiBrain01Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
-                ]).map(([panel, label, icon]) => (
-                  <Button key={panel} type="button" size="sm" variant={activePanel === panel ? "secondary" : "ghost"} aria-controls={`canvas-panel-${panel}`} onClick={() => setActivePanel(panel as CanvasPanelId)} className="h-8 shrink-0 rounded-full px-3 text-xs">
-                    <HugeiconsIcon icon={icon} size={14} aria-hidden="true" /> {label}
-                  </Button>
-                ))}
-              </div>
+              <div className="grid gap-4 md:grid-cols-[11rem_minmax(0,1fr)]">
+                <nav className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-2" aria-label="Canvas board menu sections">
+                  {([
+                    { group: "Start", items: [["starter", "Start", PlayIcon], ["templates", "Templates", LayoutGridIcon]] },
+                    { group: "Create", items: [["frames", "Frames", FramerIcon], ["library", "Library", File02Icon]] },
+                    { group: "Improve", items: [["layout", "Layout", MagicWandIcon], ["review", "Review", Comment01Icon]] },
+                    { group: "Import / AI", items: [["mermaid", "Mermaid", WorkflowSquare03Icon], ["ai", "AI JSON", AiBrain01Icon]] },
+                    { group: "Inspect", items: [["inspector", "Inspector", Search02Icon]] },
+                  ] as Array<{ group: string; items: Array<[CanvasPanelId, string, React.ComponentProps<typeof HugeiconsIcon>["icon"]]> }>).map((section) => (
+                    <div key={section.group} className="space-y-1">
+                      <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-400">{section.group}</p>
+                      {section.items.map(([panel, label, icon]) => (
+                        <Button key={panel} type="button" size="sm" variant={activePanel === panel ? "secondary" : "ghost"} aria-controls={`canvas-panel-${panel}`} onClick={() => setActivePanel(panel)} className="h-8 w-full justify-start rounded-xl px-2 text-xs">
+                          <HugeiconsIcon icon={icon} size={14} aria-hidden="true" /> {label}
+                        </Button>
+                      ))}
+                    </div>
+                  ))}
+                </nav>
+                <div className="min-w-0">
             {activePanel === "starter" ? <div id="canvas-panel-starter" className="space-y-3">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={PaintBoardIcon} size={12} /> Blank canvas</Badge>
@@ -915,6 +918,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </Button>
               {aiSceneRenderMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{aiSceneRenderMessage}</p> : null}
             </section> : null}
+                </div>
+              </div>
             </aside> : null}
             {canRenderEngine ? (
               <Suspense
