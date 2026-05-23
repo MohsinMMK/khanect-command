@@ -638,20 +638,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> -</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Reset</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> +</Button>
+                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Fit</Button>
               </div>
             </div>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Fit board to screen"
-              title="Fit to screen"
-              onClick={() => requestNavigation("zoom-fit")}
-              disabled={engineStatus !== "ready"}
-              className="pointer-events-auto absolute bottom-24 right-[13.5rem] z-20 h-10 w-10 rounded-xl border-zinc-200/80 bg-white/92 shadow-lg backdrop-blur hover:bg-zinc-100"
-            >
-              <HugeiconsIcon icon={MaximizeIcon} size={18} />
-            </Button>
             {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(25rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
