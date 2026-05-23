@@ -46,6 +46,20 @@ class MeetingConsumer(AsyncWebsocketConsumer):
             data = json.loads(text_data)
             if data.get("type") == "ping":
                 await self.send_json({"type": "pong"})
+                return
+            if data.get("type") == "cursor_move":
+                await self.channel_layer.group_send(
+                    self.group_name,
+                    {
+                        "type": "peer_cursor_move",
+                        "sender_channel_name": self.channel_name,
+                        "payload": data,
+                    }
+                )
+
+    async def peer_cursor_move(self, event):
+        if self.channel_name != event["sender_channel_name"]:
+            await self.send_json(event["payload"])
 
     async def meeting_event(self, event):
         await self.send_json(event["payload"])

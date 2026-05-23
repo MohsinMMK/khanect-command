@@ -116,6 +116,10 @@ export interface CanvasEngineHostProps {
   height?: string | number;
   /** Optional className for the outermost wrapper div. */
   className?: string;
+  /** Optional Map of active multiplayer collaborator cursors. */
+  collaborators?: Map<string, any>;
+  /** Called when the local user's pointer movements are tracked on the canvas. */
+  onPointerUpdate?: (pointer: { x: number; y: number }) => void;
 }
 
 export interface CanvasPersistenceState {

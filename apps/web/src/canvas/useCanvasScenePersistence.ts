@@ -45,6 +45,15 @@ export function sourcePayloadForCanvasSave(scene: CanvasScene | null, nextScene:
   return { source_type: "manual", source_text: "" };
 }
 
+const BACKUP_KEY_PREFIX = "khanect_canvas_backup_";
+
+type CanvasBackup = {
+  scene_json: CanvasSceneJson;
+  version: number;
+  timestamp: number;
+  offline_dirty: boolean;
+};
+
 export function useCanvasScenePersistence(meetingId?: string): CanvasPersistenceState {
   const [scene, setScene] = useState<CanvasScene | null>(null);
   const [saveState, setSaveState] = useState<CanvasSaveState>(meetingId ? "loading" : "idle");
@@ -76,6 +85,32 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
     getMeetingCanvasScene(meetingId)
       .then((loadedScene) => {
         if (cancelled) return;
+
+        // Offline recovery check
+        let activeScene = loadedScene;
+        try {
+          const backupStr = localStorage.getItem(`${BACKUP_KEY_PREFIX}${meetingId}`);
+          if (backupStr) {
+            const backup = JSON.parse(backupStr) as CanvasBackup;
+            if (backup.offline_dirty && backup.version >= loadedScene.version) {
+              activeScene = {
+                ...loadedScene,
+                scene_json: backup.scene_json,
+                version: backup.version,
+              };
+              setConflictScene(loadedScene);
+              setSaveState("conflict");
+              setError("We found unsaved offline changes on this device. You can review or sync them.");
+              sceneIdRef.current = loadedScene.id;
+              versionRef.current = backup.version;
+              setScene(activeScene);
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn("Failed to check canvas backup", e);
+        }
+
         sceneIdRef.current = loadedScene.id;
         versionRef.current = loadedScene.version;
         setScene(loadedScene);
@@ -83,6 +118,37 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
       })
       .catch((loadError: unknown) => {
         if (cancelled) return;
+
+        // Fallback to local backup if connection fails
+        try {
+          const backupStr = localStorage.getItem(`${BACKUP_KEY_PREFIX}${meetingId}`);
+          if (backupStr) {
+            const backup = JSON.parse(backupStr) as CanvasBackup;
+            const fallbackScene: CanvasScene = {
+              id: `offline-scene-${meetingId}`,
+              workspace: "offline",
+              meeting: meetingId,
+              artifact: null,
+              source_type: "manual",
+              source_text: "",
+              scene_json: backup.scene_json,
+              version: backup.version,
+              status: "ready",
+              last_error: "",
+              created_at: new Date(backup.timestamp).toISOString(),
+              updated_at: new Date(backup.timestamp).toISOString(),
+            };
+            sceneIdRef.current = fallbackScene.id;
+            versionRef.current = backup.version;
+            setScene(fallbackScene);
+            setSaveState("failed");
+            setError("Server connection offline. Displaying local backup.");
+            return;
+          }
+        } catch (e) {
+          console.warn("Failed to load fallback canvas backup", e);
+        }
+
         setSaveState("failed");
         setError(errorMessage(loadError));
       });
@@ -115,6 +181,23 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
       pendingSceneRef.current = null;
       setScene(updated);
       setSaveState("saved");
+
+      // Mark backup as clean/synced
+      if (meetingId) {
+        try {
+          localStorage.setItem(
+            `${BACKUP_KEY_PREFIX}${meetingId}`,
+            JSON.stringify({
+              scene_json: updated.scene_json,
+              version: updated.version,
+              timestamp: Date.now(),
+              offline_dirty: false,
+            })
+          );
+        } catch (e) {
+          console.warn("Failed to update canvas backup", e);
+        }
+      }
     } catch (saveError: unknown) {
       if (saveError instanceof ApiError && saveError.status === 409 && isConflictBody(saveError.body) && saveError.body.scene) {
         setConflictScene(saveError.body.scene);
@@ -124,15 +207,31 @@ export function useCanvasScenePersistence(meetingId?: string): CanvasPersistence
         return;
       }
       setSaveState("failed");
-      setError(errorMessage(saveError));
+      setError("Offline Backup Saved: " + errorMessage(saveError));
     }
-  }, [scene]);
+  }, [scene, meetingId]);
 
   const scheduleSave = useCallback(
     (nextScene: CanvasSceneJson) => {
       if (!meetingId || !sceneIdRef.current || versionRef.current === null) return;
       pendingSceneRef.current = nextScene;
       setSaveState("saving");
+
+      // Write dirty backup immediately
+      try {
+        localStorage.setItem(
+          `${BACKUP_KEY_PREFIX}${meetingId}`,
+          JSON.stringify({
+            scene_json: nextScene,
+            version: versionRef.current,
+            timestamp: Date.now(),
+            offline_dirty: true,
+          })
+        );
+      } catch (e) {
+        console.warn("Failed to write canvas backup", e);
+      }
+
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       debounceRef.current = window.setTimeout(() => {
         void saveNow();

@@ -52,8 +52,16 @@ export function connectMeetingSocket({ meetingId, onEvent, onResync, onStatus }:
 
   connect();
 
-  return () => {
+  const cleanup = () => {
     stopped = true;
     socket?.close();
   };
+
+  cleanup.send = (data: unknown) => {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(data));
+    }
+  };
+
+  return cleanup;
 }

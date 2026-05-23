@@ -1,9 +1,9 @@
 {
   "pass": true,
-  "startedAt": "2026-05-21T17:58:16.896Z",
-  "finishedAt": "2026-05-21T17:58:19.063Z",
-  "durationMs": 2167,
-  "url": "http://127.0.0.1:5177/#/canvas",
+  "startedAt": "2026-05-23T08:43:33.715Z",
+  "finishedAt": "2026-05-23T08:43:35.987Z",
+  "durationMs": 2272,
+  "url": "http://127.0.0.1:5174/#/canvas",
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -16,48 +16,48 @@
   "consoleErrors": [],
   "pageErrors": [],
   "unknownApiCalls": [],
-  "screenshotPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T231737/lane-1/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png",
-  "consoleLogPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/.worktrees/mohsinkhan-20260521T231737/lane-1/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-console.log",
+  "screenshotPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-smoke.png",
+  "consoleLogPath": "/Users/mohsinkhan/Documents/repos/personal/khanect-command/taskplane-tasks/TP-020-canvas-playwright-e2e-smoke/artifacts/canvas-e2e-console.log",
   "assertions": [
     {
       "name": "canvas ready",
       "detail": "ready",
-      "at": "2026-05-21T17:58:18.793Z"
+      "at": "2026-05-23T08:43:35.651Z"
     },
     {
       "name": "crash fallback text absent",
       "detail": "",
-      "at": "2026-05-21T17:58:18.796Z"
+      "at": "2026-05-23T08:43:35.658Z"
     },
     {
       "name": "inspector collapsed by default",
       "detail": "Open control visible",
-      "at": "2026-05-21T17:58:18.802Z"
+      "at": "2026-05-23T08:43:35.668Z"
     },
     {
       "name": "templates section reachable",
       "detail": "",
-      "at": "2026-05-21T17:58:18.863Z"
+      "at": "2026-05-23T08:43:35.753Z"
     },
     {
       "name": "library section reachable",
       "detail": "",
-      "at": "2026-05-21T17:58:18.886Z"
+      "at": "2026-05-23T08:43:35.794Z"
     },
     {
       "name": "review section reachable",
       "detail": "",
-      "at": "2026-05-21T17:58:18.913Z"
+      "at": "2026-05-23T08:43:35.841Z"
     },
     {
       "name": "visible object creation succeeds",
       "detail": "0 -> 2",
-      "at": "2026-05-21T17:58:18.965Z"
+      "at": "2026-05-23T08:43:35.902Z"
     },
     {
       "name": "no maximum update depth/page errors",
       "detail": "",
-      "at": "2026-05-21T17:58:18.965Z"
+      "at": "2026-05-23T08:43:35.902Z"
     }
   ],
   "error": null

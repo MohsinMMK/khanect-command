@@ -25,6 +25,7 @@ import type { CanvasReviewPriority, SectionWidgetType } from "./reviewWidgets";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
 import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, triggerTextDownload, listCanvasFrames } from "./canvasExports";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
+import { connectMeetingSocket } from "../meetingSocket";
 import type { CanvasSceneJson } from "../api";
 import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasNavigationCommand, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
 
@@ -88,6 +89,91 @@ function boundedRegeneratedText(refs: CanvasEvidenceRef[]): string {
 
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
+  const [peerCollaborators, setPeerCollaborators] = useState<Map<string, any>>(new Map());
+  const socketRef = useRef<any>(null);
+  const lastPointerSentRef = useRef<number>(0);
+
+  const localUserId = useMemo(() => Math.random().toString(36).substring(2, 11), []);
+  const localUserName = useMemo(() => `Member-${localUserId.substring(0, 4)}`, [localUserId]);
+  const localUserColor = useMemo(() => {
+    const hues = [16, 142, 217, 269, 329, 43];
+    const chosenHue = hues[Math.floor(Math.random() * hues.length)];
+    return `hsl(${chosenHue}, 85%, 60%)`;
+  }, []);
+
+  useEffect(() => {
+    if (!meeting?.id) return;
+
+    const socket = connectMeetingSocket({
+      meetingId: meeting.id,
+      onEvent: (event) => {
+        if (event.type === "cursor_move") {
+          const payload = event as unknown as {
+            userId: string;
+            name: string;
+            x: number;
+            y: number;
+            color: string;
+          };
+          if (payload.userId !== localUserId) {
+            setPeerCollaborators((prev) => {
+              const next = new Map(prev);
+              next.set(payload.userId, {
+                pointer: { x: payload.x, y: payload.y },
+                username: payload.name,
+                color: payload.color,
+                updatedAt: Date.now(),
+              });
+              return next;
+            });
+          }
+        }
+      },
+      onResync: () => {},
+      onStatus: () => {},
+    });
+
+    socketRef.current = socket;
+
+    const cleanupInterval = setInterval(() => {
+      setPeerCollaborators((prev) => {
+        const now = Date.now();
+        const next = new Map(prev);
+        let changed = false;
+        for (const [userId, collaborator] of prev.entries()) {
+          if (now - collaborator.updatedAt > 6000) {
+            next.delete(userId);
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 3000);
+
+    return () => {
+      socket();
+      socketRef.current = null;
+      clearInterval(cleanupInterval);
+    };
+  }, [meeting?.id, localUserId]);
+
+  const handlePointerUpdate = (pointer: { x: number; y: number }) => {
+    const now = Date.now();
+    if (now - lastPointerSentRef.current > 80) {
+      lastPointerSentRef.current = now;
+      if (socketRef.current && typeof socketRef.current.send === "function") {
+        socketRef.current.send({
+          type: "cursor_move",
+          userId: localUserId,
+          name: localUserName,
+          color: localUserColor,
+          x: pointer.x,
+          y: pointer.y,
+        });
+      }
+    }
+  };
+
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasVisualExportFormat } | null>(null);
@@ -841,6 +927,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   }}
                   onSelectionChange={setSelectedElements}
                   onStatusChange={setEngineStatus}
+                  collaborators={peerCollaborators}
+                  onPointerUpdate={handlePointerUpdate}
                   className="h-full min-h-[560px]"
                 />
               </Suspense>

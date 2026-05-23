@@ -62,9 +62,75 @@ function centerFor(element: ElementRecord): { x: number; y: number } {
   return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
 }
 
+export function getIntersectionPoint(
+  fromCenter: { x: number; y: number },
+  toCenter: { x: number; y: number },
+  element: ElementRecord,
+  gap: number
+): { x: number; y: number } {
+  const bounds = boundsFor(element);
+  const cx = fromCenter.x;
+  const cy = fromCenter.y;
+  const tx = toCenter.x;
+  const ty = toCenter.y;
+
+  const dx = tx - cx;
+  const dy = ty - cy;
+
+  if (Math.hypot(dx, dy) < 1) {
+    return { x: cx, y: cy };
+  }
+
+  // Ellipse Ray-Casting Math
+  if (element.type === "ellipse") {
+    const a = bounds.width / 2;
+    const b = bounds.height / 2;
+    if (a > 0 && b > 0) {
+      const denom = Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b));
+      const t = 1 / denom;
+      const ex = cx + t * dx;
+      const ey = cy + t * dy;
+      const len = Math.hypot(dx, dy);
+      const ux = dx / len;
+      const uy = dy / len;
+      return { x: ex + ux * gap, y: ey + uy * gap };
+    }
+  }
+
+  // Rectangle Ray-Casting Math
+  const halfW = bounds.width / 2;
+  const halfH = bounds.height / 2;
+  let t = Number.MAX_VALUE;
+
+  if (dx !== 0) {
+    const tx1 = halfW / Math.abs(dx);
+    t = Math.min(t, tx1);
+  }
+  if (dy !== 0) {
+    const ty1 = halfH / Math.abs(dy);
+    t = Math.min(t, ty1);
+  }
+
+  if (t === Number.MAX_VALUE) {
+    return { x: cx, y: cy };
+  }
+
+  const ex = cx + t * dx;
+  const ey = cy + t * dy;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len;
+  const uy = dy / len;
+  return { x: ex + ux * gap, y: ey + uy * gap };
+}
+
 export function buildConnectedArrow(id: string, from: ElementRecord, to: ElementRecord, khanect: ElementRecord = {}): ElementRecord {
-  const start = centerFor(from);
-  const end = centerFor(to);
+  const fromCenter = centerFor(from);
+  const toCenter = centerFor(to);
+  const gap = 6;
+
+  const start = getIntersectionPoint(fromCenter, toCenter, from, gap);
+  const end = getIntersectionPoint(toCenter, fromCenter, to, gap);
+
   return {
     id,
     type: "arrow",
@@ -205,7 +271,7 @@ function applyMovePlans(scene: CanvasSceneJson, plans: MovePlan[], operation: Ca
       return moved;
     }
     if ((element.type === "arrow" || element.type === "line") && generatedSource(element)) {
-      const moved = moveConnector(element, movedGeneratedShapeIds, plans);
+      const moved = moveConnector(element, movedGeneratedShapeIds, plans, elements);
       changed ||= moved !== element;
       return moved;
     }
@@ -252,7 +318,35 @@ function findEndpointPlan(endpointKey: string | null, bindingId: string | null, 
   return plans.find((plan) => generatedKey(plan.element) === endpointKey || plan.element.id === endpointKey) ?? null;
 }
 
-function moveConnector(element: ElementRecord, _movedShapeIds: Set<string>, plans: MovePlan[]): ElementRecord {
+function findElementInSceneOrPlans(
+  key: string | null,
+  id: string | null,
+  elements: unknown[],
+  plans: MovePlan[]
+): ElementRecord | null {
+  if (id) {
+    const inPlans = plans.find((p) => p.element.id === id);
+    if (inPlans) return inPlans.element;
+    const inScene = elements.find((el): el is ElementRecord => isRecord(el) && el.id === id);
+    if (inScene) return inScene;
+  }
+  if (key) {
+    const inPlans = plans.find((p) => generatedKey(p.element) === key || p.element.id === key);
+    if (inPlans) return inPlans.element;
+    const inScene = elements.find(
+      (el): el is ElementRecord => isRecord(el) && (generatedKey(el) === key || el.id === key)
+    );
+    if (inScene) return inScene;
+  }
+  return null;
+}
+
+function moveConnector(
+  element: ElementRecord,
+  _movedShapeIds: Set<string>,
+  plans: MovePlan[],
+  elements: unknown[]
+): ElementRecord {
   const khanect = khanectData(element);
   const from = typeof khanect?.from === "string" ? khanect.from : typeof khanect?.fromId === "string" ? khanect.fromId : null;
   const to = typeof khanect?.to === "string" ? khanect.to : typeof khanect?.toId === "string" ? khanect.toId : null;
@@ -260,10 +354,43 @@ function moveConnector(element: ElementRecord, _movedShapeIds: Set<string>, plan
   const endPlan = findEndpointPlan(to, bindingElementId(element.endBinding), plans);
   if (!startPlan && !endPlan) return element;
 
-  const currentStart = { x: asNumber(element.x), y: asNumber(element.y) };
-  const currentEnd = { x: currentStart.x + asNumber(element.width), y: currentStart.y + asNumber(element.height) };
-  const nextStart = startPlan ? movedCenter(startPlan) : currentStart;
-  const nextEnd = endPlan ? movedCenter(endPlan) : currentEnd;
+  const fromEl = findElementInSceneOrPlans(from, bindingElementId(element.startBinding), elements, plans);
+  const toEl = findElementInSceneOrPlans(to, bindingElementId(element.endBinding), elements, plans);
+
+  if (!fromEl || !toEl) {
+    // Fallback if elements not fully mapped
+    const currentStart = { x: asNumber(element.x), y: asNumber(element.y) };
+    const currentEnd = { x: currentStart.x + asNumber(element.width), y: currentStart.y + asNumber(element.height) };
+    const nextStart = startPlan ? movedCenter(startPlan) : currentStart;
+    const nextEnd = endPlan ? movedCenter(endPlan) : currentEnd;
+    const nextWidth = nextEnd.x - nextStart.x;
+    const nextHeight = nextEnd.y - nextStart.y;
+    return {
+      ...element,
+      x: nextStart.x,
+      y: nextStart.y,
+      width: nextWidth,
+      height: nextHeight,
+      points: [[0, 0], [nextWidth, nextHeight]],
+      version: bumpVersion(element),
+    };
+  }
+
+  const fromCenter = centerFor(fromEl);
+  const nextFromCenter = startPlan ? { x: fromCenter.x + startPlan.deltaX, y: fromCenter.y + startPlan.deltaY } : fromCenter;
+  const nextFromEl = startPlan
+    ? { ...fromEl, x: asNumber(fromEl.x) + startPlan.deltaX, y: asNumber(fromEl.y) + startPlan.deltaY }
+    : fromEl;
+
+  const toCenter = centerFor(toEl);
+  const nextToCenter = endPlan ? { x: toCenter.x + endPlan.deltaX, y: toCenter.y + endPlan.deltaY } : toCenter;
+  const nextToEl = endPlan
+    ? { ...toEl, x: asNumber(toEl.x) + endPlan.deltaX, y: asNumber(toEl.y) + endPlan.deltaY }
+    : toEl;
+
+  const gap = 6;
+  const nextStart = getIntersectionPoint(nextFromCenter, nextToCenter, nextFromEl, gap);
+  const nextEnd = getIntersectionPoint(nextToCenter, nextFromCenter, nextToEl, gap);
   const nextWidth = nextEnd.x - nextStart.x;
   const nextHeight = nextEnd.y - nextStart.y;
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTemplateScene } from "./canvasTemplates";
-import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
+import { autoLayoutCanvasScene, tidyCanvasScene, getIntersectionPoint } from "./smartLayout";
+
 
 const evidenceRefs = [{ type: "transcript_segment", id: "seg-1", snippet: "Keep me" }];
 
@@ -58,7 +59,7 @@ describe("smart layout scene operations", () => {
     ]));
   });
 
-  it("recomputes template connector geometry after endpoint layout moves", () => {
+  it("recomputes template connector geometry after endpoint layout moves with boundary snaps", () => {
     const templated = buildTemplateScene("flowchart", null);
     const result = autoLayoutCanvasScene(templated, "top-down");
     const elements = result.scene.elements as Record<string, unknown>[];
@@ -71,11 +72,40 @@ describe("smart layout scene operations", () => {
     expect(arrow).toBeTruthy();
     expect(start).toBeTruthy();
     expect(end).toBeTruthy();
+
+    // For a perfectly vertically aligned arrow:
+    // 1. The horizontal x position is equal to the center x of the shape.
     expect(arrow?.x).toBe(Number(start?.x) + Number(start?.width) / 2);
-    expect(arrow?.y).toBe(Number(start?.y) + Number(start?.height) / 2);
-    expect(arrow?.width).toBe(Number(end?.x) + Number(end?.width) / 2 - Number(arrow?.x));
-    expect(arrow?.height).toBe(Number(end?.y) + Number(end?.height) / 2 - Number(arrow?.y));
-    expect(arrow?.points).toEqual([[0, 0], [arrow?.width, arrow?.height]]);
+    // 2. The vertical y position starts at the bottom border of the start shape plus the 6px gap.
+    expect(arrow?.y).toBe(Number(start?.y) + Number(start?.height) + 6);
+
+    // Bounding points must match width and height differentials perfectly.
+    expect(arrow?.width).toBe(Number(arrow?.points?.[1]?.[0]));
+    expect(arrow?.height).toBe(Number(arrow?.points?.[1]?.[1]));
+  });
+
+  it("calculates precise rectangular and elliptical ray-casting intersections", () => {
+    // 1. Rectangle Ray-Casting Snapping Math
+    const fromRect = { id: "from", type: "rectangle", x: 150, y: 160, width: 100, height: 80 };
+    const fromCenter = { x: 200, y: 200 };
+    const toCenter = { x: 400, y: 200 }; // Horizontal line to the right
+
+    // Exit point from rectangle (center + dx/dy intersection + gap)
+    // dx = 200, dy = 0. Exits right edge at x = 200 + 50 = 250.
+    // Plus gap = 6 -> x = 256, y = 200.
+    const startPt = getIntersectionPoint(fromCenter, toCenter, fromRect, 6);
+    expect(startPt.x).toBeCloseTo(256);
+    expect(startPt.y).toBeCloseTo(200);
+
+    // 2. Ellipse Ray-Casting Snapping Math
+    const toEllipse = { id: "to", type: "ellipse", x: 360, y: 170, width: 80, height: 60 };
+    // Center at (400, 200), width 80 (a = 40), height 60 (b = 30)
+    // Coming from left: dx = -200, dy = 0.
+    // Entry point on left border of ellipse: x = 400 - 40 = 360.
+    // Gap offset towards fromCenter (positive gap): x = 360 + (-1) * 6 = 354.
+    const endPt = getIntersectionPoint(toCenter, fromCenter, toEllipse, 6);
+    expect(endPt.x).toBeCloseTo(354);
+    expect(endPt.y).toBeCloseTo(200);
   });
 
   it("returns safe no-op when no generated diagram objects exist", () => {
@@ -87,3 +117,4 @@ describe("smart layout scene operations", () => {
     expect(result.message).toContain("No generated diagram objects");
   });
 });
+

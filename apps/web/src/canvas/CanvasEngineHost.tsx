@@ -166,6 +166,8 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   mode = "edit",
   height = "100%",
   className,
+  collaborators,
+  onPointerUpdate,
 }) => {
   const { theme } = useTheme();
   const excalidrawTheme = theme === "dark" ? "dark" : "light";
@@ -312,6 +314,13 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   }, [excalidrawAPI, navigationRequest]);
 
   useEffect(() => {
+    if (!excalidrawAPI || !collaborators) return;
+    excalidrawAPI.updateScene({
+      collaborators,
+    });
+  }, [excalidrawAPI, collaborators]);
+
+  useEffect(() => {
     if (!excalidrawAPI || !exportRequest) return;
 
     const exportScene = async () => {
@@ -420,6 +429,11 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           excalidrawAPI={handleMount}
           initialData={initialData as never}
           onChange={handleSceneChange}
+          onPointerUpdate={(payload) => {
+            if (mode !== "view" && payload.pointer) {
+              onPointerUpdate?.(payload.pointer);
+            }
+          }}
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
           gridModeEnabled={true}

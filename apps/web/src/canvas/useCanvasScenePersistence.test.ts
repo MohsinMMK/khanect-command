@@ -50,3 +50,26 @@ describe("sourcePayloadForCanvasSave", () => {
     expect(payload).toEqual({ source_type: "artifact", source_text: "artifact source" });
   });
 });
+
+describe("canvas backup and local storage auto-recovery serialization", () => {
+  it("correctly models CanvasBackup payload structures", () => {
+    const backupKey = "khanect_canvas_backup_meeting-1";
+    const backupData = {
+      scene_json: { elements: [{ id: "box-1", type: "rectangle" }], appState: {}, files: {} },
+      version: 5,
+      timestamp: Date.now(),
+      offline_dirty: true,
+    };
+
+    localStorage.setItem(backupKey, JSON.stringify(backupData));
+    const retrieved = JSON.parse(localStorage.getItem(backupKey)!) as typeof backupData;
+
+    expect(retrieved.offline_dirty).toBe(true);
+    expect(retrieved.version).toBe(5);
+    expect(retrieved.scene_json.elements).toHaveLength(1);
+    expect(retrieved.scene_json.elements[0].id).toBe("box-1");
+
+    localStorage.removeItem(backupKey);
+  });
+});
+
