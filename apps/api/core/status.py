@@ -16,7 +16,7 @@ from .logging import duration_ms, safe_error
 from .models import JobRun, OutboxEvent, ProviderHealth
 from .outbox import DEFAULT_LOCK_TIMEOUT_SECONDS
 
-EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "embedding", "artifacts", "agno", "minio"]
+EXPECTED_PROVIDERS = ["faster-whisper", "ollama", "searxng", "embedding", "artifacts", "agno"]
 CORE_QUEUES = ["default", "stt", "llm", "research", "artifacts", "outbox", "maintenance"]
 
 

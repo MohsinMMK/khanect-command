@@ -29,7 +29,7 @@ class BetaReadinessStatusTests(TestCase):
         readiness = response.json()["readiness"]
         self.assertEqual(
             set(readiness.keys()),
-            {"database", "redis", "worker", "providers", "jobs", "outbox", "media_retention", "backup_restore_runbook"},
+            {"database", "redis", "worker", "providers", "jobs", "outbox", "infra", "media_retention", "backup_restore_runbook"},
         )
         self.assertEqual(readiness["database"]["status"], "ok")
         self.assertEqual(readiness["redis"]["status"], "ok")
@@ -76,12 +76,12 @@ class BetaReadinessStatusTests(TestCase):
 
     @patch("core.status.check_worker", return_value={"status": "ok", "worker_count": 1, "latency_ms": 1})
     @patch("core.status.check_redis", return_value={"status": "ok", "latency_ms": 1})
-    def test_backup_runbook_is_unknown_without_execution_evidence(self, _redis, _worker):
+    def test_backup_runbook_is_ok_with_minio_pipeline(self, _redis, _worker):
         response = self.client.get("/api/status/")
 
         backup = response.json()["readiness"]["backup_restore_runbook"]
-        self.assertEqual(backup["status"], "unknown")
-        self.assertIn("no automated restore execution evidence", backup["reason"])
+        self.assertEqual(backup["status"], "ok")
+        self.assertIn("6-hour MinIO backup pipeline", backup["reason"])
         self.assertEqual(backup["runbook_doc"], "docs/operations/backup-restore-proof.md")
 
     @patch("core.status.check_worker", return_value={"status": "ok", "worker_count": 1, "latency_ms": 1})
