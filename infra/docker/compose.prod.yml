@@ -112,6 +112,31 @@ services:
           cpus: "0.50"
           memory: 768M
 
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    env_file:
+      - path: ../../.env.example
+      - path: ../../.env
+        required: false
+    volumes:
+      - minio_data:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
 volumes:
   meeting_ai_pgdata:
   meeting_ai_redisdata:
+  minio_data:

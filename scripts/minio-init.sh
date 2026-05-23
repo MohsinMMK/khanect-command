@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/minio-init.sh [--help]
+
+One-time MinIO bucket setup for Khanect Command.
+Creates the khanect-prod bucket if it does not exist. Idempotent — safe to
+run multiple times. Uses Python boto3 from the host (already installed on VPS).
+
+Prerequisites:
+  - MinIO container running (docker compose up -d minio)
+  - .env file with MINIO_ROOT_USER, MINIO_ROOT_PASSWORD, AWS_* vars
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Source .env if present
+if [[ -f "$PROJECT_ROOT/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$PROJECT_ROOT/.env"
+  set +a
+fi
+
+AWS_S3_ENDPOINT_URL="${AWS_S3_ENDPOINT_URL:-http://127.0.0.1:9000}"
+AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-khanect_admin}"
+AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-}"
+AWS_STORAGE_BUCKET_NAME="${AWS_STORAGE_BUCKET_NAME:-khanect-prod}"
+
+if [[ -z "$AWS_SECRET_ACCESS_KEY" ]]; then
+  echo "ERROR: AWS_SECRET_ACCESS_KEY is not set. Check your .env file." >&2
+  exit 1
+fi
+
+echo "=== MinIO Init ==="
+echo "Endpoint: $AWS_S3_ENDPOINT_URL"
+echo "Bucket:   $AWS_STORAGE_BUCKET_NAME"
+
+python3 - "$AWS_S3_ENDPOINT_URL" "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_STORAGE_BUCKET_NAME" <<'PYEOF'
+import sys, boto3, botocore.exceptions
+
+endpoint_url, access_key, secret_key, bucket_name = sys.argv[1:5]
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url=endpoint_url,
+    aws_access_key_id=access_key,
+    aws_secret_access_key=secret_key,
+    use_ssl=False,
+)
+
+# Health check first
+try:
+    buckets = s3.list_buckets()
+except Exception as exc:
+    print(f"ERROR: Cannot reach MinIO at {endpoint_url}: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+print(f"MinIO reachable. Existing buckets: {[b['Name'] for b in buckets.get('Buckets', [])]}")
+
+# Create bucket if missing (idempotent)
+try:
+    s3.head_bucket(Bucket=bucket_name)
+    print(f"Bucket '{bucket_name}' already exists. Nothing to create.")
+except botocore.exceptions.ClientError as exc:
+    code = exc.response["Error"]["Code"]
+    if code == "404":
+        s3.create_bucket(Bucket=bucket_name)
+        print(f"Bucket '{bucket_name}' created.")
+    else:
+        print(f"ERROR: unexpected error checking bucket: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+# Final verification
+try:
+    s3.head_bucket(Bucket=bucket_name)
+    print(f"Verification OK: bucket '{bucket_name}' exists and is accessible.")
+except Exception as exc:
+    print(f"ERROR: post-creation verification failed: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+print("=== MinIO init complete ===")
+PYEOF
