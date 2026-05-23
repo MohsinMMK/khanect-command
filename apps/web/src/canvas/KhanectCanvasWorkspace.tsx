@@ -638,7 +638,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> -</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Reset</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> +</Button>
-                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Fit</Button>
               </div>
             </div>
             <Button
