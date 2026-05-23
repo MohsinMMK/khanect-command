@@ -622,7 +622,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               <div className="grid grid-cols-[2rem_1fr_2rem] items-center gap-1" aria-label="Canvas minimap zoom controls">
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-0 text-sm font-semibold">-</Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Fit board to screen" title="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 font-mono text-xs font-semibold text-zinc-700">{Math.round(zoomValue * 100)}%</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom to 100%" title="Reset zoom to 100%" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 px-2 font-mono text-xs font-semibold text-zinc-700">{Math.round(zoomValue * 100)}%</Button>
                 <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-0 text-sm font-semibold">+</Button>
               </div>
             </div>
