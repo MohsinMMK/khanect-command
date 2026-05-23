@@ -12,7 +12,6 @@ const LazyCanvasEngineHost = lazy(() =>
 
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
-import { CanvasToolbar } from "./CanvasToolbar";
 import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneToCanvas";
 import { buildLibraryScene, filterCanvasLibraryItems } from "./libraryCatalog";
 import type { CanvasLibraryItem } from "./libraryCatalog";
@@ -594,17 +593,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             onDropCapture={handleCanvasDrop}
           >
             <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.14)_1px,transparent_0)] bg-[length:24px_24px]" aria-hidden="true" />
-            <CanvasToolbar
-              activeTool={activeTool}
-              onToolChange={setActiveTool}
-              onDeleteSelected={() => requestCommand("delete-selected")}
-              onClearCanvas={requestClear}
-              onExport={requestExport}
-              onCreateStickyNote={requestStickyNote}
-              onCreateSection={() => requestSectionWidget("decisions")}
-              onCreateFrame={requestNamedFrame}
-              onOpenBoardMenu={() => setActivePanel("templates")}
-            />
             <input
               ref={fileInputRef}
               type="file"
@@ -618,9 +606,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <HugeiconsIcon icon={Menu01Icon} size={14} /> Board menu
               </Button>
               <div className="mx-0.5 h-6 w-px bg-zinc-200" aria-hidden="true" />
-              <Button type="button" size="sm" variant={activePanel === "library" ? "secondary" : "ghost"} aria-label="Open library" onClick={() => setActivePanel(activePanel === "library" ? null : "library")} className="h-9 w-9 rounded-full p-0">
-                <HugeiconsIcon icon={File02Icon} size={16} />
-              </Button>
               <Button type="button" size="sm" variant={activePanel === "inspector" ? "secondary" : "ghost"} aria-label="Open inspector" onClick={() => setActivePanel(activePanel === "inspector" ? null : "inspector")} className="h-9 w-9 rounded-full p-0">
                 <HugeiconsIcon icon={Search02Icon} size={16} />
               </Button>
