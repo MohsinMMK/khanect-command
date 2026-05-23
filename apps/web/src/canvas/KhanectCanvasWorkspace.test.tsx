@@ -110,7 +110,7 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
     expect(screen.queryByText("Blank canvas")).not.toBeInTheDocument();
     expect(screen.queryByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Inspector");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Inspector");
     expect(screen.getByLabelText("Canvas minimap overview")).toHaveTextContent("0 objects");
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
@@ -336,9 +336,9 @@ describe("KhanectCanvasWorkspace", () => {
     const user = userEvent.setup();
     render(<KhanectCanvasWorkspace />);
 
-    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Inspector");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Inspector");
     await user.click(screen.getByRole("button", { name: "Open" }));
-    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Board context");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Board context");
     expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("No saved scene loaded");
     expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("No meeting selected");
     expect(screen.getByLabelText("Export inspector section")).toHaveTextContent("PNG, SVG, PPTX, and docs export");

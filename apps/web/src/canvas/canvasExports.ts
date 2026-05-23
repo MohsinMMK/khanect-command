@@ -1,6 +1,6 @@
 import type { CanvasSceneJson } from "../api";
 import type { CanvasMeetingContext } from "./canvasTypes";
-import { isRecord } from "./canvasUtils";
+import { isRecord, triggerDownload } from "./canvasUtils";
 
 export type CanvasFrameMetadata = {
   id: string;
@@ -35,11 +35,12 @@ function sceneParts(scene: CanvasSceneJson | null | undefined) {
 }
 
 function elementBounds(element: ElementRecord) {
-  const x = typeof element.x === "number" ? element.x : 0;
-  const y = typeof element.y === "number" ? element.y : 0;
-  const width = typeof element.width === "number" ? element.width : 0;
-  const height = typeof element.height === "number" ? element.height : 0;
-  return { x, y, width, height };
+  return {
+    x: typeof element.x === "number" ? element.x : 0,
+    y: typeof element.y === "number" ? element.y : 0,
+    width: typeof element.width === "number" ? element.width : 0,
+    height: typeof element.height === "number" ? element.height : 0,
+  };
 }
 
 function baseElement(id: string, x: number, y: number, extra: ElementRecord): ElementRecord {
@@ -289,8 +290,7 @@ export function buildTechnicalMarkdown(args: { scene: CanvasSceneJson | null | u
     "",
     "## Export integrity",
     "",
-    "- Export is local/read-only and does not mutate scene JSON.",
-    "- Existing evidence, review, layout, template, library, image, Mermaid, appState, and files metadata are preserved by export helpers.",
+    "- Export helpers are read-only and preserve all existing scene metadata.",
   ].filter((line): line is string => typeof line === "string");
 
   return {
@@ -300,13 +300,5 @@ export function buildTechnicalMarkdown(args: { scene: CanvasSceneJson | null | u
 }
 
 export function triggerTextDownload(text: string, filename: string, type = "text/markdown") {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  triggerDownload(new Blob([text], { type }), filename);
 }

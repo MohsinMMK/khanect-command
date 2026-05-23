@@ -2,32 +2,24 @@ import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity03Icon,
-  AiBrain01Icon,
-  AiBrain03Icon,
   ArrowDown01Icon,
   ArrowLeft02Icon,
   ArrowRight02Icon,
   ArrowUp01Icon,
-  AlertDiamondIcon,
-  Alert02Icon,
   Calendar01Icon,
   Comment01Icon,
   Cursor01Icon,
   Database02Icon,
-  Download04Icon,
-  HelpCircleIcon,
   InformationCircleIcon,
   LayersIcon,
   LinkIcon,
   LockIcon,
-  MinusSignIcon,
   NoteIcon,
   PaintBoardIcon,
   RefreshIcon,
   Search02Icon,
   HappyIcon,
   SquareUnlock01Icon,
-  WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,6 +38,12 @@ type InspectorSection = {
   detail: string;
 };
 
+const INSPECTOR_SECTION_ICON_MAP: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+  Scene: PaintBoardIcon,
+  Source: Calendar01Icon,
+  Status: Activity03Icon,
+};
+
 function getInspectorSections(meeting: CanvasMeetingContext | undefined, saveState: CanvasSaveState, version?: number, error?: string): InspectorSection[] {
   return [
     {
@@ -61,25 +59,12 @@ function getInspectorSections(meeting: CanvasMeetingContext | undefined, saveSta
         : "Open Canvas from a meeting to attach meeting context.",
     },
     {
-      label: "Export",
-      value: "Not queued",
-      detail: "Use Board menu > Export for PNG, SVG, slides, and Markdown.",
-    },
-    {
       label: "Status",
       value: meeting?.status ? `Meeting ${meeting.status}` : "Standalone canvas",
       detail: meeting ? "Canvas edits debounce-save to the meeting scene." : "Open Canvas from a meeting to enable durable saves.",
     },
   ];
 }
-
-const futureLinks = [
-  { label: "Meeting artifacts", icon: WorkflowSquare03Icon },
-  { label: "Transcript evidence", icon: Database02Icon },
-  { label: "Export jobs", icon: Activity03Icon },
-];
-
-
 
 const REACTION_EMOJIS = ["👍", "👎", "❤️", "🔥", "⭐", "🎯", "⚠️", "✅", "❌", "💡"];
 
@@ -105,8 +90,8 @@ interface CanvasInspectorProps {
 
 export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], forceOpen, onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority, onLockSelected, onUnlockSelected, onAddReaction, onRemoveReaction, reactions = [] }: CanvasInspectorProps) {
   const [open, setOpen] = useState(forceOpen || selectedElements.length > 0);
-  const [commentText, setCommentText] = useState("Looks good for review");
-  const [annotationText, setAnnotationText] = useState("Needs follow-up context");
+  const [commentText, setCommentText] = useState("");
+  const [annotationText, setAnnotationText] = useState("");
   const [priority, setPriority] = useState<CanvasReviewPriority>("medium");
   const inspectorSections = getInspectorSections(meeting, saveState, version, error);
   const selectedRefs = selectedElements.flatMap(evidenceRefsForElement);
@@ -119,7 +104,6 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
   const hasLockedElements = selectedElements.some((el) => el.locked);
   const allLocked = hasSelection && selectedElements.every((el) => el.locked);
 
-  // Group reactions by emoji for display
   const reactionGroups = reactions.reduce<Map<string, number>>((acc, r) => {
     acc.set(r.emoji, (acc.get(r.emoji) ?? 0) + 1);
     return acc;
@@ -139,7 +123,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
         "order-3 hidden border-l border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-xl transition-[width] duration-200 ease-out lg:flex lg:flex-col lg:gap-4 overflow-hidden",
         open ? "lg:w-80" : "lg:w-16 lg:px-2",
       )}
-      aria-label="Canvas inspector placeholder"
+      aria-label="Canvas inspector"
     >
       <Collapsible open={open} onOpenChange={setOpen} className="flex min-h-0 flex-1 flex-col gap-4">
         <div className={cn("flex items-center gap-2", open ? "justify-between" : "justify-center")}>
@@ -212,9 +196,9 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
             <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Selected object review controls">
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={Comment01Icon} size={14} className="mr-1 inline" /> Review</p>
               <p className="mt-1 text-xs leading-5 text-zinc-600">Comments: {commentCount}. Annotations: {annotationCount}. Votes: {totalVotes}.</p>
-              <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
+              <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object comment" placeholder="Add a review comment..." value={commentText} onChange={(event) => setCommentText(event.target.value)} disabled={!selectedElements.length} />
               <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddComment?.(commentText)} disabled={!selectedElements.length || !onAddComment}><HugeiconsIcon icon={Comment01Icon} size={14} /> Add comment</Button>
-              <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object annotation" value={annotationText} onChange={(event) => setAnnotationText(event.target.value)} disabled={!selectedElements.length} />
+              <input className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object annotation" placeholder="Add an annotation..." value={annotationText} onChange={(event) => setAnnotationText(event.target.value)} disabled={!selectedElements.length} />
               <Button type="button" variant="outline" size="sm" className="mt-2 border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onAddAnnotation?.(annotationText)} disabled={!selectedElements.length || !onAddAnnotation}><HugeiconsIcon icon={NoteIcon} size={14} /> Add annotation</Button>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowUp01Icon} size={14} /> Vote up</Button>
@@ -282,37 +266,15 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
             </section>
 
             <div className="flex flex-col gap-3">
-              {inspectorSections.map((section) => {
-                const sectionIcons: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
-                  Scene: PaintBoardIcon,
-                  Source: Calendar01Icon,
-                  Export: Download04Icon,
-                  Status: Activity03Icon,
-                };
-                return (
+              {inspectorSections.map((section) => (
                 <section key={section.label} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3" aria-label={`${section.label} inspector section`}>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={sectionIcons[section.label] ?? Activity03Icon} size={14} className="mr-1 inline" /> {section.label}</p>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={INSPECTOR_SECTION_ICON_MAP[section.label] ?? Activity03Icon} size={14} className="mr-1 inline" /> {section.label}</p>
                   <p className="mt-1 text-sm font-medium text-zinc-900">{section.value}</p>
                   <p className="mt-1 text-xs leading-5 text-zinc-600">{section.detail}</p>
                 </section>
-              );
-              })}
+              ))}
             </div>
 
-            <div className="mt-auto rounded-2xl border border-zinc-200 bg-zinc-50 p-3">
-              <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-                <HugeiconsIcon icon={AiBrain03Icon} data-icon="inline-start" strokeWidth={1.5} />
-                Future canvas links
-              </div>
-              <ul className="flex flex-col gap-2 text-sm text-zinc-600">
-                {futureLinks.map(({ label, icon }) => (
-                  <li key={label} className="flex gap-2">
-                    <HugeiconsIcon icon={icon} data-icon="inline-start" strokeWidth={1.5} />
-                    {label}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </CollapsibleContent>
       </Collapsible>

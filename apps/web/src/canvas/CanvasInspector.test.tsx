@@ -33,7 +33,7 @@ describe("CanvasInspector", () => {
   it("renders collapsed board context by default without selection", () => {
     render(<CanvasInspector meeting={{ id: "meeting-1", title: "Weekly planning", status: "live" }} saveState="saved" version={4} />);
 
-    expect(screen.getByLabelText("Canvas inspector placeholder")).toHaveTextContent("Inspector");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Inspector");
     expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Board context" })).not.toBeInTheDocument();
   });

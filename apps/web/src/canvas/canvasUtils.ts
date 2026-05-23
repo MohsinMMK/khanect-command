@@ -34,3 +34,15 @@ export function isGeneratedElement(element: CanvasSelectedElement): boolean {
   const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
   return khanect?.source === "canvas_artifact" || khanect?.source === "ai_scene";
 }
+
+/** Download a blob as a file. Pure DOM utility — no React dependency. */
+export function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

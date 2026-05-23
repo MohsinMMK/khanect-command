@@ -5,13 +5,13 @@
  * Keeps engine-specific imports isolated to this file.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isRecord } from "./canvasUtils";
+import { isRecord, triggerDownload } from "./canvasUtils";
 import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 import { useTheme } from "next-themes";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertDiamondIcon, Image01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { AlertDiamondIcon, Loading03Icon } from "@hugeicons/core-free-icons";
 
 // Excalidraw ships its own CSS; import here so it stays scoped to this wrapper.
 import "@excalidraw/excalidraw/index.css";
@@ -70,17 +70,6 @@ const toolMap: Record<CanvasToolId, ToolType> = {
   eraser: "eraser",
   hand: "hand",
 };
-
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
 
 function triggerSvgDownload(svg: SVGSVGElement, filename: string) {
   const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
@@ -184,7 +173,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
     [initialScene],
   );
 
-  // Bubble status changes up to Khanect shell.
+  // Keep parent shell in sync so header badges reflect engine state.
   useEffect(() => {
     onStatusChange?.(status);
   }, [status, onStatusChange]);
@@ -256,6 +245,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
 
     if (command.type === "replace-scene") {
       const nextScene = normalizeInitialScene(command.scene);
+      // as never crosses Excalidraw's strict internal type boundary.
+      // Excalidraw expects readonly ExcalidrawElement[], Partial<AppState>, and BinaryFileData[];
+      // our scene JSON carries unknown-shaped data from the API persistence layer.
       if (isRecord(nextScene.files)) {
         excalidrawAPI.addFiles(Object.values(nextScene.files) as never);
       }
@@ -302,6 +294,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       return;
     }
 
+    // Delete-selected: soft-delete currently selected elements.
+    if (command.type !== "delete-selected") return;
+
     const selectedIds = excalidrawAPI.getAppState().selectedElementIds;
     const selectedIdSet = new Set(Object.keys(selectedIds));
 
@@ -324,30 +319,28 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   useEffect(() => {
     if (!excalidrawAPI || !navigationRequest) return;
 
-    const api = excalidrawAPI as ExcalidrawImperativeAPI & {
-      scrollToContent?: (target?: unknown, opts?: unknown) => void;
-    };
-
     if (navigationRequest.type === "zoom-fit") {
-      api.scrollToContent?.(api.getSceneElements(), { fitToViewport: true, animate: true });
+      excalidrawAPI.scrollToContent(excalidrawAPI.getSceneElements(), { fitToViewport: true, animate: true });
       return;
     }
 
     if (navigationRequest.type === "focus-element" && navigationRequest.elementId) {
-      const targetElement = api.getSceneElements().find((el) => el.id === navigationRequest.elementId);
+      const targetElement = excalidrawAPI.getSceneElements().find((el) => el.id === navigationRequest.elementId);
       if (targetElement) {
-        api.scrollToContent?.([targetElement], { fitToViewport: true, animate: true });
+        excalidrawAPI.scrollToContent([targetElement], { fitToViewport: true, animate: true });
       }
       return;
     }
 
-    const appState = api.getAppState() as unknown as Record<string, unknown>;
+    const appState = excalidrawAPI.getAppState() as unknown as Record<string, unknown>;
     const zoom = isRecord(appState.zoom) && typeof appState.zoom.value === "number" ? appState.zoom.value : 1;
     const nextZoom = navigationRequest.type === "zoom-reset"
       ? 1
       : Math.min(3, Math.max(0.25, zoom + (navigationRequest.type === "zoom-in" ? 0.1 : -0.1)));
 
-    api.updateScene({
+    // NormalizedZoomValue is a branded number type (number & { _brand: "normalizedZoom" }).
+    // Cast via never since the brand is not exported from @excalidraw/excalidraw.
+    excalidrawAPI.updateScene({
       appState: { zoom: { value: nextZoom } } as never,
     });
     lastZoomRef.current = nextZoom;
@@ -421,6 +414,11 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   }, [excalidrawAPI, exportRequest, onExportStatusChange]);
 
   const viewModeEnabled = mode === "view";
+  const overlayIcon = status === "loading" ? Loading03Icon : AlertDiamondIcon;
+  const overlayTitle = status === "loading" ? "Opening whiteboard engine…" : "Whiteboard engine paused";
+  const overlayBody = status === "loading"
+    ? "Khanect is loading the drawing surface and saved scene."
+    : "Canvas controls remain visible, but drawing is disabled until the Excalidraw engine recovers. Refresh or capture console details for support.";
 
   return (
     <div
@@ -464,13 +462,11 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
             }}
           >
             <strong style={{ display: "block", color: "#0f172a", fontSize: 16, marginBottom: 6 }}>
-              <HugeiconsIcon icon={status === "loading" ? Loading03Icon : AlertDiamondIcon} size={18} style={{ display: "inline", marginRight: 6, verticalAlign: "middle" }} />
-              {status === "loading" ? "Opening whiteboard engine…" : "Whiteboard engine paused"}
+              <HugeiconsIcon icon={overlayIcon} size={18} style={{ display: "inline", marginRight: 6, verticalAlign: "middle" }} />
+              {overlayTitle}
             </strong>
             <span style={{ display: "block", lineHeight: 1.5 }}>
-              {status === "loading"
-                ? "Khanect is loading the drawing surface and saved scene."
-                : "Canvas controls remain visible, but drawing is disabled until the Excalidraw engine recovers. Refresh or capture console details for support."}
+              {overlayBody}
             </span>
           </div>
         </div>

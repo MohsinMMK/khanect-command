@@ -53,6 +53,7 @@ export type CanvasEngineCommandRequest =
   | { id: number; type: "add-image-file"; file: File };
 
 export type CanvasEvidenceRef = {
+  /** Evidence type. Known values listed; trailing `| string` allows new API types without compile errors. */
   type: "transcript_segment" | "agenda_chunk" | "decision" | "action_item" | "research_result" | "summary" | string;
   id?: string;
   meetingId?: string;
@@ -62,6 +63,7 @@ export type CanvasEvidenceRef = {
   endMs?: number;
   createdAt?: string;
   confidence?: number;
+  /** Link status. Trailing `| string` is intentional — server may introduce new statuses. */
   status?: "linked" | "missing" | string;
 };
 

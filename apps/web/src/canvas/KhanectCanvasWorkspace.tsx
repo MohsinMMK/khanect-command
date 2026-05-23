@@ -1,6 +1,6 @@
 import { type ChangeEvent, type ClipboardEvent, type DragEvent, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, Cursor01Icon, MinusSignIcon, ArrowRight02Icon, TextIcon, EraserIcon } from "@hugeicons/core-free-icons";
+import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, Cursor01Icon, MinusSignIcon, ArrowRight02Icon, TextIcon, EraserIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -17,7 +17,7 @@ import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneTo
 import { buildLibraryScene, filterCanvasLibraryItems } from "./libraryCatalog";
 import type { CanvasLibraryItem } from "./libraryCatalog";
 import { deriveMermaidSourceState } from "./mermaidSource";
-import { CANVAS_TEMPLATES, buildTemplateScene, TEMPLATE_ICONS } from "./canvasTemplates";
+import { CANVAS_TEMPLATES, buildTemplateScene } from "./canvasTemplates";
 import type { CanvasTemplateId } from "./canvasTemplates";
 import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
@@ -60,7 +60,38 @@ function exportLabel(status: CanvasExportStatus) {
   return "Export PNG / SVG";
 }
 
+const LIBRARY_ICON_MAP: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+  UserGroupIcon,
+  MonitorDotIcon,
+  ServerStack01Icon,
+  Database02Icon,
+  QueueIcon,
+  Settings01Icon,
+  AiBrain01Icon,
+  Search02Icon,
+  Folder01Icon,
+  CloudIcon,
+  WorkflowSquare03Icon,
+  DiamondIcon,
+};
 
+const REVIEW_SECTION_ICON_MAP: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+  agenda: Calendar01Icon,
+  decisions: CheckmarkCircle01Icon,
+  risks: AlertDiamondIcon,
+  action_items: Task01Icon,
+  open_questions: HelpCircleIcon,
+  parking_lot: Archive01Icon,
+};
+
+const TEMPLATE_ICON_MAP: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
+  ServerStack01Icon,
+  WorkflowSquare03Icon,
+  LayoutGridIcon,
+  Route02Icon,
+  GitBranchIcon,
+  Task01Icon,
+};
 
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
@@ -140,7 +171,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     grid.style.backgroundPosition = `${viewport.scrollX}px ${viewport.scrollY}px`;
   }, []);
 
-  const handlePointerUpdate = (pointer: { x: number; y: number }) => {
+  const handlePointerUpdate = useCallback((pointer: { x: number; y: number }) => {
     const now = Date.now();
     if (now - lastPointerSentRef.current > 80) {
       lastPointerSentRef.current = now;
@@ -155,7 +186,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
         });
       }
     }
-  };
+  }, []);
 
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
@@ -173,25 +204,18 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [libraryMessage, setLibraryMessage] = useState("");
   const [layoutMessage, setLayoutMessage] = useState("");
   const [templateMessage, setTemplateMessage] = useState("");
-  const [stickyText, setStickyText] = useState("Follow up with owner on open question");
+  const [stickyText, setStickyText] = useState("");
   const [reviewMessage, setReviewMessage] = useState("");
   const [frameName, setFrameName] = useState("Section 1");
   const [frameMessage, setFrameMessage] = useState("");
-  const [frameRevision, setFrameRevision] = useState(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activePanel, setActivePanel] = useState<CanvasPanelId | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
-  const [aiSceneText, setAiSceneText] = useState(`{
-  "title": "Action plan",
-  "elements": [
-    { "id": "goal", "type": "rectangle", "x": 120, "y": 120, "text": "Goal" },
-    { "id": "next", "type": "arrow", "x": 320, "y": 156, "width": 120, "height": 0, "label": "next" },
-    { "id": "owner", "type": "ellipse", "x": 470, "y": 120, "text": "Owner" }
-  ]
-}`);
+  const [aiSceneText, setAiSceneText] = useState("");
   const [aiSceneRenderMessage, setAiSceneRenderMessage] = useState("");
   const latestSceneRef = useRef<CanvasSceneJson | null>(null);
   const persistence = useCanvasScenePersistence(meeting?.id);
+  const commandIdRef = useRef(0);
   const statusTone = engineStatus === "ready" ? "default" : "secondary";
   const saveTone = persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary";
   const exportTone = exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary";
@@ -214,10 +238,18 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     latestSceneRef.current = persistence.scene?.scene_json ?? null;
   }, [persistence.scene?.scene_json]);
 
-  const activeFrames = useMemo(() => {
-    void frameRevision; // Force refresh of frame list after add/set mutation.
-    return listCanvasFrames(latestSceneRef.current ?? persistence.scene?.scene_json);
-  }, [frameRevision, persistence.scene?.scene_json]);
+  const activeFrames = listCanvasFrames(latestSceneRef.current ?? persistence.scene?.scene_json);
+
+  const staggeredOffset = (modulo: number, step: number): number => {
+    const count = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
+    return (count % modulo) * step;
+  };
+
+  const commitSceneMutation = (nextScene: CanvasSceneJson) => {
+    latestSceneRef.current = nextScene;
+    setCommand({ id: ++commandIdRef.current, type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -234,18 +266,18 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
   const handleFocusFrame = (frameId: string) => {
     setNavigationRequest({
-      id: Date.now(),
+      id: ++commandIdRef.current,
       type: "focus-element",
       elementId: frameId,
     });
   };
 
   const requestCommand = (type: CanvasEngineCommand) => {
-    setCommand({ id: Date.now(), type });
+    setCommand({ id: ++commandIdRef.current, type });
   };
 
   const requestNavigation = (type: CanvasNavigationCommand) => {
-    setNavigationRequest({ id: Date.now(), type });
+    setNavigationRequest({ id: ++commandIdRef.current, type });
   };
 
   const requestClear = () => {
@@ -280,7 +312,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    setExportRequest({ id: Date.now(), format });
+    setExportRequest({ id: ++commandIdRef.current, format });
   };
 
   const openEvidenceRef = (ref: CanvasEvidenceRef) => {
@@ -349,10 +381,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     }
 
     const nextScene = { ...currentScene, elements: nextElements };
-    latestSceneRef.current = nextScene;
     setRegenerationMessage(`Regenerated ${targetText.size} selected object${targetText.size === 1 ? "" : "s"} from linked context.`);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
   };
 
   const requestImageAdd = (files: FileList | File[] | null | undefined, source: "upload" | "paste" | "drop") => {
@@ -364,7 +394,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     }
 
     setImageIngestionMessage(`Adding ${imageFile.name || "image"} from ${source}...`);
-    setCommand({ id: Date.now(), type: "add-image-file", file: imageFile });
+    setCommand({ id: ++commandIdRef.current, type: "add-image-file", file: imageFile });
   };
 
   const requestImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -397,9 +427,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     const result = operation === "tidy" ? tidyCanvasScene(currentScene) : autoLayoutCanvasScene(currentScene, operation);
     setLayoutMessage(result.message);
     if (!result.changed) return;
-    latestSceneRef.current = result.scene;
-    setCommand({ id: Date.now(), type: "replace-scene", scene: result.scene });
-    persistence.scheduleSave(result.scene);
+    commitSceneMutation(result.scene);
   };
 
   const requestTemplateInsert = (templateId: CanvasTemplateId) => {
@@ -408,14 +436,11 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
-    const offset = (currentCount % 5) * 28;
+    const offset = staggeredOffset(5, 28);
     const nextScene = buildTemplateScene(templateId, latestSceneRef.current ?? persistence.scene?.scene_json, offset, offset);
-    latestSceneRef.current = nextScene;
     const template = CANVAS_TEMPLATES.find((item) => item.id === templateId);
     setTemplateMessage(`Inserted ${template?.label ?? templateId} template.`);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
     setActivePanel(null);
   };
 
@@ -424,20 +449,16 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       setFrameMessage("Named frames wait for saved scene load.");
       return;
     }
-    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
-    const offset = (currentCount % 5) * 36;
+    const offset = staggeredOffset(5, 36);
     const nextName = frameName.trim() || `Section ${activeFrames.length + 1}`;
     const nextScene = buildNamedFrameScene(latestSceneRef.current ?? persistence.scene?.scene_json, nextName, 120 + offset, 120 + offset);
-    latestSceneRef.current = nextScene;
     const nextFrames = listCanvasFrames(nextScene);
     const createdFrame = nextFrames[nextFrames.length - 1];
     setFrameMessage(`Added frame "${nextName}".`);
     setFrameName(`Section ${nextFrames.length + 1}`);
-    setFrameRevision((value) => value + 1);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
     if (createdFrame) {
-      setNavigationRequest({ id: Date.now() + 1, type: "focus-element", elementId: createdFrame.id });
+      setNavigationRequest({ id: ++commandIdRef.current + 1, type: "focus-element", elementId: createdFrame.id });
     }
     setActivePanel(null);
   };
@@ -455,16 +476,13 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       const y = 120 + Math.floor(index / 2) * 640;
       nextScene = buildNamedFrameScene(nextScene, `${startIndex + index + 1}. ${name}`, x, y);
     });
-    latestSceneRef.current = nextScene;
     const nextFrames = listCanvasFrames(nextScene);
     setFrameMessage("Added meeting frame set: Overview, Workflow, Decisions, Actions.");
     setFrameName(`Section ${nextFrames.length + 1}`);
-    setFrameRevision((value) => value + 1);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
     const firstNewFrame = nextFrames[startIndex];
     if (firstNewFrame) {
-      setNavigationRequest({ id: Date.now() + 1, type: "focus-element", elementId: firstNewFrame.id });
+      setNavigationRequest({ id: ++commandIdRef.current + 1, type: "focus-element", elementId: firstNewFrame.id });
     }
     setActivePanel(null);
   };
@@ -474,13 +492,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       setReviewMessage("Sticky notes wait for saved scene load.");
       return;
     }
-    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
-    const offset = (currentCount % 6) * 26;
+    const offset = staggeredOffset(6, 26);
     const nextScene = buildStickyNoteScene(stickyText, latestSceneRef.current ?? persistence.scene?.scene_json, 180 + offset, 180 + offset);
-    latestSceneRef.current = nextScene;
     setReviewMessage("Added sticky note.");
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
   };
 
   const requestSectionWidget = (type: SectionWidgetType) => {
@@ -488,31 +503,24 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       setReviewMessage("Section widgets wait for saved scene load.");
       return;
     }
-    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
-    const offset = (currentCount % 4) * 32;
+    const offset = staggeredOffset(4, 32);
     const nextScene = buildSectionWidgetScene(type, latestSceneRef.current ?? persistence.scene?.scene_json, 220 + offset, 220 + offset);
-    latestSceneRef.current = nextScene;
     const label = SECTION_WIDGETS.find((item) => item.type === type)?.label ?? type;
     setReviewMessage(`Added ${label} section widget.`);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
   };
 
   const requestClusterStickies = () => {
     const currentScene = latestSceneRef.current ?? persistence.scene?.scene_json;
     const result = clusterStickyNotes(currentScene);
-    latestSceneRef.current = result.scene;
     const total = Object.values(result.counts).reduce((sum, count) => sum + count, 0);
     setReviewMessage(total ? `Clustered ${total} sticky note${total === 1 ? "" : "s"}: ${result.counts.decision} decisions, ${result.counts.risk} risks, ${result.counts.action} actions, ${result.counts.theme} themes, ${result.counts.open_question} open questions.` : "No sticky notes found to cluster.");
-    setCommand({ id: Date.now(), type: "replace-scene", scene: result.scene });
-    persistence.scheduleSave(result.scene);
+    commitSceneMutation(result.scene);
   };
 
   const applySelectedReview = (nextScene: CanvasSceneJson, message: string) => {
-    latestSceneRef.current = nextScene;
     setReviewMessage(message);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
   };
 
   const requestSelectedComment = (text: string) => applySelectedReview(addReviewCommentToScene(latestSceneRef.current ?? persistence.scene?.scene_json, selectedElements.map((element) => element.id), text), "Added comment to selected object.");
@@ -525,13 +533,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
-    const offset = (currentCount % 6) * 24;
+    const offset = staggeredOffset(6, 24);
     const nextScene = buildLibraryScene(item, latestSceneRef.current ?? persistence.scene?.scene_json, 140 + offset, 140 + offset);
-    latestSceneRef.current = nextScene;
     setLibraryMessage(`Inserted ${item.label} library ${item.kind}.`);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
-    persistence.scheduleSave(nextScene);
+    commitSceneMutation(nextScene);
   };
 
   const requestMermaidRender = () => {
@@ -542,12 +547,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     }
 
     const mergedScene = mergeMermaidSceneIntoCanvas(latestSceneRef.current ?? persistence.scene?.scene_json, result.scene);
-    latestSceneRef.current = mergedScene;
     setMermaidRenderMessage(
       `Rendered ${result.nodeCount} nodes and ${result.edgeCount} connectors into editable canvas objects.${result.warnings.length ? ` ${result.warnings.length} unsupported line(s) skipped.` : ""}`,
     );
-    setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
-    persistence.scheduleSave(mergedScene);
+    commitSceneMutation(mergedScene);
   };
 
   const requestAiSceneRender = () => {
@@ -566,10 +569,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     }
 
     const mergedScene = mergeAiSceneIntoCanvas(latestSceneRef.current ?? persistence.scene?.scene_json, result.scene);
-    latestSceneRef.current = mergedScene;
     setAiSceneRenderMessage(`Rendered ${result.elementCount} AI scene objects from ${result.title} into editable canvas objects.`);
-    setCommand({ id: Date.now(), type: "replace-scene", scene: mergedScene });
-    persistence.scheduleSave(mergedScene);
+    commitSceneMutation(mergedScene);
   };
 
   return (
@@ -817,21 +818,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               {libraryItems.length ? (
                 <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Khanect library results">
                   {libraryItems.map((item) => {
-                    const libraryIconMap: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
-                      UserGroupIcon,
-                      MonitorDotIcon,
-                      ServerStack01Icon,
-                      Database02Icon,
-                      QueueIcon,
-                      Settings01Icon,
-                      AiBrain01Icon,
-                      Search02Icon,
-                      Folder01Icon,
-                      CloudIcon,
-                      WorkflowSquare03Icon,
-                      DiamondIcon,
-                    };
-                    const icon = libraryIconMap[item.iconName] ?? File02Icon;
+                    const icon = LIBRARY_ICON_MAP[item.iconName] ?? File02Icon;
                     return (
                     <Button key={item.id} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestLibraryInsert(item)} disabled={!canRenderEngine}>
                       <HugeiconsIcon icon={icon} size={14} className="mr-2 shrink-0" />
@@ -874,6 +861,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
                 aria-label="Sticky note text"
+                placeholder="Sticky note text..."
                 value={stickyText}
                 onChange={(event) => setStickyText(event.target.value)}
               />
@@ -883,17 +871,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Section widget catalog">
                 {SECTION_WIDGETS.map((section) => {
-                  const sectionIcons: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
-                    agenda: Calendar01Icon,
-                    decisions: CheckmarkCircle01Icon,
-                    risks: AlertDiamondIcon,
-                    action_items: Task01Icon,
-                    open_questions: HelpCircleIcon,
-                    parking_lot: Archive01Icon,
-                  };
                   return (
                   <Button key={section.type} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestSectionWidget(section.type)} disabled={!canRenderEngine}>
-                    <HugeiconsIcon icon={sectionIcons[section.type] ?? Comment01Icon} size={14} className="mr-2" /> {section.label}
+                    <HugeiconsIcon icon={REVIEW_SECTION_ICON_MAP[section.type] ?? Comment01Icon} size={14} className="mr-2" /> {section.label}
                   </Button>
                 );
                 })}
@@ -909,15 +889,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <p className="mt-1 text-xs text-zinc-600">Insert editable architecture, flowchart, swimlane, roadmap, decision tree, and action board diagrams with attached connectors.</p>
               <div className="mt-3 grid grid-cols-2 gap-2" role="list" aria-label="Canvas template results">
                 {CANVAS_TEMPLATES.map((template) => {
-                  const templateIconMap: Record<string, React.ComponentProps<typeof HugeiconsIcon>['icon']> = {
-                    ServerStack01Icon,
-                    WorkflowSquare03Icon,
-                    LayoutGridIcon,
-                    Route02Icon,
-                    GitBranchIcon,
-                    Task01Icon,
-                  };
-                  const icon = templateIconMap[template.iconName] ?? LayoutGridIcon;
+                  const icon = TEMPLATE_ICON_MAP[template.iconName] ?? LayoutGridIcon;
                   return (
                   <Button key={template.id} type="button" variant="outline" size="sm" className="h-auto justify-start border-zinc-300 bg-white p-2 text-left text-zinc-900 hover:bg-zinc-100" onClick={() => requestTemplateInsert(template.id)} disabled={!canRenderEngine}>
                     <HugeiconsIcon icon={icon} size={14} className="mr-2 shrink-0" />
@@ -965,6 +937,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <textarea
                 className="mt-3 min-h-24 w-full rounded-lg border border-zinc-300 bg-white p-3 font-mono text-[11px] text-zinc-900"
                 aria-label="AI scene JSON input"
+                placeholder='{ "title": "Plan", "elements": [{ "id": "a", "type": "rectangle", "x": 120, "y": 120, "text": "Goal" }] }'
                 value={aiSceneText}
                 onChange={(event) => setAiSceneText(event.target.value)}
                 spellCheck={false}
