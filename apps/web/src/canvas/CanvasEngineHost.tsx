@@ -171,6 +171,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   collaborators,
   onPointerUpdate,
   onZoomChange,
+  onViewportChange,
 }) => {
   const { theme } = useTheme();
   const excalidrawTheme = theme === "dark" ? "dark" : "light";
@@ -219,11 +220,14 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       }
 
       const appStateRecord = isRecord(appState) ? appState : {};
-      const zoom = isRecord(appStateRecord.zoom) && typeof appStateRecord.zoom.value === "number" ? appStateRecord.zoom.value : null;
-      if (zoom !== null && zoom !== lastZoomRef.current) {
+      const zoom = isRecord(appStateRecord.zoom) && typeof appStateRecord.zoom.value === "number" ? appStateRecord.zoom.value : 1;
+      const scrollX = typeof appStateRecord.scrollX === "number" ? appStateRecord.scrollX : 0;
+      const scrollY = typeof appStateRecord.scrollY === "number" ? appStateRecord.scrollY : 0;
+      if (zoom !== lastZoomRef.current) {
         lastZoomRef.current = zoom;
         onZoomChange?.(zoom);
       }
+      onViewportChange?.({ zoom, scrollX, scrollY });
 
       const selectedElements = selectedElementsForShell(elements, appState);
       const nextSelectionKey = stableSceneKey(selectedElements);
@@ -232,7 +236,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         onSelectionChange?.(selectedElements);
       }
     },
-    [onSceneChange, onSelectionChange, onZoomChange],
+    [onSceneChange, onSelectionChange, onViewportChange, onZoomChange],
   );
 
   useEffect(() => {
@@ -346,7 +350,12 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
     });
     lastZoomRef.current = nextZoom;
     onZoomChange?.(nextZoom);
-  }, [excalidrawAPI, navigationRequest, onZoomChange]);
+    onViewportChange?.({
+      zoom: nextZoom,
+      scrollX: typeof appState.scrollX === "number" ? appState.scrollX : 0,
+      scrollY: typeof appState.scrollY === "number" ? appState.scrollY : 0,
+    });
+  }, [excalidrawAPI, navigationRequest, onViewportChange, onZoomChange]);
 
   useEffect(() => {
     if (!excalidrawAPI || !collaborators) return;
@@ -475,7 +484,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           }}
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
-          gridModeEnabled
+          gridModeEnabled={false}
           theme={excalidrawTheme}
           UIOptions={KHANECT_EXCALIDRAW_UI_OPTIONS}
           renderTopRightUI={renderNoTopRightUi}

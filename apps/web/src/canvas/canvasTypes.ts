@@ -148,6 +148,8 @@ export interface CanvasEngineHostProps {
   onPointerUpdate?: (pointer: { x: number; y: number }) => void;
   /** Called when Excalidraw zoom changes. */
   onZoomChange?: (zoom: number) => void;
+  /** Called when Excalidraw viewport/camera changes. */
+  onViewportChange?: (viewport: { zoom: number; scrollX: number; scrollY: number }) => void;
 }
 
 export interface CanvasPersistenceState {

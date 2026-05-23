@@ -181,6 +181,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [zoomValue, setZoomValue] = useState(1);
+  const [canvasViewport, setCanvasViewport] = useState({ zoom: 1, scrollX: 0, scrollY: 0 });
   const [evidenceMessage, setEvidenceMessage] = useState("");
   const [regenerationMessage, setRegenerationMessage] = useState("");
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
@@ -593,6 +594,15 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             onDragOver={(event) => event.preventDefault()}
             onDropCapture={handleCanvasDrop}
           >
+            <div
+              className="pointer-events-none absolute inset-0 z-0"
+              aria-hidden="true"
+              style={{
+                backgroundImage: "radial-gradient(circle at 1px 1px, rgba(15,23,42,0.16) 1.2px, transparent 0)",
+                backgroundSize: `${Math.max(10, 24 * canvasViewport.zoom)}px ${Math.max(10, 24 * canvasViewport.zoom)}px`,
+                backgroundPosition: `${canvasViewport.scrollX}px ${canvasViewport.scrollY}px`,
+              }}
+            />
             <input
               ref={fileInputRef}
               type="file"
@@ -937,6 +947,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   collaborators={peerCollaborators}
                   onPointerUpdate={handlePointerUpdate}
                   onZoomChange={setZoomValue}
+                  onViewportChange={setCanvasViewport}
                   className="h-full min-h-[560px]"
                 />
               </Suspense>
