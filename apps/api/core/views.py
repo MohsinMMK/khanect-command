@@ -16,7 +16,7 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
@@ -900,3 +900,21 @@ def _safe_download_filename(title: str, extension: str) -> str:
     safe = "".join(char.lower() if char.isalnum() else "-" for char in title).strip("-")
     safe = "-".join(part for part in safe.split("-") if part)[:80] or "artifact"
     return f"{safe}{extension}"
+
+
+# ── Monitoring dashboard ────────────────────────────────────────────
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def monitoring_api(request):
+    """Admin-only JSON monitoring endpoint."""
+    return Response(build_status(), status=status.HTTP_200_OK)
+
+
+from django.contrib.admin.views.decorators import staff_member_required
+from django.shortcuts import render
+
+
+@staff_member_required
+def monitoring_view(request):
+    """HTML monitoring dashboard at /admin/monitoring/."""
+    return render(request, "admin/monitoring.html", {"data": build_status()})
