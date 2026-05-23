@@ -613,9 +613,16 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               aria-label="Upload image to canvas"
               onChange={requestImageUpload}
             />
-            <div className="pointer-events-auto absolute left-4 top-4 z-30 flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/90 p-1 text-zinc-900 shadow-lg backdrop-blur" aria-label="Canvas board menu launcher">
+            <div className="pointer-events-auto absolute left-4 top-4 z-30 flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/90 p-1 text-zinc-900 shadow-lg backdrop-blur" aria-label="Canvas top-left actions">
               <Button type="button" size="sm" variant={activePanel ? "secondary" : "outline"} aria-expanded={Boolean(activePanel)} aria-controls="canvas-board-menu" onClick={() => setActivePanel(activePanel ? null : "templates")} className="h-9 rounded-full px-3 text-xs font-semibold">
                 <HugeiconsIcon icon={Menu01Icon} size={14} /> Board menu
+              </Button>
+              <div className="mx-0.5 h-6 w-px bg-zinc-200" aria-hidden="true" />
+              <Button type="button" size="sm" variant={activePanel === "library" ? "secondary" : "ghost"} aria-label="Open library" onClick={() => setActivePanel(activePanel === "library" ? null : "library")} className="h-9 w-9 rounded-full p-0">
+                <HugeiconsIcon icon={File02Icon} size={16} />
+              </Button>
+              <Button type="button" size="sm" variant={activePanel === "inspector" ? "secondary" : "ghost"} aria-label="Open inspector" onClick={() => setActivePanel(activePanel === "inspector" ? null : "inspector")} className="h-9 w-9 rounded-full p-0">
+                <HugeiconsIcon icon={Search02Icon} size={16} />
               </Button>
               <span className="hidden px-2 text-[11px] text-zinc-500 sm:inline" aria-live="polite">{saveLabel(persistence.saveState)} · {statusLabel(engineStatus)}</span>
             </div>
