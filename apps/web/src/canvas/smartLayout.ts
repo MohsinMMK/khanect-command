@@ -166,6 +166,204 @@ export function buildConnectedArrow(id: string, from: ElementRecord, to: Element
   };
 }
 
+// ---------------------------------------------------------------------------
+// Arrow routing: elbow & bezier path computation
+// ---------------------------------------------------------------------------
+
+export type ArrowRoutingMode = "straight" | "elbow" | "bezier";
+
+/**
+ * Compute an orthogonal (right-angle) path from start to end.
+ * Returns points relative to `start` (i.e. first point is always [0, 0]).
+ *
+ * @param start       Absolute start point of the arrow.
+ * @param end         Absolute end point of the arrow.
+ * @param midpointBias Where the 90° turn happens along the primary axis (0–1, default 0.5).
+ * @param cornerRadius Offset applied at the turn to soften the corner (default 4).
+ */
+export function computeElbowPath(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  midpointBias = 0.5,
+  cornerRadius = 4,
+): [number, number][] {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+
+  // Clamp bias into valid range
+  const bias = Math.max(0, Math.min(1, midpointBias));
+
+  // Choose orientation: start horizontal when |dx| >= |dy|, else vertical-first.
+  const horizontalFirst = Math.abs(dx) >= Math.abs(dy);
+
+  if (horizontalFirst) {
+    // Horizontal leg → vertical leg
+    const turnX = dx * bias;
+    const cr = Math.min(cornerRadius, Math.abs(dx) * 0.25, Math.abs(dy) * 0.25);
+    const crX = cr * Math.sign(dx || 1);
+    const crY = cr * Math.sign(dy || 1);
+
+    return [
+      [0, 0],
+      [turnX - crX, 0],
+      [turnX, crY],
+      [turnX, dy - crY],
+      [turnX + crX, dy],
+      [dx, dy],
+    ];
+  }
+
+  // Vertical leg → horizontal leg
+  const turnY = dy * bias;
+  const cr = Math.min(cornerRadius, Math.abs(dx) * 0.25, Math.abs(dy) * 0.25);
+  const crX = cr * Math.sign(dx || 1);
+  const crY = cr * Math.sign(dy || 1);
+
+  return [
+    [0, 0],
+    [0, turnY - crY],
+    [crX, turnY],
+    [dx - crX, turnY],
+    [dx, turnY + crY],
+    [dx, dy],
+  ];
+}
+
+/**
+ * Compute a cubic-bezier-style multi-point path from start to end.
+ * The returned points approximate a cubic Bézier curve so that Excalidraw
+ * can render them as a smooth multi-segment line.
+ *
+ * @param start     Absolute start point.
+ * @param end       Absolute end point.
+ * @param curvature Perpendicular offset factor for control points (default 0.3).
+ * @param segments  Number of linear segments used to approximate the curve (default 16).
+ */
+export function computeBezierPath(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  curvature = 0.3,
+  segments = 16,
+): [number, number][] {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < 1) return [[0, 0], [dx, dy]];
+
+  // Unit direction & perpendicular
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const px = -uy; // perpendicular x
+  const py = ux;  // perpendicular y
+
+  const offset = dist * curvature;
+
+  // Control points at 1/3 and 2/3 of the distance, offset perpendicularly
+  const cp1x = dx / 3 + px * offset;
+  const cp1y = dy / 3 + py * offset;
+  const cp2x = (2 * dx) / 3 - px * offset;
+  const cp2y = (2 * dy) / 3 - py * offset;
+
+  // Sample the cubic Bézier: B(t) = (1-t)³·P0 + 3(1-t)²t·P1 + 3(1-t)t²·P2 + t³·P3
+  const points: [number, number][] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const mt = 1 - t;
+    const mt2 = mt * mt;
+    const mt3 = mt2 * mt;
+    const t2 = t * t;
+    const t3 = t2 * t;
+
+    const x = mt3 * 0 + 3 * mt2 * t * cp1x + 3 * mt * t2 * cp2x + t3 * dx;
+    const y = mt3 * 0 + 3 * mt2 * t * cp1y + 3 * mt * t2 * cp2y + t3 * dy;
+    points.push([x, y]);
+  }
+
+  return points;
+}
+
+/**
+ * Build a connected arrow with a specific routing mode.
+ *
+ * - `"straight"` delegates to `buildConnectedArrow()`.
+ * - `"elbow"` computes an orthogonal right-angle path.
+ * - `"bezier"` computes a smooth cubic-bezier approximation.
+ *
+ * The chosen `routingMode` is persisted in `customData.khanect.routingMode`
+ * so that `moveConnector` can recalculate the path on layout changes.
+ */
+export function buildRoutedArrow(
+  id: string,
+  from: ElementRecord,
+  to: ElementRecord,
+  routingMode: ArrowRoutingMode,
+  khanect: ElementRecord = {},
+): ElementRecord {
+  if (routingMode === "straight") {
+    // Merge routingMode into khanect metadata even for straight arrows
+    return buildConnectedArrow(id, from, to, { ...khanect, routingMode });
+  }
+
+  const fromCenter = centerFor(from);
+  const toCenter = centerFor(to);
+  const gap = 6;
+
+  const start = getIntersectionPoint(fromCenter, toCenter, from, gap);
+  const end = getIntersectionPoint(toCenter, fromCenter, to, gap);
+
+  let points: [number, number][];
+  let roundness: unknown = null;
+
+  if (routingMode === "elbow") {
+    points = computeElbowPath(start, end);
+  } else {
+    // bezier
+    points = computeBezierPath(start, end);
+    roundness = { type: 2 };
+  }
+
+  // Derive bounding dimensions from the point extremes
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const width = Math.max(...xs) - Math.min(...xs);
+  const height = Math.max(...ys) - Math.min(...ys);
+
+  return {
+    id,
+    type: "arrow",
+    x: start.x,
+    y: start.y,
+    width,
+    height,
+    angle: 0,
+    strokeColor: "#1f2937",
+    backgroundColor: "transparent",
+    fillStyle: "solid",
+    strokeWidth: 2,
+    strokeStyle: "solid",
+    roughness: 1,
+    opacity: 100,
+    groupIds: [],
+    frameId: null,
+    roundness,
+    seed: 3200,
+    version: 1,
+    versionNonce: 3200,
+    isDeleted: false,
+    boundElements: null,
+    updated: 1,
+    link: null,
+    locked: false,
+    points,
+    startBinding: typeof from.id === "string" ? { elementId: from.id, focus: 0, gap: 8 } : null,
+    endBinding: typeof to.id === "string" ? { elementId: to.id, focus: 0, gap: 8 } : null,
+    startArrowhead: null,
+    endArrowhead: "arrow",
+    customData: { khanect: { ...khanect, routingMode } },
+  };
+}
+
 function generatedKey(element: ElementRecord): string | null {
   const khanect = khanectData(element);
   const direct = khanect?.aiSceneId ?? khanect?.mermaidId ?? khanect?.templateNodeId;
@@ -354,6 +552,13 @@ function moveConnector(
   const endPlan = findEndpointPlan(to, bindingElementId(element.endBinding), plans);
   if (!startPlan && !endPlan) return element;
 
+  // Detect stored routing mode
+  const routingMode: ArrowRoutingMode =
+    typeof khanect?.routingMode === "string" &&
+    (khanect.routingMode === "elbow" || khanect.routingMode === "bezier")
+      ? (khanect.routingMode as ArrowRoutingMode)
+      : "straight";
+
   const fromEl = findElementInSceneOrPlans(from, bindingElementId(element.startBinding), elements, plans);
   const toEl = findElementInSceneOrPlans(to, bindingElementId(element.endBinding), elements, plans);
 
@@ -391,8 +596,28 @@ function moveConnector(
   const gap = 6;
   const nextStart = getIntersectionPoint(nextFromCenter, nextToCenter, nextFromEl, gap);
   const nextEnd = getIntersectionPoint(nextToCenter, nextFromCenter, nextToEl, gap);
-  const nextWidth = nextEnd.x - nextStart.x;
-  const nextHeight = nextEnd.y - nextStart.y;
+
+  // Recalculate path based on the stored routing mode
+  let points: [number, number][];
+  let roundness: unknown = element.roundness ?? null;
+
+  if (routingMode === "elbow") {
+    points = computeElbowPath(nextStart, nextEnd);
+    roundness = null;
+  } else if (routingMode === "bezier") {
+    points = computeBezierPath(nextStart, nextEnd);
+    roundness = { type: 2 };
+  } else {
+    const nextWidth = nextEnd.x - nextStart.x;
+    const nextHeight = nextEnd.y - nextStart.y;
+    points = [[0, 0], [nextWidth, nextHeight]];
+  }
+
+  // Derive bounding dimensions from point extremes
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const nextWidth = Math.max(...xs) - Math.min(...xs);
+  const nextHeight = Math.max(...ys) - Math.min(...ys);
 
   return {
     ...element,
@@ -400,7 +625,8 @@ function moveConnector(
     y: nextStart.y,
     width: nextWidth,
     height: nextHeight,
-    points: [[0, 0], [nextWidth, nextHeight]],
+    roundness,
+    points,
     version: bumpVersion(element),
   };
 }

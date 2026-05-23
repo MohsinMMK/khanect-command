@@ -125,6 +125,7 @@ function selectedElementsForShell(elements: unknown, appState: unknown): CanvasS
       id: String(element.id),
       type: typeof element.type === "string" ? element.type : undefined,
       text: typeof element.text === "string" ? element.text : undefined,
+      locked: typeof element.locked === "boolean" ? element.locked : false,
       customData: isRecord(element.customData) ? element.customData : undefined,
     }));
 }
@@ -261,6 +262,28 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         onSceneChange?.(result.scene);
         excalidrawAPI.setToast({ message: "Image added to Khanect Canvas." });
       });
+      return;
+    }
+
+    if (command.type === "lock-selected" || command.type === "unlock-selected") {
+      const lockValue = command.type === "lock-selected";
+      const selectedIds = excalidrawAPI.getAppState().selectedElementIds;
+      const selectedIdSet = new Set(Object.keys(selectedIds));
+
+      if (selectedIdSet.size === 0) {
+        excalidrawAPI.setToast({ message: "Select objects first, then lock/unlock." });
+        return;
+      }
+
+      const elements = excalidrawAPI
+        .getSceneElementsIncludingDeleted()
+        .map((element) => selectedIdSet.has(element.id) ? { ...element, locked: lockValue } : element);
+
+      excalidrawAPI.updateScene({
+        elements,
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+      excalidrawAPI.setToast({ message: lockValue ? "Selected objects locked." : "Selected objects unlocked." });
       return;
     }
 

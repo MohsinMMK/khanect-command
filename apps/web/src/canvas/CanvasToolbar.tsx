@@ -13,12 +13,14 @@ import {
   EraserIcon,
   FramerIcon,
   LayoutGridIcon,
+  LockIcon,
   Menu01Icon,
   MinusSignIcon,
   PencilEdit01Icon,
   SquareIcon,
   StickyNoteIcon,
   TextIcon,
+  SquareUnlock01Icon,
 } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,9 +116,13 @@ interface CanvasToolbarProps {
   onCreateSection: () => void;
   onCreateFrame: () => void;
   onOpenBoardMenu: () => void;
+  onLockSelected?: () => void;
+  onUnlockSelected?: () => void;
+  hasLockedSelection?: boolean;
+  hasSelection?: boolean;
 }
 
-export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onClearCanvas, onExport, onCreateStickyNote, onCreateSection, onCreateFrame, onOpenBoardMenu }: CanvasToolbarProps) {
+export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onClearCanvas, onExport, onCreateStickyNote, onCreateSection, onCreateFrame, onOpenBoardMenu, onLockSelected, onUnlockSelected, hasLockedSelection, hasSelection }: CanvasToolbarProps) {
   const activeToolDetails = useMemo(
     () => canvasTools.find((tool) => tool.id === activeTool) ?? canvasTools[0],
     [activeTool],
@@ -177,6 +183,15 @@ export function CanvasToolbar({ activeTool, onToolChange, onDeleteSelected, onCl
       <div className="mx-1 h-8 w-px shrink-0 bg-zinc-200" aria-hidden="true" />
 
       <div className="flex gap-1" role="toolbar" aria-label="Khanect Canvas edit actions">
+        {hasLockedSelection ? (
+          <Button type="button" variant="ghost" size="sm" title="Unlock selected objects" onClick={onUnlockSelected} className="h-10 rounded-full px-3 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800" disabled={!hasSelection}>
+            <HugeiconsIcon icon={SquareUnlock01Icon} size={14} /> Unlock
+          </Button>
+        ) : (
+          <Button type="button" variant="ghost" size="sm" title="Lock selected objects" onClick={onLockSelected} className="h-10 rounded-full px-3 text-xs text-amber-700 hover:bg-amber-50 hover:text-amber-800" disabled={!hasSelection}>
+            <HugeiconsIcon icon={LockIcon} size={14} /> Lock
+          </Button>
+        )}
         <Button type="button" variant="ghost" size="sm" title="Delete selected objects" onClick={onDeleteSelected} className="h-10 rounded-full px-3 text-xs text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950">
           <HugeiconsIcon icon={Delete02Icon} size={14} /> Delete
         </Button>

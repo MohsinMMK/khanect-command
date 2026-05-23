@@ -132,6 +132,8 @@ export type CanvasSceneUpdatePayload = {
   source_type?: CanvasSceneSourceType;
   source_text?: string;
   artifact?: string | null;
+  /** Client-generated UUID for server-side save deduplication. */
+  idempotency_key?: string;
 };
 
 export type AudioChunk = {

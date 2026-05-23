@@ -43,10 +43,12 @@ export type CanvasToolId =
 /** Non-tool command requests emitted by Khanect chrome. */
 export type CanvasEngineCommand =
   | "delete-selected"
-  | "clear";
+  | "clear"
+  | "lock-selected"
+  | "unlock-selected";
 
 export type CanvasEngineCommandRequest =
-  | { id: number; type: "delete-selected" | "clear" }
+  | { id: number; type: "delete-selected" | "clear" | "lock-selected" | "unlock-selected" }
   | { id: number; type: "replace-scene"; scene: CanvasSceneJson }
   | { id: number; type: "add-image-file"; file: File };
 
@@ -67,8 +69,32 @@ export type CanvasSelectedElement = {
   id: string;
   type?: string;
   text?: string;
+  locked?: boolean;
   customData?: Record<string, unknown>;
 };
+
+/** Emoji reaction placed on a canvas element by a user. */
+export type CanvasReaction = {
+  emoji: string;
+  userId: string;
+  userName?: string;
+  createdAt: string;
+};
+
+/** Context menu actions available on right-click. */
+export type CanvasContextMenuAction =
+  | "delete"
+  | "lock"
+  | "unlock"
+  | "add-comment"
+  | "set-priority-low"
+  | "set-priority-medium"
+  | "set-priority-high"
+  | "set-priority-critical"
+  | "add-reaction"
+  | "duplicate"
+  | "bring-to-front"
+  | "send-to-back";
 
 export type CanvasVisualExportFormat = "png" | "svg";
 export type CanvasExportFormat = CanvasVisualExportFormat | "slides" | "markdown";

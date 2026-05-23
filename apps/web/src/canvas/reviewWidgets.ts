@@ -1,4 +1,5 @@
 import type { CanvasSceneJson } from "../api";
+import type { CanvasReaction } from "./canvasTypes";
 
 export type CanvasReviewPriority = "low" | "medium" | "high" | "critical";
 export type StickyCategory = "decision" | "risk" | "action" | "theme" | "open_question" | "parking_lot";
@@ -18,6 +19,7 @@ export type CanvasReviewMetadata = {
   kind?: "sticky" | "section" | "object";
   comments?: CanvasReviewComment[];
   annotations?: CanvasReviewAnnotation[];
+  reactions?: CanvasReaction[];
   votes?: number;
   priority?: CanvasReviewPriority;
   stickyCategory?: StickyCategory;
@@ -267,4 +269,40 @@ export function reviewMetadataForElement(element: { customData?: Record<string, 
   if (!element?.customData || !isRecord(element.customData.khanect)) return {};
   const review = element.customData.khanect.review;
   return isRecord(review) ? review as CanvasReviewMetadata : {};
+}
+
+export function addReactionToScene(scene: CanvasSceneJson | null | undefined, selectedIds: string[], emoji: string, userId: string, userName?: string): CanvasSceneJson {
+  const targetIds = new Set(selectedIds);
+  const { currentScene, elements, files, appState, khanect } = sceneParts(scene);
+  const nextElements = elements.map((element) => {
+    if (!isRecord(element) || typeof element.id !== "string" || !targetIds.has(element.id)) return element;
+    const review = reviewData(element);
+    const reactions: CanvasReaction[] = Array.isArray(review.reactions) ? review.reactions : [];
+    // Prevent duplicate reaction from same user with same emoji
+    if (reactions.some((r) => r.emoji === emoji && r.userId === userId)) return element;
+    const newReaction: CanvasReaction = { emoji, userId, userName, createdAt: new Date().toISOString() };
+    return withReview(element, { ...review, kind: review.kind ?? "object", reactions: [...reactions, newReaction] });
+  });
+  return { ...currentScene, type: "excalidraw", version: 2, elements: nextElements, appState, files, khanect };
+}
+
+export function removeReactionFromScene(scene: CanvasSceneJson | null | undefined, selectedIds: string[], emoji: string, userId: string): CanvasSceneJson {
+  const targetIds = new Set(selectedIds);
+  const { currentScene, elements, files, appState, khanect } = sceneParts(scene);
+  const nextElements = elements.map((element) => {
+    if (!isRecord(element) || typeof element.id !== "string" || !targetIds.has(element.id)) return element;
+    const review = reviewData(element);
+    const reactions: CanvasReaction[] = Array.isArray(review.reactions) ? review.reactions : [];
+    const filtered = reactions.filter((r) => !(r.emoji === emoji && r.userId === userId));
+    if (filtered.length === reactions.length) return element;
+    return withReview(element, { ...review, reactions: filtered });
+  });
+  return { ...currentScene, type: "excalidraw", version: 2, elements: nextElements, appState, files, khanect };
+}
+
+export function reactionsForElements(elements: Array<{ customData?: Record<string, unknown> } | null | undefined>): CanvasReaction[] {
+  return elements.flatMap((element) => {
+    const meta = reviewMetadataForElement(element);
+    return Array.isArray(meta.reactions) ? meta.reactions : [];
+  });
 }

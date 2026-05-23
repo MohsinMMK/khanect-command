@@ -1,6 +1,9 @@
 # Local Pi/GSD extension runtime
 .pi/
 
+# Antigravity CLI project artifacts
+.antigravitycli/
+
 # Environment and secrets
 .env
 .env.*

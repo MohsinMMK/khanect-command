@@ -19,11 +19,14 @@ import {
   InformationCircleIcon,
   LayersIcon,
   LinkIcon,
+  LockIcon,
   MinusSignIcon,
   NoteIcon,
   PaintBoardIcon,
   RefreshIcon,
   Search02Icon,
+  HappyIcon,
+  SquareUnlock01Icon,
   WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +37,7 @@ import { cn } from "@/lib/utils";
 
 import { reviewMetadataForElement } from "./reviewWidgets";
 import type { CanvasReviewPriority } from "./reviewWidgets";
-import type { CanvasEvidenceRef, CanvasMeetingContext, CanvasSaveState, CanvasSelectedElement } from "./canvasTypes";
+import type { CanvasEvidenceRef, CanvasMeetingContext, CanvasReaction, CanvasSaveState, CanvasSelectedElement } from "./canvasTypes";
 
 type InspectorSection = {
   label: string;
@@ -101,6 +104,8 @@ function isGeneratedElement(element: CanvasSelectedElement): boolean {
   return khanect?.source === "canvas_artifact" || khanect?.source === "ai_scene";
 }
 
+const REACTION_EMOJIS = ["👍", "👎", "❤️", "🔥", "⭐", "🎯", "⚠️", "✅", "❌", "💡"];
+
 interface CanvasInspectorProps {
   meeting?: CanvasMeetingContext;
   saveState?: CanvasSaveState;
@@ -113,9 +118,14 @@ interface CanvasInspectorProps {
   onAddComment?: (text: string) => void;
   onAddAnnotation?: (text: string) => void;
   onVotePriority?: (voteDelta: number, priority?: CanvasReviewPriority) => void;
+  onLockSelected?: () => void;
+  onUnlockSelected?: () => void;
+  onAddReaction?: (emoji: string) => void;
+  onRemoveReaction?: (emoji: string) => void;
+  reactions?: CanvasReaction[];
 }
 
-export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority }: CanvasInspectorProps) {
+export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority, onLockSelected, onUnlockSelected, onAddReaction, onRemoveReaction, reactions = [] }: CanvasInspectorProps) {
   const [open, setOpen] = useState(selectedElements.length > 0);
   const [commentText, setCommentText] = useState("Looks good for review");
   const [annotationText, setAnnotationText] = useState("Needs follow-up context");
@@ -128,6 +138,14 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
   const commentCount = selectedReview.reduce((sum, review) => sum + (Array.isArray(review.comments) ? review.comments.length : 0), 0);
   const annotationCount = selectedReview.reduce((sum, review) => sum + (Array.isArray(review.annotations) ? review.annotations.length : 0), 0);
   const hasSelection = selectedElements.length > 0;
+  const hasLockedElements = selectedElements.some((el) => el.locked);
+  const allLocked = hasSelection && selectedElements.every((el) => el.locked);
+
+  // Group reactions by emoji for display
+  const reactionGroups = reactions.reduce<Map<string, number>>((acc, r) => {
+    acc.set(r.emoji, (acc.get(r.emoji) ?? 0) + 1);
+    return acc;
+  }, new Map());
 
   useEffect(() => {
     setOpen(hasSelection);
@@ -225,6 +243,59 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
                   <option value="high">High priority</option>
                   <option value="critical">Critical priority</option>
                 </select>
+              </div>
+            </section>
+
+            {hasSelection ? (
+              <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Element lock status">
+                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={LockIcon} size={14} className="mr-1 inline" /> Lock Status</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <Badge variant={allLocked ? "secondary" : "outline"} className={cn("text-[10px]", allLocked ? "border-amber-300 bg-amber-50 text-amber-800" : "border-zinc-200 text-zinc-600")}>
+                    <HugeiconsIcon icon={allLocked ? LockIcon : SquareUnlock01Icon} size={10} /> {allLocked ? "Locked" : hasLockedElements ? "Mixed" : "Unlocked"}
+                  </Badge>
+                  {allLocked ? (
+                    <Button type="button" variant="outline" size="sm" className="h-7 border-zinc-200 bg-white px-2 text-[11px] text-emerald-700 hover:bg-emerald-50" onClick={onUnlockSelected}>
+                      <HugeiconsIcon icon={SquareUnlock01Icon} size={12} /> Unlock
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="outline" size="sm" className="h-7 border-zinc-200 bg-white px-2 text-[11px] text-amber-700 hover:bg-amber-50" onClick={onLockSelected}>
+                      <HugeiconsIcon icon={LockIcon} size={12} /> Lock
+                    </Button>
+                  )}
+                </div>
+              </section>
+            ) : null}
+
+            <section className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm" aria-label="Emoji reactions">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500"><HugeiconsIcon icon={HappyIcon} size={14} className="mr-1 inline" /> Reactions</p>
+              {reactionGroups.size > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {Array.from(reactionGroups.entries()).map(([emoji, count]) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => onRemoveReaction?.(emoji)}
+                      className="flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 transition-colors hover:bg-blue-100"
+                      title={`Remove ${emoji} reaction`}
+                    >
+                      {emoji} <span className="font-mono text-[10px]">{count}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="mt-2 flex flex-wrap gap-1">
+                {REACTION_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => onAddReaction?.(emoji)}
+                    className="rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-sm transition-colors hover:scale-110 hover:border-zinc-300 hover:bg-zinc-100"
+                    title={`React with ${emoji}`}
+                    disabled={!hasSelection}
+                  >
+                    {emoji}
+                  </button>
+                ))}
               </div>
             </section>
 
