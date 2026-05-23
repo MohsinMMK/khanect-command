@@ -5,6 +5,7 @@ from pathlib import Path
 import uuid
 
 from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.db import models, transaction
@@ -908,10 +909,6 @@ def _safe_download_filename(title: str, extension: str) -> str:
 def monitoring_api(request):
     """Admin-only JSON monitoring endpoint."""
     return Response(build_status(), status=status.HTTP_200_OK)
-
-
-from django.contrib.admin.views.decorators import staff_member_required
-from django.shortcuts import render
 
 
 @staff_member_required
