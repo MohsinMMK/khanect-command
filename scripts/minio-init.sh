@@ -35,13 +35,19 @@ if [[ -f "$PROJECT_ROOT/.env" ]]; then
   set +a
 fi
 
-AWS_S3_ENDPOINT_URL="${AWS_S3_ENDPOINT_URL:-http://127.0.0.1:9000}"
-AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-khanect_admin}"
+AWS_S3_ENDPOINT_URL="${AWS_S3_ENDPOINT_URL:-}"
+AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-}"
 AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-}"
-AWS_STORAGE_BUCKET_NAME="${AWS_STORAGE_BUCKET_NAME:-khanect-prod}"
+AWS_STORAGE_BUCKET_NAME="${AWS_STORAGE_BUCKET_NAME:-}"
 
-if [[ -z "$AWS_SECRET_ACCESS_KEY" ]]; then
-  echo "ERROR: AWS_SECRET_ACCESS_KEY is not set. Check your .env file." >&2
+# Validate all required env vars (no hardcoded defaults — must come from .env)
+missing=""
+[[ -z "$AWS_S3_ENDPOINT_URL" ]] && missing="$missing AWS_S3_ENDPOINT_URL"
+[[ -z "$AWS_ACCESS_KEY_ID" ]] && missing="$missing AWS_ACCESS_KEY_ID"
+[[ -z "$AWS_SECRET_ACCESS_KEY" ]] && missing="$missing AWS_SECRET_ACCESS_KEY"
+[[ -z "$AWS_STORAGE_BUCKET_NAME" ]] && missing="$missing AWS_STORAGE_BUCKET_NAME"
+if [[ -n "$missing" ]]; then
+  echo "ERROR: Required env vars not set:$missing. Source .env first or set them explicitly." >&2
   exit 1
 fi
 
@@ -59,7 +65,7 @@ s3 = boto3.client(
     endpoint_url=endpoint_url,
     aws_access_key_id=access_key,
     aws_secret_access_key=secret_key,
-    use_ssl=False,
+    use_ssl=os.getenv("AWS_S3_USE_SSL", "False").lower() == "true",
 )
 
 # Health check first

@@ -113,7 +113,7 @@ services:
           memory: 768M
 
   minio:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-09-14T16-31-28Z
     restart: unless-stopped
     command: server /data --console-address ":9001"
     env_file:
