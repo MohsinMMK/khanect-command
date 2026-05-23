@@ -4,24 +4,24 @@ version = "0.1.0"
 description = "Django API for Khanect Command Meeting AI"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "Django>=5.2,<5.3",
-  "djangorestframework>=3.16,<3.17",
-  "channels[daphne]>=4.2,<4.3",
-  "channels-redis>=4.2,<4.3",
-  "celery[redis]>=5.5,<5.6",
-  "psycopg[binary,pool]>=3.2,<3.3",
-  "pgvector>=0.4,<0.5",
-  "faster-whisper>=1.2,<1.3",
-  "ctranslate2>=4.7,<4.8",
+  "Django>=5.2.14,<5.3",
+  "djangorestframework>=3.17.1,<3.18",
+  "channels[daphne]>=4.3.2,<4.4",
+  "channels-redis>=4.3.0,<4.4",
+  "celery[redis]>=5.6.3,<5.7",
+  "psycopg[binary,pool]>=3.3.4,<3.4",
+  "pgvector>=0.4.2,<0.5",
+  "faster-whisper>=1.2.1,<1.3",
+  "ctranslate2>=4.7.2,<4.8",
   "django-environ>=0.12,<0.13",
   "whitenoise>=6.9,<7.0",
-  "structlog>=25.0,<26.0",
+  "structlog>=25.5.0,<26.0",
   "uvicorn[standard]>=0.35,<0.36",
   "cryptography>=43.0,<46.0",
   "openai>=1.100,<3.0",
-  "fastembed>=0.8,<0.9",
-  "python-pptx>=1.0,<1.1",
-  "agno>=2.6.5,<2.7"
+  "fastembed>=0.8.0,<0.9",
+  "python-pptx>=1.0.2,<1.1",
+  "agno==2.6.9"
 ]
 
 [project.optional-dependencies]

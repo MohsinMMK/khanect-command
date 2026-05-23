@@ -8,15 +8,15 @@ A production-minded real-time AI meeting assistant and workflow automation SaaS.
 
 Never lose meeting context; turn meetings into reliable searchable decisions, actions, research, and artifacts.
 
-## Current Milestone: Khanect Canvas v1.3
+## Current Milestone: Maintenance, Hardening, and v1.4 Planning
 
-**Goal:** Build a meeting-aware AI canvas where STT/text commands generate editable diagrams, Mermaid and AI scene objects coexist, images/icons live in the same canvas, and canvases export into docs/slides.
+**Goal:** Clean up historical dead letters/outbox records, verify local Ollama configurations on the Hostinger VPS, and draft the upcoming v1.4 Whiteboard & Collaboration Roadmap.
 
 **Current focus:**
-- Phase 22 Canvas Shell: add Khanect-branded editable canvas inside the meeting workflow.
-- Build phases one by one until all v1.3 canvas features are complete.
+- Burn down operations caveats (outbox cleanup, invalid artifact dead letters).
+- Verify/Harden CPU-bounded local Ollama models on Hostinger VPS.
+- Plan and architect v1.4 Whiteboard features.
 - Keep production beta reliability rules: data first, events second, AI third, UI always honest.
-- Keep future DNS/proxy/firewall/TLS/Caddy/Compose/provider mutations approval-gated.
 
 ## Requirements
 
@@ -42,12 +42,24 @@ Never lose meeting context; turn meetings into reliable searchable decisions, ac
 
 ### Active
 
-- [x] v1.2 Production Beta Readiness: complete.
-- [x] Public beta exposure for `command.khanect.com`: approved and executed after explicit approval.
-- [ ] v1.3 Khanect Canvas: complete 12 detailed phases from Canvas Shell through Exports and Docs.
-- [ ] Phase 22 Canvas Shell: add meeting-integrated Khanect-branded editable canvas.
-- [ ] Production beta readiness caveats: classify/resolve historical dead letters, unpublished outbox rows, and durable backup evidence status.
-- [ ] Live Ollama/SearXNG deployment remains deferred unless separately approved; honest degraded beta mode is the current default.
+- [ ] Burn down pending readiness caveats: Clean up historical `artifact.invalid` dead letters and unpublished outbox rows on VPS.
+- [ ] Configure/Verify CPU-bounded local Ollama or SearXNG integrations on the Hostinger VPS.
+- [ ] Draft a new v1.4 Milestone Roadmap (e.g. Whiteboard collaboration or advanced STT/LLM fallback intelligence).
+
+### Validated in v1.3
+
+- ✓ Canvas Shell & Branded app chrome inside meeting workflow.
+- ✓ Scene Persistence (save/load scene JSON and attach to artifacts).
+- ✓ Core Drawing Tools (manual shapes, arrows, text, freehand, eraser, clear confirm).
+- ✓ Mermaid source-code rendering and coexistence in editable canvas.
+- ✓ Bounded structured AI Scene Object JSON validation and conversion.
+- ✓ Image upload, paste, drag/drop, validation, and persistence inside canvas.
+- ✓ First-party technical Icon/Shape libraries and AI semantic icon fallback.
+- ✓ Voice and typed Diagram Command routing and async artifact job lifecycle.
+- ✓ Transcript evidence links, evidence panel, and selected-region regeneration.
+- ✓ Auto-layout transforms, tidy controls, and smart attached connector intelligence.
+- ✓ Prioritization, voting, sticky notes, comments/annotations, and section widgets.
+- ✓ Named frames-as-slides, slide exports, PNG/SVG exports, and technical Markdown.
 
 ### Validated in v1.2
 
