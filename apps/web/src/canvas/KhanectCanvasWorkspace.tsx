@@ -629,8 +629,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <div className="pointer-events-auto absolute bottom-20 right-4 z-20 w-44 rounded-2xl border border-zinc-200/80 bg-white/92 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
               <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2" aria-label="Canvas minimap overview">
                 <div className="relative h-16 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.16)_1px,transparent_0)] bg-[length:10px_10px]">
-                  <HugeiconsIcon icon={SquareIcon} size={10} className="absolute left-4 top-3 text-blue-300" />
-                  <HugeiconsIcon icon={CircleIcon} size={10} className="absolute bottom-3 right-4 text-amber-300" />
+                  <HugeiconsIcon icon={SquareIcon} size={14} className="absolute left-4 top-3 text-blue-500" />
+                  <HugeiconsIcon icon={CircleIcon} size={14} className="absolute bottom-3 right-4 text-amber-500" />
                 </div>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500"><HugeiconsIcon icon={LayersIcon} size={10} className="mr-1 inline" /> {sceneElementCount} objects</p>
               </div>
