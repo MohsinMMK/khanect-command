@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
+import { useTheme } from "next-themes";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertDiamondIcon, Image01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
@@ -95,6 +96,25 @@ function appStateForPersistence(appState: unknown) {
   return serializableAppState;
 }
 
+export function pruneOrphanedFiles(elements: unknown, files: unknown): Record<string, unknown> {
+  if (!Array.isArray(elements) || !isRecord(files)) return {};
+
+  const referencedFileIds = new Set<string>();
+  for (const element of elements) {
+    if (isRecord(element) && typeof element.fileId === "string") {
+      referencedFileIds.add(element.fileId);
+    }
+  }
+
+  const prunedFiles: Record<string, unknown> = {};
+  for (const fileId of Object.keys(files)) {
+    if (referencedFileIds.has(fileId)) {
+      prunedFiles[fileId] = files[fileId];
+    }
+  }
+  return prunedFiles;
+}
+
 function selectedElementsForShell(elements: unknown, appState: unknown): CanvasSelectedElement[] {
   if (!Array.isArray(elements) || !isRecord(appState) || !isRecord(appState.selectedElementIds)) return [];
   const selectedIds = new Set(Object.keys(appState.selectedElementIds));
@@ -147,6 +167,8 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   height = "100%",
   className,
 }) => {
+  const { theme } = useTheme();
+  const excalidrawTheme = theme === "dark" ? "dark" : "light";
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
   const [status, setStatus] = useState<CanvasEngineStatus>("loading");
@@ -182,7 +204,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       const nextScene = {
         elements,
         appState: appStateForPersistence(appState),
-        files: isRecord(files) ? files : {},
+        files: pruneOrphanedFiles(elements, files),
       };
       const nextSceneKey = stableSceneKey(nextScene);
       if (nextSceneKey !== lastSceneKeyRef.current) {
@@ -393,6 +415,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
           gridModeEnabled={true}
+          theme={excalidrawTheme}
           UIOptions={KHANECT_EXCALIDRAW_UI_OPTIONS}
           renderTopRightUI={renderNoTopRightUi}
           detectScroll={false}

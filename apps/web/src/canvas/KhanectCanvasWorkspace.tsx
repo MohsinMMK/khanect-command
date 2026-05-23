@@ -1,10 +1,14 @@
-import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { CanvasEngineHost } from "./CanvasEngineHost";
+
+const LazyCanvasEngineHost = lazy(() =>
+  import("./CanvasEngineHost").then((module) => ({ default: module.CanvasEngineHost }))
+);
+
 import { CanvasInspector } from "./CanvasInspector";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { CanvasToolbar } from "./CanvasToolbar";
@@ -752,24 +756,36 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             </section> : null}
             </aside> : null}
             {canRenderEngine ? (
-              <CanvasEngineHost
-                key={persistence.scene?.id ?? "standalone"}
-                mode="edit"
-                height="100%"
-                initialScene={persistence.scene?.scene_json ?? null}
-                activeTool={activeTool}
-                command={command}
-                exportRequest={exportRequest}
-                navigationRequest={navigationRequest}
-                onExportStatusChange={setExportStatus}
-                onSceneChange={(nextScene) => {
-                  latestSceneRef.current = nextScene;
-                  persistence.scheduleSave(nextScene);
-                }}
-                onSelectionChange={setSelectedElements}
-                onStatusChange={setEngineStatus}
-                className="h-full min-h-[560px]"
-              />
+              <Suspense
+                fallback={
+                  <div
+                    className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600"
+                    role="status"
+                  >
+                    <HugeiconsIcon icon={Loading03Icon} size={18} className="mr-2 animate-spin" />{" "}
+                    Loading drawing engine…
+                  </div>
+                }
+              >
+                <LazyCanvasEngineHost
+                  key={persistence.scene?.id ?? "standalone"}
+                  mode="edit"
+                  height="100%"
+                  initialScene={persistence.scene?.scene_json ?? null}
+                  activeTool={activeTool}
+                  command={command}
+                  exportRequest={exportRequest}
+                  navigationRequest={navigationRequest}
+                  onExportStatusChange={setExportStatus}
+                  onSceneChange={(nextScene) => {
+                    latestSceneRef.current = nextScene;
+                    persistence.scheduleSave(nextScene);
+                  }}
+                  onSelectionChange={setSelectedElements}
+                  onStatusChange={setEngineStatus}
+                  className="h-full min-h-[560px]"
+                />
+              </Suspense>
             ) : (
               <div className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600" role="status"><HugeiconsIcon icon={Loading03Icon} size={18} className="mr-2" /> Loading saved canvas scene…</div>
             )}

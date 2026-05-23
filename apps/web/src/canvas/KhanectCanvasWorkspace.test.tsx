@@ -7,9 +7,28 @@ import type { CanvasEngineHostProps, CanvasPersistenceState } from "./canvasType
 
 const now = "2026-05-18T00:00:00.000Z";
 
-const mockHost = vi.hoisted(() => ({
-  latestProps: null as CanvasEngineHostProps | null,
-}));
+const mockHost = vi.hoisted(() => {
+  const state = {
+    latestProps: null as CanvasEngineHostProps | null,
+  };
+  const CanvasEngineHost = (props: CanvasEngineHostProps) => {
+    state.latestProps = props;
+    return (
+      <button
+        type="button"
+        data-testid="canvas-engine-host"
+        onClick={() => props.onSceneChange?.({ elements: [{ id: "rect-1" }], appState: { tool: props.activeTool }, files: {} })}
+      >
+        Mock canvas engine
+      </button>
+    );
+  };
+  return {
+    get latestProps() { return state.latestProps; },
+    set latestProps(val) { state.latestProps = val; },
+    CanvasEngineHost,
+  };
+});
 
 const mockPersistence = vi.hoisted(() => ({
   state: {
@@ -22,19 +41,16 @@ const mockPersistence = vi.hoisted(() => ({
 }));
 
 vi.mock("./CanvasEngineHost", () => ({
-  CanvasEngineHost: (props: CanvasEngineHostProps) => {
-    mockHost.latestProps = props;
-    return (
-      <button
-        type="button"
-        data-testid="canvas-engine-host"
-        onClick={() => props.onSceneChange?.({ elements: [{ id: "rect-1" }], appState: { tool: props.activeTool }, files: {} })}
-      >
-        Mock canvas engine
-      </button>
-    );
-  },
+  CanvasEngineHost: mockHost.CanvasEngineHost,
 }));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    lazy: () => mockHost.CanvasEngineHost,
+  };
+});
 
 vi.mock("./useCanvasScenePersistence", () => ({
   useCanvasScenePersistence: () => mockPersistence.state,

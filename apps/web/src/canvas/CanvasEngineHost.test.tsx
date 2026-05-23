@@ -19,7 +19,16 @@ const exportMocks = vi.hoisted(() => ({
   exportToSvg: vi.fn(async () => document.createElementNS("http://www.w3.org/2000/svg", "svg")),
 }));
 
-let latestProps: { initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown; onChange?: (elements: unknown, appState: unknown, files: unknown) => void } | null = null;
+const mockTheme = vi.hoisted(() => ({
+  theme: "light",
+  setTheme: vi.fn(),
+}));
+
+vi.mock("next-themes", () => ({
+  useTheme: () => mockTheme,
+}));
+
+let latestProps: { initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown; theme?: string; onChange?: (elements: unknown, appState: unknown, files: unknown) => void } | null = null;
 
 vi.mock("@excalidraw/excalidraw", async () => {
   const React = await import("react");
@@ -29,7 +38,7 @@ vi.mock("@excalidraw/excalidraw", async () => {
     exportToBlob: exportMocks.exportToBlob,
     exportToSvg: exportMocks.exportToSvg,
     MainMenu: () => <div data-testid="excalidraw-main-menu-override" />,
-    Excalidraw: (props: { excalidrawAPI: (api: typeof mockApi) => void; onChange?: (elements: unknown, appState: unknown, files: unknown) => void; initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown }) => {
+    Excalidraw: (props: { excalidrawAPI: (api: typeof mockApi) => void; onChange?: (elements: unknown, appState: unknown, files: unknown) => void; initialData?: unknown; UIOptions?: unknown; renderTopRightUI?: unknown; detectScroll?: unknown; children?: unknown; theme?: string }) => {
       latestProps = props;
       React.useEffect(() => {
         props.excalidrawAPI(mockApi);
@@ -262,6 +271,37 @@ describe("CanvasEngineHost image persistence/export behavior", () => {
 
     expect(exportMocks.exportToSvg).toHaveBeenCalledWith(expect.objectContaining({
       files: expect.objectContaining({ "file-1": expect.objectContaining({ dataURL: "data:image/png;base64,abc" }) }),
+    }));
+  });
+
+  it("correctly synchronizes theme parameter with next-themes", () => {
+    mockTheme.theme = "dark";
+    const { rerender } = render(<CanvasEngineHost />);
+    expect(latestProps?.theme).toBe("dark");
+
+    mockTheme.theme = "light";
+    rerender(<CanvasEngineHost />);
+    expect(latestProps?.theme).toBe("light");
+  });
+
+  it("automatically prunes orphaned files from scene JSON payload", () => {
+    const onSceneChange = vi.fn();
+    render(<CanvasEngineHost onSceneChange={onSceneChange} />);
+
+    const elements = [{ id: "img1", type: "image", fileId: "file-1" }];
+    const files = {
+      "file-1": { id: "file-1", mimeType: "image/png", dataURL: "data:..." },
+      "file-2": { id: "file-2", mimeType: "image/jpeg", dataURL: "data:..." },
+    };
+
+    act(() => {
+      latestProps?.onChange?.(elements, {}, files);
+    });
+
+    expect(onSceneChange).toHaveBeenCalledWith(expect.objectContaining({
+      files: {
+        "file-1": expect.objectContaining({ id: "file-1" }),
+      },
     }));
   });
 });
