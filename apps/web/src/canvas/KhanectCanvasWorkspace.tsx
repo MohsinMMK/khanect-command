@@ -442,6 +442,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     setFrameMessage(`Added named frame “${frameName.trim() || "Canvas frame"}”.`);
     setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
     persistence.scheduleSave(nextScene);
+    setActivePanel(null);
   };
 
   const requestStickyNote = () => {
