@@ -160,6 +160,56 @@ docker volume rm khanect-meeting-ai_minio_data
 # Remove MinIO env vars from .env (optional)
 ```
 
+## Backup & Restore
+
+### Schedule
+
+Backups run every 6 hours via systemd timer (`khanect-backup-minio.timer`):
+
+```bash
+# Install timer (on VPS, as root)
+bash scripts/setup-backup-timer.sh
+
+# Check next run
+systemctl list-timers khanect-backup-minio.timer
+
+# Trigger manual run
+systemctl start khanect-backup-minio.service
+```
+
+### Backup Flow
+
+```
+vps-backup.sh --no-prune     → pg_dump to /opt/khanect/backups/meeting-ai/
+minio-upload.py × 3          → upload .dump, .sha256, .json to MinIO backups/
+backup-retention.py          → prune MinIO to 7 daily + 4 weekly
+(vps-backup-minio.sh)        → prune local dumps older than 48h, keep last 2
+```
+
+### Retention Policy
+
+| Tier | Keep |
+|------|------|
+| MinIO daily | 7 most recent distinct dates |
+| MinIO weekly | 4 most recent distinct ISO weeks (from older dates) |
+| Local | Last 2 dumps (any age), delete rest after 48h |
+
+### Restore Verification
+
+Run on VPS:
+
+```bash
+cd /opt/khanect/projects/command
+bash scripts/restore-test.sh
+```
+
+Expected output: JSON with `"status":"ok"`, table counts, SHA256 result.
+
+### Monitoring
+
+Backup health visible at `/admin/monitoring/` (Phase A, Milestone 3).
+Backup logs: `journalctl -u khanect-backup-minio.service`
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -169,3 +219,6 @@ docker volume rm khanect-meeting-ai_minio_data
 | boto3 `ClientError` on bucket ops | Verify `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` match `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` |
 | "port already allocated" on start | Check if another service uses port 9000/9001: `ss -tlnp \| grep -E '9000\|9001'` |
 | Disk space low | `docker system df` — check MinIO volume size. Prune old backups via retention policy |
+| Backup timer not running | `systemctl status khanect-backup-minio.timer` — enable/start if inactive |
+| Restore test fails SHA256 | Backup dump corrupted in transit. Re-run backup, check MinIO connectivity |
+| Restore test "no backup dump found" | No backups in MinIO yet. Run `vps-backup-minio.sh` manually first |

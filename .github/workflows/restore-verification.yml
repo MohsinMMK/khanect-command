@@ -1,0 +1,177 @@
+name: Restore Verification
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  restore-smoke:
+    name: Restore smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: meeting_ai
+          POSTGRES_USER: meeting_ai
+          POSTGRES_PASSWORD: meeting_ai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U meeting_ai -d meeting_ai"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: meeting_ai
+      PGPASSWORD: meeting_ai
+      PGDATABASE: meeting_ai
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+
+      - name: Create sample schema tables
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE IF NOT EXISTS core_workspace (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            name TEXT NOT NULL,
+            slug TEXT NOT NULL UNIQUE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          CREATE TABLE IF NOT EXISTS core_meeting (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            workspace_id UUID NOT NULL REFERENCES core_workspace(id),
+            title TEXT NOT NULL,
+            meeting_date DATE,
+            status TEXT NOT NULL DEFAULT 'scheduled',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          CREATE TABLE IF NOT EXISTS core_transcriptsegment (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            meeting_id UUID NOT NULL REFERENCES core_meeting(id),
+            speaker_label TEXT NOT NULL DEFAULT '',
+            text TEXT NOT NULL DEFAULT '',
+            segment_order INT NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          CREATE TABLE IF NOT EXISTS core_jobrun (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            job_type TEXT NOT NULL DEFAULT 'unknown',
+            status TEXT NOT NULL DEFAULT 'queued',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          CREATE TABLE IF NOT EXISTS core_outboxevent (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            event_type TEXT NOT NULL DEFAULT 'unknown',
+            payload JSONB NOT NULL DEFAULT '{}',
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          CREATE TABLE IF NOT EXISTS core_providerhealth (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            provider_name TEXT NOT NULL UNIQUE,
+            status TEXT NOT NULL DEFAULT 'ok',
+            failure_count INT NOT NULL DEFAULT 0,
+            last_checked TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          CREATE TABLE IF NOT EXISTS core_audiochunk (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            meeting_id UUID REFERENCES core_meeting(id),
+            chunk_index INT NOT NULL DEFAULT 0,
+            storage_path TEXT NOT NULL DEFAULT '',
+            size_bytes BIGINT NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+          SQL
+
+      - name: Insert sample data
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO core_workspace (name, slug) VALUES ('Test Workspace', 'test-workspace');
+          INSERT INTO core_meeting (workspace_id, title, status)
+            SELECT id, 'Test Meeting', 'completed' FROM core_workspace WHERE slug = 'test-workspace';
+          INSERT INTO core_transcriptsegment (meeting_id, speaker_label, text, segment_order)
+            SELECT id, 'Alice', 'Hello world', 1 FROM core_meeting WHERE title = 'Test Meeting';
+          INSERT INTO core_jobrun (job_type, status) VALUES ('stt', 'succeeded');
+          INSERT INTO core_outboxevent (event_type, payload, status)
+            VALUES ('transcript.created', '{"meeting_id":"00000000-0000-0000-0000-000000000000"}', 'published');
+          INSERT INTO core_providerhealth (provider_name, status) VALUES ('faster-whisper', 'ok');
+          INSERT INTO core_audiochunk (chunk_index, storage_path, size_bytes) VALUES (0, 'audio/test.wav', 1024);
+          SQL
+
+      - name: Dump database (custom format)
+        run: |
+          pg_dump -Fc --no-owner --no-privileges > sample-dump.dump
+
+      - name: Compute SHA256
+        run: |
+          sha256sum sample-dump.dump | awk '{print $1 "  sample-dump.dump"}' > sample-dump.dump.sha256
+          echo "SHA256=$(cat sample-dump.dump.sha256)" >> "$GITHUB_ENV"
+
+      - name: Create restore database
+        run: |
+          createdb restore_test
+
+      - name: Restore dump to verify schema
+        run: |
+          pg_restore -d restore_test --no-owner --no-privileges sample-dump.dump
+
+      - name: Verify row counts
+        run: |
+          echo "=== Row Counts ==="
+          for tbl in core_workspace core_meeting core_transcriptsegment core_jobrun core_outboxevent core_providerhealth core_audiochunk; do
+            count=$(psql -d restore_test -tAc "SELECT COUNT(*) FROM $tbl")
+            echo "$tbl: $count"
+            if ! [[ "$count" =~ ^[0-9]+$ ]]; then
+              echo "ERROR: $tbl count non-numeric" >&2
+              exit 1
+            fi
+            if [[ "$count" -lt 0 ]]; then
+              echo "ERROR: $tbl count negative" >&2
+              exit 1
+            fi
+          done
+
+      - name: Verify SHA256 after restore
+        run: |
+          # Re-dump restored DB and compare hashes
+          pg_dump -Fc -d restore_test --no-owner --no-privileges > restored-dump.dump
+          sha256sum restored-dump.dump | awk '{print $1}' > restored-sha.txt
+          original_sha=$(cat sample-dump.dump.sha256 | awk '{print $1}')
+          restored_sha=$(cat restored-sha.txt)
+          echo "original SHA256: $original_sha"
+          echo "restored SHA256: $restored_sha"
+          if [[ "$original_sha" != "$restored_sha" ]]; then
+            echo "SHA256 MISMATCH — restore verification failed" >&2
+            exit 1
+          fi
+          echo "Restore verification: PASSED"
+
+      - name: Teardown restore database
+        if: always()
+        run: |
+          dropdb --if-exists restore_test
+
+      - name: Report
+        run: |
+          echo '{"status":"ok","restore_smoke":"passed","tables":["core_workspace","core_meeting","core_transcriptsegment","core_jobrun","core_outboxevent","core_providerhealth","core_audiochunk"]}'
