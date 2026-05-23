@@ -35,7 +35,7 @@ interface KhanectCanvasWorkspaceProps {
   onOpenMeetings?: () => void;
 }
 
-type CanvasPanelId = "starter" | "frames" | "layout" | "library" | "review" | "templates" | "mermaid" | "ai";
+type CanvasPanelId = "starter" | "frames" | "layout" | "library" | "review" | "templates" | "mermaid" | "ai" | "inspector";
 
 function statusLabel(status: CanvasEngineStatus) {
   if (status === "ready") return "Canvas ready";
@@ -648,6 +648,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   ["frames", "Frames", FramerIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
                   ["templates", "Templates", LayoutGridIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
                   ["library", "Library", File02Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
+                  ["inspector", "Inspector", Search02Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
                   ["review", "Review", Comment01Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
                   ["layout", "Layout", LayoutGridIcon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
                   ["mermaid", "Mermaid", WorkflowSquare03Icon] as [string, string, React.ComponentProps<typeof HugeiconsIcon>['icon']],
@@ -787,6 +788,21 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               )}
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Library insert waits for saved scene load.</p> : null}
               {libraryMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{libraryMessage}</p> : null}
+            </section> : null}
+            {activePanel === "inspector" ? <section id="canvas-panel-inspector" className="space-y-3" aria-label="Element inspector panel">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={Search02Icon} size={12} /> Inspector</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={Cursor01Icon} size={12} /> select to inspect</Badge>
+              </div>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={Search02Icon} size={16} className="inline mr-2" /> Element Inspector</h2>
+              <p className="mt-1 text-xs text-zinc-600">Select elements on the canvas to inspect their properties, evidence links, comments, annotations, and priority.</p>
+              {selectedElements.length > 0 ? (
+                <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
+                  <HugeiconsIcon icon={Search02Icon} size={14} className="mr-1 inline" /> {selectedElements.length} element{selectedElements.length !== 1 ? "s" : ""} selected — see inspector panel on the right.
+                </div>
+              ) : (
+                <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">Click any shape, text, or connector on the canvas to open the inspector.</p>
+              )}
             </section> : null}
             {activePanel === "review" ? <section id="canvas-panel-review" className="space-y-3" aria-label="Review widgets panel">
               <div className="mb-2 flex flex-wrap items-center gap-2">
