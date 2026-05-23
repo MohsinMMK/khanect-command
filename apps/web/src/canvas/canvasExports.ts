@@ -123,8 +123,8 @@ export function buildNamedFrameScene(scene: CanvasSceneJson | null | undefined, 
   const cleanName = safeName(name);
   const { currentScene, elements, files, appState, khanect } = sceneParts(scene);
   const frames = listCanvasFrames(scene);
-  const id = `khanect-frame-${Date.now()}`;
   const order = frames.length;
+  const id = `khanect-frame-${Date.now()}-${order}-${Math.random().toString(36).slice(2, 8)}`;
   const bounds = { x, y, width: FRAME_WIDTH, height: FRAME_HEIGHT };
   const metadata: CanvasFrameMetadata = { id, name: cleanName, order, kind: "presentation_frame", createdAt: new Date().toISOString(), bounds };
   const frameElement = baseElement(id, x, y, {

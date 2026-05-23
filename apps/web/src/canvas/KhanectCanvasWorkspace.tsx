@@ -455,6 +455,33 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     setActivePanel(null);
   };
 
+  const requestMeetingFrameSet = () => {
+    if (!canRenderEngine) {
+      setFrameMessage("Frame set waits for saved scene load.");
+      return;
+    }
+    const names = ["Overview", "Workflow", "Decisions", "Actions"];
+    let nextScene: CanvasSceneJson = latestSceneRef.current ?? persistence.scene?.scene_json ?? {};
+    const startIndex = listCanvasFrames(nextScene).length;
+    names.forEach((name, index) => {
+      const x = 120 + (index % 2) * 1040;
+      const y = 120 + Math.floor(index / 2) * 640;
+      nextScene = buildNamedFrameScene(nextScene, `${startIndex + index + 1}. ${name}`, x, y);
+    });
+    latestSceneRef.current = nextScene;
+    const nextFrames = listCanvasFrames(nextScene);
+    setFrameMessage("Added meeting frame set: Overview, Workflow, Decisions, Actions.");
+    setFrameName(`Section ${nextFrames.length + 1}`);
+    setFrameRevision((value) => value + 1);
+    setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
+    persistence.scheduleSave(nextScene);
+    const firstNewFrame = nextFrames[startIndex];
+    if (firstNewFrame) {
+      setNavigationRequest({ id: Date.now() + 1, type: "focus-element", elementId: firstNewFrame.id });
+    }
+    setActivePanel(null);
+  };
+
   const requestStickyNote = () => {
     if (!canRenderEngine) {
       setReviewMessage("Sticky notes wait for saved scene load.");
@@ -697,10 +724,12 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={FramerIcon} size={12} /> Frames</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={Presentation01Icon} size={12} /> slides-ready export</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Board sections for navigation and export</h2>
-              <p className="mt-1 text-xs text-zinc-600">Frames are named slide-sized areas. Use them to group content, jump around large boards, and export a meeting-ready slide/Markdown outline in frame order.</p>
-              <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
-                <strong className="font-semibold">Production use:</strong> add one frame per topic, drag diagrams inside it, then use Board Map Outline to zoom or Export slides for handoff.
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Sections / slides for big boards</h2>
+              <p className="mt-1 text-xs text-zinc-600">Inspired by Miro/FigJam/Excalidraw frames: each frame is a named area for one topic, slide, workshop step, or export boundary.</p>
+              <div className="mt-3 grid gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 sm:grid-cols-3">
+                <div><strong className="block font-semibold">Organize</strong> Group related diagrams in one frame.</div>
+                <div><strong className="block font-semibold">Navigate</strong> Click outline items to jump across the board.</div>
+                <div><strong className="block font-semibold">Export</strong> Frames become ordered slides/Markdown sections.</div>
               </div>
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
@@ -716,6 +745,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame export actions">
                 <Button type="button" size="sm" variant="default" onClick={requestNamedFrame} disabled={!canRenderEngine}><HugeiconsIcon icon={FramerIcon} size={14} /> Add frame</Button>
+                <Button type="button" size="sm" variant="outline" onClick={requestMeetingFrameSet} disabled={!canRenderEngine}><HugeiconsIcon icon={LayoutGridIcon} size={14} /> Add meeting set</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine || activeFrames.length === 0}><HugeiconsIcon icon={Presentation01Icon} size={14} /> Export slides</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}><HugeiconsIcon icon={CodeIcon} size={14} /> Export Markdown</Button>
               </div>
@@ -734,14 +764,15 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-8 justify-between text-left text-zinc-700 bg-zinc-50/70 border border-zinc-200/50 hover:bg-blue-50 hover:text-blue-900 hover:border-blue-200 px-2.5 rounded-xl text-xs w-full"
+                        className="h-9 justify-between text-left text-zinc-700 bg-zinc-50/70 border border-zinc-200/50 hover:bg-blue-50 hover:text-blue-900 hover:border-blue-200 px-2.5 rounded-xl text-xs w-full"
                         onClick={() => handleFocusFrame(frame.id)}
                       >
-                        <span className="truncate font-medium flex items-center gap-1.5">
+                        <span className="min-w-0 truncate font-medium flex items-center gap-1.5">
+                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white font-mono text-[10px] text-zinc-500 ring-1 ring-zinc-200">{frame.order + 1}</span>
                           <HugeiconsIcon icon={FramerIcon} size={12} className="text-zinc-400 shrink-0" />
-                          {frame.name}
+                          <span className="truncate">{frame.name}</span>
                         </span>
-                        <span className="text-[10px] text-zinc-400 font-mono">Zoom →</span>
+                        <span className="shrink-0 text-[10px] text-zinc-400 font-mono">Jump →</span>
                       </Button>
                     ))}
                   </div>
