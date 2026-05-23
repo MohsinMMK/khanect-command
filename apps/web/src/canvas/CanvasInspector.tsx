@@ -112,6 +112,7 @@ interface CanvasInspectorProps {
   version?: number;
   error?: string;
   selectedElements?: CanvasSelectedElement[];
+  forceOpen?: boolean;
   onOpenEvidence?: (ref: CanvasEvidenceRef) => void;
   onRegenerateSelected?: () => void;
   regenerationMessage?: string;
@@ -125,8 +126,8 @@ interface CanvasInspectorProps {
   reactions?: CanvasReaction[];
 }
 
-export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority, onLockSelected, onUnlockSelected, onAddReaction, onRemoveReaction, reactions = [] }: CanvasInspectorProps) {
-  const [open, setOpen] = useState(selectedElements.length > 0);
+export function CanvasInspector({ meeting, saveState = "idle", version, error, selectedElements = [], forceOpen, onOpenEvidence, onRegenerateSelected, regenerationMessage, onAddComment, onAddAnnotation, onVotePriority, onLockSelected, onUnlockSelected, onAddReaction, onRemoveReaction, reactions = [] }: CanvasInspectorProps) {
+  const [open, setOpen] = useState(forceOpen || selectedElements.length > 0);
   const [commentText, setCommentText] = useState("Looks good for review");
   const [annotationText, setAnnotationText] = useState("Needs follow-up context");
   const [priority, setPriority] = useState<CanvasReviewPriority>("medium");
@@ -148,8 +149,12 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
   }, new Map());
 
   useEffect(() => {
-    setOpen(hasSelection);
-  }, [hasSelection]);
+    if (forceOpen) {
+      setOpen(true);
+    } else {
+      setOpen(hasSelection);
+    }
+  }, [hasSelection, forceOpen]);
 
   return (
     <aside

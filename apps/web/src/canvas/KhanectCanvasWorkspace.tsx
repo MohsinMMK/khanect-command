@@ -974,7 +974,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
           <div className="sr-only">Shortcut help: <HugeiconsIcon icon={UndoIcon} size={14} className="mr-1 inline" />Ctrl/⌘+Z undo, <HugeiconsIcon icon={RedoIcon} size={14} className="mr-1 inline" />Ctrl/⌘+Shift+Z redo, <HugeiconsIcon icon={Delete02Icon} size={14} className="mr-1 inline" />Delete removes selected objects, <HugeiconsIcon icon={Cursor02Icon} size={14} className="mr-1 inline" />Space/Hand pans the canvas.</div>
 
           {activePanel === "inspector" || selectedElements.length > 0 ? (
-            <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} onAddComment={requestSelectedComment} onAddAnnotation={requestSelectedAnnotation} onVotePriority={requestSelectedVotePriority} />
+            <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} forceOpen={activePanel === "inspector"} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} onAddComment={requestSelectedComment} onAddAnnotation={requestSelectedAnnotation} onVotePriority={requestSelectedVotePriority} />
           ) : null}
         </section>
       </div>
