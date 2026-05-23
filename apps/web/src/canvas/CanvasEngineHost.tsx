@@ -181,6 +181,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   const lastSceneKeyRef = useRef<string>("");
   const lastSelectionKeyRef = useRef<string>("");
   const lastZoomRef = useRef<number | null>(null);
+  const lastViewportKeyRef = useRef<string>("");
   const initialData = useMemo(
     () => initialScene ? normalizeInitialScene(initialScene) : undefined,
     [initialScene],
@@ -227,7 +228,11 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         lastZoomRef.current = zoom;
         onZoomChange?.(zoom);
       }
-      onViewportChange?.({ zoom, scrollX, scrollY });
+      const viewportKey = `${zoom}:${scrollX}:${scrollY}`;
+      if (viewportKey !== lastViewportKeyRef.current) {
+        lastViewportKeyRef.current = viewportKey;
+        onViewportChange?.({ zoom, scrollX, scrollY });
+      }
 
       const selectedElements = selectedElementsForShell(elements, appState);
       const nextSelectionKey = stableSceneKey(selectedElements);
@@ -350,11 +355,13 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
     });
     lastZoomRef.current = nextZoom;
     onZoomChange?.(nextZoom);
-    onViewportChange?.({
+    const nextViewport = {
       zoom: nextZoom,
       scrollX: typeof appState.scrollX === "number" ? appState.scrollX : 0,
       scrollY: typeof appState.scrollY === "number" ? appState.scrollY : 0,
-    });
+    };
+    lastViewportKeyRef.current = `${nextViewport.zoom}:${nextViewport.scrollX}:${nextViewport.scrollY}`;
+    onViewportChange?.(nextViewport);
   }, [excalidrawAPI, navigationRequest, onViewportChange, onZoomChange]);
 
   useEffect(() => {
