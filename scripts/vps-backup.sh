@@ -33,6 +33,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 COMPOSE_FILE="${COMPOSE_FILE:-infra/docker/compose.prod.yml}"
+COMPOSE_PROJECT="${COMPOSE_PROJECT:-khanect-command}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/khanect/backups/meeting-ai}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 MIN_FREE_MB="${MIN_FREE_MB:-2048}"
@@ -81,16 +82,16 @@ cleanup() {
 trap cleanup EXIT
 
 log "starting pg_dump custom-format backup"
-docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$TMP_DUMP"
+docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" exec -T db sh -lc 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$TMP_DUMP"
 [[ -s "$TMP_DUMP" ]] || fail "dump is empty"
 
 log "verifying dump catalog with pg_restore -l"
-docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'set -e; tmp="$(mktemp)"; trap "rm -f \"$tmp\"" EXIT; cat > "$tmp"; pg_restore -l "$tmp" >/dev/null' < "$TMP_DUMP"
+docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" exec -T db sh -lc 'set -e; tmp="$(mktemp)"; trap "rm -f \"$tmp\"" EXIT; cat > "$tmp"; pg_restore -l "$tmp" >/dev/null' < "$TMP_DUMP"
 
 SIZE_BYTES="$(wc -c < "$TMP_DUMP" | tr -d ' ')"
 SHA256="$(sha256sum "$TMP_DUMP" | awk '{print $1}')"
-DB_NAME="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'printf "%s" "$POSTGRES_DB"')"
-DB_USER="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'printf "%s" "$POSTGRES_USER"')"
+DB_NAME="$(docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" exec -T db sh -lc 'printf "%s" "$POSTGRES_DB"')"
+DB_USER="$(docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" exec -T db sh -lc 'printf "%s" "$POSTGRES_USER"')"
 
 cat > "$TMP_META" <<EOF
 {"created_at":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","compose_file":"$COMPOSE_FILE","database":"$DB_NAME","user":"$DB_USER","size_bytes":$SIZE_BYTES,"sha256":"$SHA256","format":"pg_dump custom"}

@@ -49,6 +49,7 @@ from datetime import datetime, timezone
 
 import boto3
 import botocore.exceptions
+from botocore.config import Config
 
 
 def main() -> None:
@@ -75,9 +76,14 @@ def main() -> None:
         aws_access_key_id=access_key,
         aws_secret_access_key=secret_key,
         use_ssl=use_ssl,
+        config=Config(
+            connect_timeout=10,
+            read_timeout=60,
+            retries={"max_attempts": 2},
+        ),
     )
 
-    # --- key ---
+    # --- upload ---
     filename = os.path.basename(file_path)
     key = f"backups/{filename}"
 

@@ -45,7 +45,6 @@ COMPOSE_FILE="${COMPOSE_FILE:-infra/docker/compose.prod.yml}"
 COMPOSE_PROJECT="${COMPOSE_PROJECT:-khanect-command}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/khanect/backups/meeting-ai}"
 LOCAL_RETENTION_HOURS="${LOCAL_RETENTION_HOURS:-48}"
-LOCK_FILE="$BACKUP_DIR/.backup.lock"
 PREFIX="meeting-ai-db"
 
 log() { printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
@@ -57,13 +56,15 @@ if [[ "$DRY_RUN" == "1" ]]; then
   exit 0
 fi
 
-# Source .env (same pattern as minio-init.sh)
+# Source .env without auto-export, then export only MinIO vars
 if [[ -f "$PROJECT_ROOT/.env" ]]; then
-  set -a
   # shellcheck disable=SC1091
-  source "$PROJECT_ROOT/.env"
-  set +a
+  source "$PROJECT_ROOT/.env" 2>/dev/null || true
 fi
+export AWS_S3_ENDPOINT_URL="${AWS_S3_ENDPOINT_URL:-}"
+export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-}"
+export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-}"
+export AWS_STORAGE_BUCKET_NAME="${AWS_STORAGE_BUCKET_NAME:-}"
 
 # Validate MinIO env vars
 missing=""
@@ -84,11 +85,8 @@ log "backup_dir=$BACKUP_DIR upload=$UPLOAD retention=$RETENTION dry_run=$DRY_RUN
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 
-# --- Reuse same lock file as vps-backup.sh ---
-exec 9>"$LOCK_FILE"
-if ! flock -n 9; then
-  fail "backup already running: $LOCK_FILE"
-fi
+# Lock is handled by vps-backup.sh (flock). Upload/retention are idempotent.
+# Systemd Type=oneshot prevents concurrent timer runs.
 
 # --- Step 1: Create local dump ---
 log "running vps-backup.sh --no-prune"

@@ -27,18 +27,16 @@ done
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Source .env if present
+# Source .env without auto-export, then export only MinIO vars
 if [[ -f "$PROJECT_ROOT/.env" ]]; then
-  set -a
   # shellcheck disable=SC1091
-  source "$PROJECT_ROOT/.env"
-  set +a
+  source "$PROJECT_ROOT/.env" 2>/dev/null || true
 fi
-
 AWS_S3_ENDPOINT_URL="${AWS_S3_ENDPOINT_URL:-}"
 AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-}"
 AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-}"
 AWS_STORAGE_BUCKET_NAME="${AWS_STORAGE_BUCKET_NAME:-}"
+export AWS_S3_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_STORAGE_BUCKET_NAME
 
 # Validate all required env vars (no hardcoded defaults — must come from .env)
 missing=""
@@ -55,17 +53,27 @@ echo "=== MinIO Init ==="
 echo "Endpoint: $AWS_S3_ENDPOINT_URL"
 echo "Bucket:   $AWS_STORAGE_BUCKET_NAME"
 
-python3 - "$AWS_S3_ENDPOINT_URL" "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_STORAGE_BUCKET_NAME" <<'PYEOF'
+python3 - "$AWS_STORAGE_BUCKET_NAME" <<'PYEOF'
 import sys, os, boto3, botocore.exceptions
+from botocore.config import Config
 
-endpoint_url, access_key, secret_key, bucket_name = sys.argv[1:5]
+bucket_name = sys.argv[1]
+endpoint_url = os.getenv("AWS_S3_ENDPOINT_URL", "")
+access_key = os.getenv("AWS_ACCESS_KEY_ID", "")
+secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "")
+use_ssl = os.getenv("AWS_S3_USE_SSL", "False").lower() == "true"
 
 s3 = boto3.client(
     "s3",
     endpoint_url=endpoint_url,
     aws_access_key_id=access_key,
     aws_secret_access_key=secret_key,
-    use_ssl=os.getenv("AWS_S3_USE_SSL", "False").lower() == "true",
+    use_ssl=use_ssl,
+    config=Config(
+        connect_timeout=10,
+        read_timeout=60,
+        retries={"max_attempts": 2},
+    ),
 )
 
 # Health check first
