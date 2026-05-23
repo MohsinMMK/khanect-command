@@ -427,6 +427,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     setTemplateMessage(`Inserted ${template?.label ?? templateId} template.`);
     setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
     persistence.scheduleSave(nextScene);
+    setActivePanel(null);
   };
 
   const requestNamedFrame = () => {
