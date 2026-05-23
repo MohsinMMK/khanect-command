@@ -80,8 +80,9 @@ describe("smart layout scene operations", () => {
     expect(arrow?.y).toBe(Number(start?.y) + Number(start?.height) + 6);
 
     // Bounding points must match width and height differentials perfectly.
-    expect(arrow?.width).toBe(Number(arrow?.points?.[1]?.[0]));
-    expect(arrow?.height).toBe(Number(arrow?.points?.[1]?.[1]));
+    const points = arrow?.points as number[][] | undefined;
+    expect(arrow?.width).toBe(Number(points?.[1]?.[0]));
+    expect(arrow?.height).toBe(Number(points?.[1]?.[1]));
   });
 
   it("calculates precise rectangular and elliptical ray-casting intersections", () => {

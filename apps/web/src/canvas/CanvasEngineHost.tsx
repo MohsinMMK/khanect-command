@@ -316,7 +316,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   useEffect(() => {
     if (!excalidrawAPI || !collaborators) return;
     excalidrawAPI.updateScene({
-      collaborators,
+      collaborators: collaborators as any,
     });
   }, [excalidrawAPI, collaborators]);
 
