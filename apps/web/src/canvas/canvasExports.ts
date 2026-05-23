@@ -1,5 +1,6 @@
 import type { CanvasSceneJson } from "../api";
 import type { CanvasMeetingContext } from "./canvasTypes";
+import { isRecord } from "./canvasUtils";
 
 export type CanvasFrameMetadata = {
   id: string;
@@ -14,10 +15,6 @@ type ElementRecord = Record<string, unknown>;
 
 const FRAME_WIDTH = 960;
 const FRAME_HEIGHT = 540;
-
-function isRecord(value: unknown): value is ElementRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function safeName(value: string): string {
   return value.trim().replace(/\s+/g, " ").slice(0, 80) || "Canvas frame";
@@ -147,13 +144,6 @@ export function buildNamedFrameScene(scene: CanvasSceneJson | null | undefined, 
   };
 }
 
-function elementInsideFrame(element: ElementRecord, frame: CanvasFrameMetadata): boolean {
-  const bounds = elementBounds(element);
-  const centerX = bounds.x + bounds.width / 2;
-  const centerY = bounds.y + bounds.height / 2;
-  return centerX >= frame.bounds.x && centerX <= frame.bounds.x + frame.bounds.width && centerY >= frame.bounds.y && centerY <= frame.bounds.y + frame.bounds.height;
-}
-
 function khanectData(element: ElementRecord): ElementRecord {
   const customData = isRecord(element.customData) ? element.customData : {};
   return isRecord(customData.khanect) ? customData.khanect : {};
@@ -165,17 +155,6 @@ function evidenceSummary(element: ElementRecord): string[] {
   return refs.filter(isRecord).map((ref) => [ref.type, ref.id, ref.label].filter((value) => typeof value === "string" && value).join(":"));
 }
 
-function reviewSummary(element: ElementRecord): string[] {
-  const review = khanectData(element).review;
-  if (!isRecord(review)) return [];
-  const parts: string[] = [];
-  if (typeof review.stickyCategory === "string") parts.push(`sticky:${review.stickyCategory}`);
-  if (typeof review.sectionType === "string") parts.push(`section:${review.sectionType}`);
-  if (typeof review.priority === "string") parts.push(`priority:${review.priority}`);
-  if (typeof review.votes === "number") parts.push(`votes:${review.votes}`);
-  return parts;
-}
-
 export function buildSlidesMarkdown(scene: CanvasSceneJson | null | undefined, meeting?: CanvasMeetingContext): { ok: true; filename: string; markdown: string; frameCount: number } | { ok: false; message: string } {
   const frames = listCanvasFrames(scene);
   if (!frames.length) return { ok: false, message: "Create at least one named frame before exporting slides." };
@@ -185,15 +164,29 @@ export function buildSlidesMarkdown(scene: CanvasSceneJson | null | undefined, m
     "",
     `Meeting: ${meeting?.title ?? "Standalone canvas"}`,
     meeting?.id ? `Meeting ID: ${meeting.id}` : "Meeting ID: n/a",
-    "Format: slides-ready Markdown. PPTX binary generation is not available in this local build.",
+    "Format: slides-ready Markdown (PPTX binary unsupported).",
     "",
   ];
 
   for (const frame of frames) {
-    const members = elements.filter((element) => element.id !== frame.id && element.id !== `${frame.id}-label` && elementInsideFrame(element, frame));
+    const members = elements.filter((el) => {
+      const b = elementBounds(el);
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      return el.id !== frame.id && el.id !== `${frame.id}-label` && cx >= frame.bounds.x && cx <= frame.bounds.x + frame.bounds.width && cy >= frame.bounds.y && cy <= frame.bounds.y + frame.bounds.height;
+    });
     const textSnippets = members.map((element) => typeof element.text === "string" ? safeText(element.text) : "").filter(Boolean).slice(0, 8);
     const evidence = members.flatMap(evidenceSummary).filter(Boolean).slice(0, 8);
-    const review = members.flatMap(reviewSummary).filter(Boolean).slice(0, 8);
+    const review = members.flatMap((el) => {
+      const r = khanectData(el).review;
+      if (!isRecord(r)) return [];
+      const parts: string[] = [];
+      if (typeof r.stickyCategory === "string") parts.push(`sticky:${r.stickyCategory}`);
+      if (typeof r.sectionType === "string") parts.push(`section:${r.sectionType}`);
+      if (typeof r.priority === "string") parts.push(`priority:${r.priority}`);
+      if (typeof r.votes === "number") parts.push(`votes:${r.votes}`);
+      return parts;
+    }).filter(Boolean).slice(0, 8);
     lines.push(
       `## Slide ${frame.order + 1}: ${frame.name}`,
       "",
@@ -212,20 +205,6 @@ export function buildSlidesMarkdown(scene: CanvasSceneJson | null | undefined, m
     markdown: lines.join("\n"),
     frameCount: frames.length,
   };
-}
-
-function countByType(elements: ElementRecord[]): Record<string, number> {
-  return elements.reduce<Record<string, number>>((counts, element) => {
-    const type = typeof element.type === "string" ? element.type : "unknown";
-    counts[type] = (counts[type] ?? 0) + 1;
-    return counts;
-  }, {});
-}
-
-function sourceText(scene: CanvasSceneJson | null | undefined): string {
-  const khanect = isRecord(scene?.khanect) ? scene.khanect : {};
-  const mermaid = isRecord(khanect.mermaid) ? khanect.mermaid : {};
-  return typeof mermaid.source === "string" ? mermaid.source.trim() : "";
 }
 
 function reviewData(element: ElementRecord): ElementRecord {
@@ -247,9 +226,15 @@ function reviewTextLines(elements: ElementRecord[], category: string): string[] 
 export function buildTechnicalMarkdown(args: { scene: CanvasSceneJson | null | undefined; meeting?: CanvasMeetingContext; sourceType?: string; sourceText?: string; version?: number }): { filename: string; markdown: string } {
   const elements = (Array.isArray(args.scene?.elements) ? args.scene.elements : []).filter(isRecord);
   const frames = listCanvasFrames(args.scene);
-  const counts = countByType(elements);
+  const counts = elements.reduce<Record<string, number>>((acc, element) => {
+    const type = typeof element.type === "string" ? element.type : "unknown";
+    acc[type] = (acc[type] ?? 0) + 1;
+    return acc;
+  }, {});
   const files = isRecord(args.scene?.files) ? Object.keys(args.scene.files).length : 0;
-  const source = (args.sourceText?.trim() || sourceText(args.scene));
+  const sceneKhanect = isRecord(args.scene?.khanect) ? args.scene.khanect : {};
+  const mermaid = isRecord(sceneKhanect.mermaid) ? sceneKhanect.mermaid : {};
+  const source = (args.sourceText?.trim() || (typeof mermaid.source === "string" ? mermaid.source.trim() : ""));
   const evidenceLines = elements.flatMap((element) => evidenceSummary(element).map((summary) => `- ${summary}`));
   const reviewLines = elements.flatMap((element) => {
     const review = reviewData(element);

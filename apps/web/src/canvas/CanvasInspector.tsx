@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 
 import { reviewMetadataForElement } from "./reviewWidgets";
 import type { CanvasReviewPriority } from "./reviewWidgets";
+import { isRecord, evidenceRefsForElement, isGeneratedElement } from "./canvasUtils";
 import type { CanvasEvidenceRef, CanvasMeetingContext, CanvasReaction, CanvasSaveState, CanvasSelectedElement } from "./canvasTypes";
 
 type InspectorSection = {
@@ -62,7 +63,7 @@ function getInspectorSections(meeting: CanvasMeetingContext | undefined, saveSta
     {
       label: "Export",
       value: "Not queued",
-      detail: "PNG, SVG, PPTX, and docs export are deferred to export phases.",
+      detail: "Use Board menu > Export for PNG, SVG, slides, and Markdown.",
     },
     {
       label: "Status",
@@ -78,31 +79,7 @@ const futureLinks = [
   { label: "Export jobs", icon: Activity03Icon },
 ];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
-function evidenceRefsForElement(element: CanvasSelectedElement): CanvasEvidenceRef[] {
-  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
-  const refs = khanect && Array.isArray(khanect.evidenceRefs) ? khanect.evidenceRefs : [];
-  return refs.filter(isRecord).map((ref) => ({
-    type: typeof ref.type === "string" ? ref.type : "unknown",
-    id: typeof ref.id === "string" ? ref.id : undefined,
-    meetingId: typeof ref.meetingId === "string" ? ref.meetingId : undefined,
-    label: typeof ref.label === "string" ? ref.label : undefined,
-    snippet: typeof ref.snippet === "string" ? ref.snippet : undefined,
-    startMs: typeof ref.startMs === "number" ? ref.startMs : undefined,
-    endMs: typeof ref.endMs === "number" ? ref.endMs : undefined,
-    createdAt: typeof ref.createdAt === "string" ? ref.createdAt : undefined,
-    confidence: typeof ref.confidence === "number" ? ref.confidence : undefined,
-    status: typeof ref.status === "string" ? ref.status : undefined,
-  }));
-}
-
-function isGeneratedElement(element: CanvasSelectedElement): boolean {
-  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
-  return khanect?.source === "canvas_artifact" || khanect?.source === "ai_scene";
-}
 
 const REACTION_EMOJIS = ["👍", "👎", "❤️", "🔥", "⭐", "🎯", "⚠️", "✅", "❌", "💡"];
 

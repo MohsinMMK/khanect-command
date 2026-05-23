@@ -5,6 +5,7 @@
  * Keeps engine-specific imports isolated to this file.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isRecord } from "./canvasUtils";
 import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 import { useTheme } from "next-themes";
@@ -84,10 +85,6 @@ function triggerDownload(blob: Blob, filename: string) {
 function triggerSvgDownload(svg: SVGSVGElement, filename: string) {
   const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
   triggerDownload(blob, filename);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function appStateForPersistence(appState: unknown) {
@@ -367,7 +364,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   useEffect(() => {
     if (!excalidrawAPI || !collaborators) return;
     excalidrawAPI.updateScene({
-      collaborators: collaborators as any,
+      collaborators: collaborators as never,
     });
   }, [excalidrawAPI, collaborators]);
 

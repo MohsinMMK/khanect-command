@@ -11,6 +11,7 @@ const LazyCanvasEngineHost = lazy(() =>
 );
 
 import { CanvasInspector } from "./CanvasInspector";
+import { isRecord, evidenceRefsForElement, isGeneratedElement } from "./canvasUtils";
 import { CanvasMobileNotice } from "./CanvasMobileNotice";
 import { convertAiSceneToCanvasScene, mergeAiSceneIntoCanvas } from "./aiSceneToCanvas";
 import { buildLibraryScene, filterCanvasLibraryItems } from "./libraryCatalog";
@@ -56,35 +57,10 @@ function exportLabel(status: CanvasExportStatus) {
   if (status.state === "success") return status.message;
   if (status.state === "unavailable") return status.message;
   if (status.state === "error") return status.message;
-  return "PNG/SVG export smoke ready";
+  return "Export PNG / SVG";
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
-function evidenceRefsForSelectedElement(element: CanvasSelectedElement): CanvasEvidenceRef[] {
-  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
-  const refs = khanect && Array.isArray(khanect.evidenceRefs) ? khanect.evidenceRefs : [];
-  return refs.filter(isRecord).map((ref) => ({
-    type: typeof ref.type === "string" ? ref.type : "unknown",
-    id: typeof ref.id === "string" ? ref.id : undefined,
-    meetingId: typeof ref.meetingId === "string" ? ref.meetingId : undefined,
-    label: typeof ref.label === "string" ? ref.label : undefined,
-    snippet: typeof ref.snippet === "string" ? ref.snippet : undefined,
-    status: typeof ref.status === "string" ? ref.status : undefined,
-  }));
-}
-
-function isGeneratedSelectedElement(element: CanvasSelectedElement): boolean {
-  const khanect = isRecord(element.customData?.khanect) ? element.customData.khanect : null;
-  return khanect?.source === "canvas_artifact" || khanect?.source === "ai_scene";
-}
-
-function boundedRegeneratedText(refs: CanvasEvidenceRef[]): string {
-  const snippet = refs.map((ref) => ref.snippet || ref.label || ref.id || "").find((value) => value.trim())?.trim() ?? "Linked evidence";
-  return `Evidence refresh: ${snippet.slice(0, 180)}`;
-}
 
 export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: KhanectCanvasWorkspaceProps) {
   const [engineStatus, setEngineStatus] = useState<CanvasEngineStatus>("loading");
@@ -216,12 +192,12 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [aiSceneRenderMessage, setAiSceneRenderMessage] = useState("");
   const latestSceneRef = useRef<CanvasSceneJson | null>(null);
   const persistence = useCanvasScenePersistence(meeting?.id);
-  const statusTone = useMemo(() => (engineStatus === "ready" ? "default" : "secondary"), [engineStatus]);
-  const saveTone = useMemo(() => (persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary"), [persistence.saveState]);
-  const exportTone = useMemo(() => (exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary"), [exportStatus.state]);
-  const saveIcon = useMemo(() => persistence.saveState === "saved" || persistence.saveState === "idle" ? CheckmarkCircle01Icon : persistence.saveState === "saving" ? Loading03Icon : AlertDiamondIcon, [persistence.saveState]);
-  const statusIcon = useMemo(() => engineStatus === "ready" ? CheckmarkCircle01Icon : engineStatus === "loading" ? Loading03Icon : AlertDiamondIcon, [engineStatus]);
-  const exportIcon = useMemo(() => exportStatus.state === "success" ? CheckmarkCircle01Icon : exportStatus.state === "exporting" ? Loading03Icon : AlertDiamondIcon, [exportStatus.state]);
+  const statusTone = engineStatus === "ready" ? "default" : "secondary";
+  const saveTone = persistence.saveState === "failed" || persistence.saveState === "conflict" ? "destructive" : "secondary";
+  const exportTone = exportStatus.state === "error" || exportStatus.state === "unavailable" ? "destructive" : "secondary";
+  const saveIcon = persistence.saveState === "saved" || persistence.saveState === "idle" ? CheckmarkCircle01Icon : persistence.saveState === "saving" ? Loading03Icon : AlertDiamondIcon;
+  const statusIcon = engineStatus === "ready" ? CheckmarkCircle01Icon : engineStatus === "loading" ? Loading03Icon : AlertDiamondIcon;
+  const exportIcon = exportStatus.state === "success" ? CheckmarkCircle01Icon : exportStatus.state === "exporting" ? Loading03Icon : AlertDiamondIcon;
   const sourceLabel = meeting ? "Meeting canvas" : "Standalone workspace";
   const sourceDescription = meeting ? `Opened from ${meeting.title}` : "No meeting selected";
   const mermaidSource = deriveMermaidSourceState({
@@ -239,7 +215,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   }, [persistence.scene?.scene_json]);
 
   const activeFrames = useMemo(() => {
-    void frameRevision;
+    void frameRevision; // Force refresh of frame list after add/set mutation.
     return listCanvasFrames(latestSceneRef.current ?? persistence.scene?.scene_json);
   }, [frameRevision, persistence.scene?.scene_json]);
 
@@ -286,7 +262,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       }
       try {
         triggerTextDownload(result.markdown, result.filename);
-        setExportStatus({ state: "success", format, message: `Slides export started for ${result.frameCount} frame${result.frameCount === 1 ? "" : "s"}. PPTX binary is not available in this local build.` });
+        setExportStatus({ state: "success", format, message: `Slides export started for ${result.frameCount} frame${result.frameCount === 1 ? "" : "s"} (PPTX binary unsupported).` });
       } catch (error) {
         setExportStatus({ state: "error", format, message: error instanceof Error ? error.message : "Slides export failed." });
       }
@@ -330,7 +306,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
       return;
     }
 
-    const targets = selectedElements.filter(isGeneratedSelectedElement).slice(0, 5);
+    const targets = selectedElements.filter(isGeneratedElement).slice(0, 5);
     if (targets.length === 0) {
       setRegenerationMessage("Select generated canvas objects with linked evidence before regenerating.");
       return;
@@ -338,8 +314,11 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
 
     const targetText = new Map<string, string>();
     for (const target of targets) {
-      const refs = evidenceRefsForSelectedElement(target).filter((ref) => ref.status !== "missing" && (ref.snippet || ref.label || ref.id));
-      if (refs.length) targetText.set(target.id, boundedRegeneratedText(refs));
+      const refs = evidenceRefsForElement(target).filter((ref) => ref.status !== "missing" && (ref.snippet || ref.label || ref.id));
+      if (refs.length) {
+        const snippet = refs.map((ref) => ref.snippet || ref.label || ref.id || "").find((value) => value.trim())?.trim() ?? "Linked evidence";
+        targetText.set(target.id, `Evidence refresh: ${snippet.slice(0, 180)}`);
+      }
     }
 
     if (targetText.size === 0) {
@@ -452,7 +431,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     latestSceneRef.current = nextScene;
     const nextFrames = listCanvasFrames(nextScene);
     const createdFrame = nextFrames[nextFrames.length - 1];
-    setFrameMessage(`Added frame “${nextName}”. Use it as a slide/section boundary and drag board content inside it.`);
+    setFrameMessage(`Added frame "${nextName}".`);
     setFrameName(`Section ${nextFrames.length + 1}`);
     setFrameRevision((value) => value + 1);
     setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
@@ -879,7 +858,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               <p className="mt-1 text-xs text-zinc-600">Select elements on the canvas to inspect their properties, evidence links, comments, annotations, and priority.</p>
               {selectedElements.length > 0 ? (
                 <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
-                  <HugeiconsIcon icon={Search02Icon} size={14} className="mr-1 inline" /> {selectedElements.length} element{selectedElements.length !== 1 ? "s" : ""} selected — see inspector panel on the right.
+                  <HugeiconsIcon icon={Search02Icon} size={14} className="mr-1 inline" /> {selectedElements.length} element{selectedElements.length !== 1 ? "s" : ""} selected - see inspector panel on the right.
                 </div>
               ) : (
                 <p className="mt-3 rounded-lg border border-dashed border-zinc-300 p-3 text-xs text-zinc-500">Click any shape, text, or connector on the canvas to open the inspector.</p>
@@ -1006,7 +985,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                     role="status"
                   >
                     <HugeiconsIcon icon={Loading03Icon} size={18} className="mr-2 animate-spin" />{" "}
-                    Loading drawing engine…
+                    Loading drawing engine...
                   </div>
                 }
               >
@@ -1034,7 +1013,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 />
               </Suspense>
             ) : (
-              <div className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600" role="status"><HugeiconsIcon icon={Loading03Icon} size={18} className="mr-2" /> Loading saved canvas scene…</div>
+              <div className="flex h-full min-h-[560px] items-center justify-center text-sm text-zinc-600" role="status"><HugeiconsIcon icon={Loading03Icon} size={18} className="mr-2" /> Loading saved canvas scene...</div>
             )}
           </section>
 
