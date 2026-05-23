@@ -611,7 +611,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </Button>
               <span className="hidden px-2 text-[11px] text-zinc-500 sm:inline" aria-live="polite">{saveLabel(persistence.saveState)} · {statusLabel(engineStatus)}</span>
             </div>
-            <div className="pointer-events-auto absolute bottom-20 right-4 z-20 w-44 rounded-2xl border border-zinc-200/80 bg-white/92 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
+            <div className="pointer-events-auto absolute bottom-5 left-64 z-20 w-44 rounded-2xl border border-zinc-200/80 bg-white/92 p-2 text-xs text-zinc-700 shadow-lg backdrop-blur" aria-label="Canvas zoom and navigation controls">
               <div className="mb-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2" aria-label="Canvas minimap overview">
                 <div className="relative h-16 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.16)_1px,transparent_0)] bg-[length:10px_10px]">
                   <HugeiconsIcon icon={SquareIcon} size={14} className="absolute left-4 top-3 text-blue-500" />
