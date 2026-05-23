@@ -11,7 +11,7 @@ from django.contrib.auth import logout as django_logout
 from django.db import models, transaction
 from django.http import FileResponse, Http404
 from django.middleware.csrf import get_token
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status, viewsets
