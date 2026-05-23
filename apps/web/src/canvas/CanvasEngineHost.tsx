@@ -170,6 +170,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   className,
   collaborators,
   onPointerUpdate,
+  onZoomChange,
 }) => {
   const { theme } = useTheme();
   const excalidrawTheme = theme === "dark" ? "dark" : "light";
@@ -178,6 +179,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
   const [status, setStatus] = useState<CanvasEngineStatus>("loading");
   const lastSceneKeyRef = useRef<string>("");
   const lastSelectionKeyRef = useRef<string>("");
+  const lastZoomRef = useRef<number | null>(null);
   const initialData = useMemo(
     () => initialScene ? normalizeInitialScene(initialScene) : undefined,
     [initialScene],
@@ -216,6 +218,13 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         onSceneChange?.(nextScene);
       }
 
+      const appStateRecord = isRecord(appState) ? appState : {};
+      const zoom = isRecord(appStateRecord.zoom) && typeof appStateRecord.zoom.value === "number" ? appStateRecord.zoom.value : null;
+      if (zoom !== null && zoom !== lastZoomRef.current) {
+        lastZoomRef.current = zoom;
+        onZoomChange?.(zoom);
+      }
+
       const selectedElements = selectedElementsForShell(elements, appState);
       const nextSelectionKey = stableSceneKey(selectedElements);
       if (nextSelectionKey !== lastSelectionKeyRef.current) {
@@ -223,7 +232,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         onSelectionChange?.(selectedElements);
       }
     },
-    [onSceneChange, onSelectionChange],
+    [onSceneChange, onSelectionChange, onZoomChange],
   );
 
   useEffect(() => {
@@ -335,7 +344,9 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
     api.updateScene({
       appState: { zoom: { value: nextZoom } } as never,
     });
-  }, [excalidrawAPI, navigationRequest]);
+    lastZoomRef.current = nextZoom;
+    onZoomChange?.(nextZoom);
+  }, [excalidrawAPI, navigationRequest, onZoomChange]);
 
   useEffect(() => {
     if (!excalidrawAPI || !collaborators) return;

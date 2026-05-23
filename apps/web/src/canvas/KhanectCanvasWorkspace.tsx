@@ -1,6 +1,6 @@
 import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, ZoomIcon, Cursor01Icon, MinusSignIcon, ArrowRight02Icon, TextIcon, EraserIcon } from "@hugeicons/core-free-icons";
+import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, Cursor01Icon, MinusSignIcon, ArrowRight02Icon, TextIcon, EraserIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -180,6 +180,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
+  const [zoomValue, setZoomValue] = useState(1);
   const [evidenceMessage, setEvidenceMessage] = useState("");
   const [regenerationMessage, setRegenerationMessage] = useState("");
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
@@ -619,11 +620,10 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 </div>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500"><HugeiconsIcon icon={LayersIcon} size={10} className="mr-1 inline" /> {sceneElementCount} objects</p>
               </div>
-              <div className="flex items-center gap-1">
-                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> -</Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Reset zoom" onClick={() => requestNavigation("zoom-reset")} disabled={engineStatus !== "ready"} className="h-8 min-w-12 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Reset</Button>
-                <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={ZoomIcon} size={14} /> +</Button>
-                <Button type="button" size="sm" variant="outline" aria-label="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 text-xs"><HugeiconsIcon icon={MaximizeIcon} size={14} /> Fit</Button>
+              <div className="grid grid-cols-[2rem_1fr_2rem] items-center gap-1" aria-label="Canvas minimap zoom controls">
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom out" onClick={() => requestNavigation("zoom-out")} disabled={engineStatus !== "ready"} className="h-8 px-0 text-sm font-semibold">-</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Fit board to screen" title="Fit board to screen" onClick={() => requestNavigation("zoom-fit")} disabled={engineStatus !== "ready"} className="h-8 px-2 font-mono text-xs font-semibold text-zinc-700">{Math.round(zoomValue * 100)}%</Button>
+                <Button type="button" size="sm" variant="ghost" aria-label="Zoom in" onClick={() => requestNavigation("zoom-in")} disabled={engineStatus !== "ready"} className="h-8 px-0 text-sm font-semibold">+</Button>
               </div>
             </div>
             {activePanel ? <aside id="canvas-board-menu" className="pointer-events-auto absolute left-4 top-16 z-30 max-h-[calc(100%-8rem)] w-[min(25rem,calc(100%-2rem))] overflow-auto rounded-3xl border border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-2xl backdrop-blur" aria-label="Canvas board menu">
@@ -937,6 +937,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   onStatusChange={setEngineStatus}
                   collaborators={peerCollaborators}
                   onPointerUpdate={handlePointerUpdate}
+                  onZoomChange={setZoomValue}
                   className="h-full min-h-[560px]"
                 />
               </Suspense>

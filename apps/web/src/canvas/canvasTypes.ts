@@ -146,6 +146,8 @@ export interface CanvasEngineHostProps {
   collaborators?: Map<string, any>;
   /** Called when the local user's pointer movements are tracked on the canvas. */
   onPointerUpdate?: (pointer: { x: number; y: number }) => void;
+  /** Called when Excalidraw zoom changes. */
+  onZoomChange?: (zoom: number) => void;
 }
 
 export interface CanvasPersistenceState {
