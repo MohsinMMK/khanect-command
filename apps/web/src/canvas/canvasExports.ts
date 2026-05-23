@@ -126,7 +126,7 @@ export function buildNamedFrameScene(scene: CanvasSceneJson | null | undefined, 
   const id = `khanect-frame-${Date.now()}`;
   const order = frames.length;
   const bounds = { x, y, width: FRAME_WIDTH, height: FRAME_HEIGHT };
-  const metadata: CanvasFrameMetadata = { id, name: cleanName, order, kind: "presentation_frame", createdAt: new Date(0).toISOString(), bounds };
+  const metadata: CanvasFrameMetadata = { id, name: cleanName, order, kind: "presentation_frame", createdAt: new Date().toISOString(), bounds };
   const frameElement = baseElement(id, x, y, {
     type: "frame",
     name: cleanName,

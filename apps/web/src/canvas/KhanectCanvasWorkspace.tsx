@@ -191,8 +191,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [templateMessage, setTemplateMessage] = useState("");
   const [stickyText, setStickyText] = useState("Follow up with owner on open question");
   const [reviewMessage, setReviewMessage] = useState("");
-  const [frameName, setFrameName] = useState("Beta readiness frame");
+  const [frameName, setFrameName] = useState("Section 1");
   const [frameMessage, setFrameMessage] = useState("");
+  const [frameRevision, setFrameRevision] = useState(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activePanel, setActivePanel] = useState<CanvasPanelId | null>(null);
   const [mermaidRenderMessage, setMermaidRenderMessage] = useState("");
@@ -230,8 +231,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   }, [persistence.scene?.scene_json]);
 
   const activeFrames = useMemo(() => {
+    void frameRevision;
     return listCanvasFrames(latestSceneRef.current ?? persistence.scene?.scene_json);
-  }, [persistence.scene?.scene_json]);
+  }, [frameRevision, persistence.scene?.scene_json]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -437,11 +439,19 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     }
     const currentCount = Array.isArray(latestSceneRef.current?.elements) ? latestSceneRef.current.elements.length : 0;
     const offset = (currentCount % 5) * 36;
-    const nextScene = buildNamedFrameScene(latestSceneRef.current ?? persistence.scene?.scene_json, frameName, 120 + offset, 120 + offset);
+    const nextName = frameName.trim() || `Section ${activeFrames.length + 1}`;
+    const nextScene = buildNamedFrameScene(latestSceneRef.current ?? persistence.scene?.scene_json, nextName, 120 + offset, 120 + offset);
     latestSceneRef.current = nextScene;
-    setFrameMessage(`Added named frame “${frameName.trim() || "Canvas frame"}”.`);
+    const nextFrames = listCanvasFrames(nextScene);
+    const createdFrame = nextFrames[nextFrames.length - 1];
+    setFrameMessage(`Added frame “${nextName}”. Use it as a slide/section boundary and drag board content inside it.`);
+    setFrameName(`Section ${nextFrames.length + 1}`);
+    setFrameRevision((value) => value + 1);
     setCommand({ id: Date.now(), type: "replace-scene", scene: nextScene });
     persistence.scheduleSave(nextScene);
+    if (createdFrame) {
+      setNavigationRequest({ id: Date.now() + 1, type: "focus-element", elementId: createdFrame.id });
+    }
     setActivePanel(null);
   };
 
@@ -687,17 +697,26 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                 <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={FramerIcon} size={12} /> Frames</Badge>
                 <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={Presentation01Icon} size={12} /> slides-ready export</Badge>
               </div>
-              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Named presentation frames</h2>
-              <p className="mt-1 text-xs text-zinc-600">Create resizable named frames. Slides export downloads Markdown because PPTX binary generation is not available in this local build.</p>
+              <h2 className="font-heading text-sm font-semibold"><HugeiconsIcon icon={FramerIcon} size={16} className="inline mr-2" /> Board sections for navigation and export</h2>
+              <p className="mt-1 text-xs text-zinc-600">Frames are named slide-sized areas. Use them to group content, jump around large boards, and export a meeting-ready slide/Markdown outline in frame order.</p>
+              <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+                <strong className="font-semibold">Production use:</strong> add one frame per topic, drag diagrams inside it, then use Board Map Outline to zoom or Export slides for handoff.
+              </div>
               <input
                 className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
-                aria-label="Named frame title"
+                aria-label="Frame or section title"
+                placeholder="Section 1, Architecture flow, Risks, Decisions..."
                 value={frameName}
                 onChange={(event) => setFrameName(event.target.value)}
               />
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Frame title presets">
+                {["Overview", "Workflow", "Risks", "Decisions", "Actions"].map((label) => (
+                  <Button key={label} type="button" size="sm" variant="ghost" onClick={() => setFrameName(label)} className="h-7 rounded-full px-2 text-[11px] text-zinc-600">{label}</Button>
+                ))}
+              </div>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Frame export actions">
-                <Button type="button" size="sm" variant="outline" onClick={requestNamedFrame} disabled={!canRenderEngine}><HugeiconsIcon icon={FramerIcon} size={14} /> Add named frame</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine}><HugeiconsIcon icon={Presentation01Icon} size={14} /> Export slides</Button>
+                <Button type="button" size="sm" variant="default" onClick={requestNamedFrame} disabled={!canRenderEngine}><HugeiconsIcon icon={FramerIcon} size={14} /> Add frame</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => requestExport("slides")} disabled={!canRenderEngine || activeFrames.length === 0}><HugeiconsIcon icon={Presentation01Icon} size={14} /> Export slides</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => requestExport("markdown")} disabled={!canRenderEngine}><HugeiconsIcon icon={CodeIcon} size={14} /> Export Markdown</Button>
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
@@ -727,7 +746,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-zinc-400 italic">No frames found. Create a named frame above to start mapping your canvas outline.</p>
+                  <p className="text-xs text-zinc-400 italic">No frames yet. Add one frame per topic or slide-sized section.</p>
                 )}
               </div>
             </section> : null}
