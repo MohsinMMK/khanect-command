@@ -593,7 +593,6 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             onDragOver={(event) => event.preventDefault()}
             onDropCapture={handleCanvasDrop}
           >
-            <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.14)_1px,transparent_0)] bg-[length:24px_24px]" aria-hidden="true" />
             <input
               ref={fileInputRef}
               type="file"

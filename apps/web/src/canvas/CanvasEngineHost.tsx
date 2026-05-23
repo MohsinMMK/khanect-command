@@ -416,8 +416,6 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
         height,
         width: "100%",
         position: "relative",
-        backgroundImage: "radial-gradient(var(--border) 1.5px, transparent 1.5px)",
-        backgroundSize: "24px 24px",
       }}
       data-khanect-canvas-host=""
       data-canvas-status={status}
@@ -477,7 +475,7 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
           }}
           viewModeEnabled={viewModeEnabled}
           zenModeEnabled={false}
-          gridModeEnabled={false}
+          gridModeEnabled
           theme={excalidrawTheme}
           UIOptions={KHANECT_EXCALIDRAW_UI_OPTIONS}
           renderTopRightUI={renderNoTopRightUi}
