@@ -1,9 +1,10 @@
 import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, ZoomIcon } from "@hugeicons/core-free-icons";
+import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, MaximizeIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, ZoomIcon, Cursor01Icon, MinusSignIcon, ArrowRight02Icon, TextIcon, EraserIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LazyCanvasEngineHost = lazy(() =>
   import("./CanvasEngineHost").then((module) => ({ default: module.CanvasEngineHost }))
@@ -22,7 +23,7 @@ import { autoLayoutCanvasScene, tidyCanvasScene } from "./smartLayout";
 import { addReviewAnnotationToScene, addReviewCommentToScene, buildSectionWidgetScene, buildStickyNoteScene, clusterStickyNotes, SECTION_WIDGETS, setReviewVotePriority } from "./reviewWidgets";
 import type { CanvasReviewPriority, SectionWidgetType } from "./reviewWidgets";
 import { convertMermaidToCanvasScene, mergeMermaidSceneIntoCanvas } from "./mermaidToCanvas";
-import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, triggerTextDownload } from "./canvasExports";
+import { buildNamedFrameScene, buildSlidesMarkdown, buildTechnicalMarkdown, triggerTextDownload, listCanvasFrames } from "./canvasExports";
 import { useCanvasScenePersistence } from "./useCanvasScenePersistence";
 import type { CanvasSceneJson } from "../api";
 import type { CanvasEngineCommand, CanvasEngineCommandRequest, CanvasEngineStatus, CanvasEvidenceRef, CanvasExportFormat, CanvasExportStatus, CanvasMeetingContext, CanvasNavigationCommand, CanvasSaveState, CanvasSelectedElement, CanvasToolId, CanvasVisualExportFormat } from "./canvasTypes";
@@ -90,8 +91,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [activeTool, setActiveTool] = useState<CanvasToolId>("select");
   const [command, setCommand] = useState<CanvasEngineCommandRequest | null>(null);
   const [exportRequest, setExportRequest] = useState<{ id: number; format: CanvasVisualExportFormat } | null>(null);
-  const [navigationRequest, setNavigationRequest] = useState<{ id: number; type: CanvasNavigationCommand } | null>(null);
+  const [navigationRequest, setNavigationRequest] = useState<{ id: number; type: CanvasNavigationCommand; elementId?: string } | null>(null);
   const [exportStatus, setExportStatus] = useState<CanvasExportStatus>({ state: "idle" });
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [evidenceMessage, setEvidenceMessage] = useState("");
   const [regenerationMessage, setRegenerationMessage] = useState("");
@@ -139,6 +141,31 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   useEffect(() => {
     latestSceneRef.current = persistence.scene?.scene_json ?? null;
   }, [persistence.scene?.scene_json]);
+
+  const activeFrames = useMemo(() => {
+    return listCanvasFrames(latestSceneRef.current ?? persistence.scene?.scene_json);
+  }, [persistence.scene?.scene_json]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "?" && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
+        event.preventDefault();
+        setIsHelpOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const handleFocusFrame = (frameId: string) => {
+    setNavigationRequest({
+      id: Date.now(),
+      type: "focus-element",
+      elementId: frameId,
+    });
+  };
 
   const requestCommand = (type: CanvasEngineCommand) => {
     setCommand({ id: Date.now(), type });
@@ -461,6 +488,9 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             <Badge variant={exportTone} className="hidden max-w-72 truncate font-mono text-[11px] md:inline-flex">
               <HugeiconsIcon icon={exportIcon} size={12} /> {exportLabel(exportStatus)}
             </Badge>
+            <Button variant="ghost" size="sm" onClick={() => setIsHelpOpen(true)} className="h-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 inline-flex">
+              <HugeiconsIcon icon={HelpCircleIcon} size={14} /> Help Guide
+            </Button>
             <Button variant="ghost" size="sm" onClick={onOpenMeetings} className="hidden h-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 sm:inline-flex">
               <HugeiconsIcon icon={Calendar01Icon} size={14} /> Open Meetings
             </Button>
@@ -579,6 +609,34 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
               </div>
               {!canRenderEngine ? <p className="mt-2 text-xs text-amber-700">Frames wait for saved scene load.</p> : null}
               {frameMessage ? <p className="mt-2 text-xs text-zinc-700" role="status">{frameMessage}</p> : null}
+
+              <div className="mt-4 border-t border-zinc-200 pt-3">
+                <h3 className="font-heading text-xs font-semibold text-zinc-500 uppercase tracking-[0.18em] mb-2 flex items-center gap-1.5">
+                  <HugeiconsIcon icon={LayersIcon} size={12} /> Board Map Outline ({activeFrames.length})
+                </h3>
+                {activeFrames.length > 0 ? (
+                  <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1" role="navigation" aria-label="Frame map outline">
+                    {activeFrames.map((frame) => (
+                      <Button
+                        key={frame.id}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 justify-between text-left text-zinc-700 bg-zinc-50/70 border border-zinc-200/50 hover:bg-blue-50 hover:text-blue-900 hover:border-blue-200 px-2.5 rounded-xl text-xs w-full"
+                        onClick={() => handleFocusFrame(frame.id)}
+                      >
+                        <span className="truncate font-medium flex items-center gap-1.5">
+                          <HugeiconsIcon icon={FramerIcon} size={12} className="text-zinc-400 shrink-0" />
+                          {frame.name}
+                        </span>
+                        <span className="text-[10px] text-zinc-400 font-mono">Zoom →</span>
+                      </Button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-zinc-400 italic">No frames found. Create a named frame above to start mapping your canvas outline.</p>
+                )}
+              </div>
             </section> : null}
             {activePanel === "layout" ? <section id="canvas-panel-layout" className="space-y-3" aria-label="Smart layout controls">
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -807,6 +865,161 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
           <CanvasInspector meeting={meeting} saveState={persistence.saveState} version={persistence.scene?.version} error={persistence.error} selectedElements={selectedElements} onOpenEvidence={openEvidenceRef} onRegenerateSelected={requestRegenerateSelected} regenerationMessage={regenerationMessage} onAddComment={requestSelectedComment} onAddAnnotation={requestSelectedAnnotation} onVotePriority={requestSelectedVotePriority} />
         </section>
       </div>
+
+      <Dialog open={isHelpOpen} onOpenChange={setIsHelpOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl border border-zinc-200 outline-none">
+          <DialogHeader>
+            <div className="flex items-center gap-2 mb-1">
+              <Badge variant="default" className="font-mono text-[10px]"><HugeiconsIcon icon={HelpCircleIcon} size={12} /> Help Guide</Badge>
+              <Badge variant="outline" className="font-mono text-[10px]"><HugeiconsIcon icon={CommandIcon} size={12} /> Keyboard Shortcuts</Badge>
+            </div>
+            <DialogTitle className="font-heading text-xl font-bold text-zinc-950 flex items-center gap-2">
+              <HugeiconsIcon icon={HelpCircleIcon} size={20} className="text-blue-600" />
+              Khanect Canvas Keyboard & Navigation Guide
+            </DialogTitle>
+            <DialogDescription className="text-xs text-zinc-500 mt-1">
+              Master the keys and trackpad flows to draw, connect, structure, and organize your system designs efficiently. Press <kbd className="px-1.5 py-0.5 rounded border bg-zinc-50 font-mono text-[10px] text-zinc-700 shadow-sm">?</kbd> at any time to open this guide.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <HugeiconsIcon icon={Cursor02Icon} size={14} className="text-blue-500" />
+                  Mouse & Trackpad Navigation
+                </h3>
+                <ul className="space-y-2 text-xs text-zinc-600">
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Pan/Move around board</span>
+                    <span className="font-medium text-zinc-800">Spacebar + Drag <span className="text-zinc-400 font-normal">or</span> Two-finger swipe</span>
+                  </li>
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Zoom In / Out</span>
+                    <span className="font-medium text-zinc-800">Pinch trackpad <span className="text-zinc-400 font-normal">or</span> Ctrl + Scroll</span>
+                  </li>
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Multi-select elements</span>
+                    <span className="font-medium text-zinc-800">Shift + Drag bounding box</span>
+                  </li>
+                  <li className="flex justify-between items-center py-1">
+                    <span>Proportional resize</span>
+                    <span className="font-medium text-zinc-800">Shift + Drag corner handles</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <HugeiconsIcon icon={PaintBoardIcon} size={14} className="text-violet-500" />
+                  Drawing Tool Bindings
+                </h3>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={Cursor01Icon} size={10} /> Select
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">V</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={SquareIcon} size={10} /> Rectangle
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">2</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={DiamondIcon} size={10} /> Diamond
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">3</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={CircleIcon} size={10} /> Ellipse
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">4</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={MinusSignIcon} size={10} /> Line
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">6</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={ArrowRight02Icon} size={10} /> Arrow
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">7</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={TextIcon} size={10} /> Text
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">8</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={PencilEdit01Icon} size={10} /> Draw
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">P</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={EraserIcon} size={10} /> Eraser
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">E</kbd>
+                  </div>
+                  <div className="flex justify-between items-center p-1.5 rounded-lg bg-zinc-50">
+                    <span className="text-zinc-600 flex items-center gap-1">
+                      <HugeiconsIcon icon={Cursor02Icon} size={10} /> Hand
+                    </span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-white font-mono text-[9px] font-bold shadow-sm">H</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <HugeiconsIcon icon={CommandIcon} size={14} className="text-sky-500" />
+                  Editor Commands
+                </h3>
+                <ul className="space-y-2 text-xs text-zinc-600">
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Undo last change</span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-zinc-50 font-mono text-[10px] shadow-sm">Ctrl/⌘ + Z</kbd>
+                  </li>
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Redo change</span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-zinc-50 font-mono text-[10px] shadow-sm">Ctrl/⌘ + Shift + Z</kbd>
+                  </li>
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Delete selected objects</span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-zinc-50 font-mono text-[10px] shadow-sm">Delete / Backspace</kbd>
+                  </li>
+                  <li className="flex justify-between items-center py-1 border-b border-zinc-100">
+                    <span>Copy selected items</span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-zinc-50 font-mono text-[10px] shadow-sm">Ctrl/⌘ + C</kbd>
+                  </li>
+                  <li className="flex justify-between items-center py-1">
+                    <span>Paste copied items</span>
+                    <kbd className="px-1.5 py-0.5 rounded border bg-zinc-50 font-mono text-[10px] shadow-sm">Ctrl/⌘ + V</kbd>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-zinc-100 bg-zinc-50/50 p-3 text-[11px] leading-relaxed text-zinc-600">
+                <span className="font-semibold text-zinc-950 block mb-1 flex items-center gap-1.5">
+                  <HugeiconsIcon icon={AiBrain03Icon} size={12} className="text-blue-500" />
+                  Drawing Productivity Tip
+                </span>
+                Press any of the single-key bindings to switch your tool on the fly without breaking your design momentum. Use <kbd className="px-1 rounded bg-zinc-100 text-zinc-800 border">Spacebar</kbd> dynamically to toggle pan navigation at any time.
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

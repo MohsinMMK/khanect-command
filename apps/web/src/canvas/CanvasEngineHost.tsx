@@ -292,6 +292,14 @@ export const CanvasEngineHost: React.FC<CanvasEngineHostProps> = ({
       return;
     }
 
+    if (navigationRequest.type === "focus-element" && navigationRequest.elementId) {
+      const targetElement = api.getSceneElements().find((el) => el.id === navigationRequest.elementId);
+      if (targetElement) {
+        api.scrollToContent?.([targetElement], { fitToViewport: true, animate: true });
+      }
+      return;
+    }
+
     const appState = api.getAppState() as unknown as Record<string, unknown>;
     const zoom = isRecord(appState.zoom) && typeof appState.zoom.value === "number" ? appState.zoom.value : 1;
     const nextZoom = navigationRequest.type === "zoom-reset"

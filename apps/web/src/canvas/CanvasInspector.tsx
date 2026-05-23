@@ -220,10 +220,10 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
                 <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowUp01Icon} size={14} /> Vote up</Button>
                 <Button type="button" variant="outline" size="sm" className="border-zinc-200 bg-white text-xs text-zinc-700 hover:bg-zinc-100" onClick={() => onVotePriority?.(-1, priority)} disabled={!selectedElements.length || !onVotePriority}><HugeiconsIcon icon={ArrowDown01Icon} size={14} /> Vote down</Button>
                 <select className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-900" aria-label="Selected object priority" value={priority} onChange={(event) => setPriority(event.target.value as CanvasReviewPriority)} disabled={!selectedElements.length}>
-                  <option value="low"><HugeiconsIcon icon={ArrowDown01Icon} size={12} className="mr-1 inline" /> Low</option>
-                  <option value="medium"><HugeiconsIcon icon={MinusSignIcon} size={12} className="mr-1 inline" /> Medium</option>
-                  <option value="high"><HugeiconsIcon icon={ArrowUp01Icon} size={12} className="mr-1 inline" /> High</option>
-                  <option value="critical"><HugeiconsIcon icon={AlertDiamondIcon} size={12} className="mr-1 inline" /> Critical</option>
+                  <option value="low">Low priority</option>
+                  <option value="medium">Medium priority</option>
+                  <option value="high">High priority</option>
+                  <option value="critical">Critical priority</option>
                 </select>
               </div>
             </section>
