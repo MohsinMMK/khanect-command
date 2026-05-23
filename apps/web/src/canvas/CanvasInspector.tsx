@@ -159,7 +159,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
   return (
     <aside
       className={cn(
-        "order-3 hidden border-l border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-xl transition-[width] duration-200 ease-out lg:flex lg:flex-col lg:gap-4",
+        "order-3 hidden border-l border-zinc-200 bg-white/95 p-4 text-zinc-900 shadow-xl transition-[width] duration-200 ease-out lg:flex lg:flex-col lg:gap-4 overflow-hidden",
         open ? "lg:w-80" : "lg:w-16 lg:px-2",
       )}
       aria-label="Canvas inspector placeholder"
@@ -184,7 +184,7 @@ export function CanvasInspector({ meeting, saveState = "idle", version, error, s
 
         {open ? <Separator className="bg-zinc-200" /> : null}
 
-        <CollapsibleContent className="min-h-0 flex-1 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
+        <CollapsibleContent className="min-h-0 flex-1 overflow-y-auto data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
           <div className="flex h-full flex-col gap-4">
             <div className="flex flex-wrap gap-2" aria-label="Inspector groups">
               <Badge variant="outline" className="w-fit border-zinc-200 bg-white font-mono text-[10px] text-zinc-600"><HugeiconsIcon icon={PaintBoardIcon} size={12} /> Style</Badge>

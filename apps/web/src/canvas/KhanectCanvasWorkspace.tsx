@@ -546,8 +546,8 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   };
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-50" aria-label="Khanect Canvas workspace">
-      <div className="flex min-h-screen flex-col">
+    <main className="h-screen overflow-hidden bg-zinc-950 text-zinc-50" aria-label="Khanect Canvas workspace">
+      <div className="flex h-full flex-col">
         <header className="flex min-h-12 flex-wrap items-center gap-2 border-b border-zinc-200 bg-white/95 px-3 text-zinc-900 shadow-sm backdrop-blur md:px-4">
           <Button variant="outline" size="sm" onClick={onBack} className="h-8 border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100">
             <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" strokeWidth={1.5} />
