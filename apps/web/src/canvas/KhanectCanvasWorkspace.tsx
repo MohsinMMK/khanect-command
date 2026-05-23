@@ -1,4 +1,4 @@
-import { type ChangeEvent, type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
+import { type ChangeEvent, type ClipboardEvent, type DragEvent, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDownDoubleIcon, ArrowLeft02Icon, ArrowRightDoubleIcon, Add02Icon, AiBrain01Icon, AiBrain03Icon, AlertDiamondIcon, Archive01Icon, Calendar01Icon, CheckmarkCircle01Icon, CloudIcon, CodeIcon, Comment01Icon, CommandIcon, Cursor02Icon, Database02Icon, Delete02Icon, DiamondIcon, File02Icon, Folder01Icon, FramerIcon, GitBranchIcon, HelpCircleIcon, Image01Icon, LayersIcon, LayoutGridIcon, Loading03Icon, MagicWandIcon, Menu01Icon, MonitorDotIcon, MultiplicationSignIcon, NoteAddIcon, PaintBoardIcon, PencilEdit01Icon, PlayIcon, Presentation01Icon, QueueIcon, RedoIcon, RefreshIcon, Route02Icon, Search02Icon, ServerStack01Icon, Settings01Icon, ShapesIcon, SquareIcon, CircleIcon, StickyNoteIcon, TagIcon, Task01Icon, UndoIcon, UserGroupIcon, WorkflowSquare03Icon, Cursor01Icon, MinusSignIcon, ArrowRight02Icon, TextIcon, EraserIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
@@ -156,6 +156,14 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
     };
   }, [meeting?.id, localUserId]);
 
+  const handleDotGridViewportChange = useCallback((viewport: { zoom: number; scrollX: number; scrollY: number }) => {
+    const grid = dotGridRef.current;
+    if (!grid) return;
+    const size = `${Math.max(10, 24 * viewport.zoom)}px`;
+    grid.style.backgroundSize = `${size} ${size}`;
+    grid.style.backgroundPosition = `${viewport.scrollX}px ${viewport.scrollY}px`;
+  }, []);
+
   const handlePointerUpdate = (pointer: { x: number; y: number }) => {
     const now = Date.now();
     if (now - lastPointerSentRef.current > 80) {
@@ -181,7 +189,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [selectedElements, setSelectedElements] = useState<CanvasSelectedElement[]>([]);
   const [zoomValue, setZoomValue] = useState(1);
-  const [canvasViewport, setCanvasViewport] = useState({ zoom: 1, scrollX: 0, scrollY: 0 });
+  const dotGridRef = useRef<HTMLDivElement | null>(null);
   const [evidenceMessage, setEvidenceMessage] = useState("");
   const [regenerationMessage, setRegenerationMessage] = useState("");
   const [imageIngestionMessage, setImageIngestionMessage] = useState("");
@@ -634,12 +642,13 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
             onDropCapture={handleCanvasDrop}
           >
             <div
+              ref={dotGridRef}
               className="pointer-events-none absolute inset-0 z-0"
               aria-hidden="true"
               style={{
                 backgroundImage: "radial-gradient(circle at 1px 1px, rgba(15,23,42,0.16) 1.2px, transparent 0)",
-                backgroundSize: `${Math.max(10, 24 * canvasViewport.zoom)}px ${Math.max(10, 24 * canvasViewport.zoom)}px`,
-                backgroundPosition: `${canvasViewport.scrollX}px ${canvasViewport.scrollY}px`,
+                backgroundSize: "24px 24px",
+                backgroundPosition: "0px 0px",
               }}
             />
             <input
@@ -1004,7 +1013,7 @@ export function KhanectCanvasWorkspace({ meeting, onBack, onOpenMeetings }: Khan
                   collaborators={peerCollaborators}
                   onPointerUpdate={handlePointerUpdate}
                   onZoomChange={setZoomValue}
-                  onViewportChange={setCanvasViewport}
+                  onViewportChange={handleDotGridViewportChange}
                   className="h-full min-h-[560px]"
                 />
               </Suspense>
