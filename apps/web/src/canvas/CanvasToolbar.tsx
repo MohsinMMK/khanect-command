@@ -136,22 +136,24 @@ function ToolbarButton({
 }) {
   return (
     <Tooltip>
-      <TooltipTrigger>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={label}
-          aria-pressed={active}
-          onClick={onClick}
-          className={cn(
-            "h-9 w-9 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors",
-            active && "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 ring-1 ring-blue-200",
-            className,
-          )}
-        >
-          <HugeiconsIcon icon={icon} size={18} />
-        </Button>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            aria-pressed={active}
+            onClick={onClick}
+            className={cn(
+              "h-9 w-9 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors",
+              active && "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 ring-1 ring-blue-200",
+              className,
+            )}
+          />
+        }
+      >
+        <HugeiconsIcon icon={icon} size={18} />
       </TooltipTrigger>
       <TooltipContent side="left" sideOffset={8} className="font-mono text-xs">
         <p>{label}{shortcut ? <kbd className="ml-1.5 text-[10px] text-zinc-400">{shortcut}</kbd> : null}</p>

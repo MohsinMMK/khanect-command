@@ -52,7 +52,7 @@ describe("canvasExports", () => {
     expect(markdown.markdown).toContain("Approved by team");
     expect(markdown.markdown).toContain("decision:dec-1:Launch");
     expect(markdown.markdown).toContain("action_item:act-1:Notify");
-    expect(markdown.markdown).toContain("Export is local/read-only");
+    expect(markdown.markdown).toContain("Export helpers are read-only and preserve all existing scene metadata.");
   });
 
   it("builds honest slides-ready Markdown and refuses missing frames", () => {
@@ -72,7 +72,7 @@ describe("canvasExports", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.filename).toMatch(/khanect-canvas-slides-.*\.md/);
-      expect(result.markdown).toContain("Format: slides-ready Markdown. PPTX binary generation is not available");
+      expect(result.markdown).toContain("Format: slides-ready Markdown (PPTX binary unsupported).");
       expect(result.markdown).toContain("## Slide 1: Launch slide");
       expect(result.markdown).toContain("Decision: launch beta");
       expect(result.markdown).toContain("decision:dec-1:Launch");

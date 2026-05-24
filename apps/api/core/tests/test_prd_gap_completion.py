@@ -9,16 +9,18 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 
 from core.models import (
+    ActionItem,
     ContextChunk,
     GeneratedArtifact,
     JobRun,
     Meeting,
     ResearchTask,
+    TranscriptSegment,
     UploadedContext,
     Workspace,
     WorkspaceMembership,
 )
-from core.services import ingest_context, request_research_search, retrieve_context
+from core.services import create_action_item, create_meeting_decision, create_transcript_segment, ingest_context, request_research_search, retrieve_context
 from core.tasks import generate_artifact, run_searxng_search
 
 
@@ -56,14 +58,73 @@ class PrdKnowledgeLayerTests(TestCase):
     def test_retrieve_context_uses_vector_search_when_query_embedding_is_available(self, embed_query):
         embed_query.return_value = [1.0] + [0.0] * 383
         upload = UploadedContext.objects.create(workspace=self.workspace, name="Notes", mime_type="text/plain", status="ready")
-        ContextChunk.objects.create(workspace=self.workspace, upload=upload, ordinal=1, text="pricing and launch details", embedding=[1.0] + [0.0] * 383)
-        ContextChunk.objects.create(workspace=self.workspace, upload=upload, ordinal=2, text="unrelated hiring details", embedding=[0.0, 1.0] + [0.0] * 382)
+        meeting_one = Meeting.objects.create(workspace=self.workspace, title="Launch")
+        meeting_two = Meeting.objects.create(workspace=self.workspace, title="Ops")
+        ContextChunk.objects.create(
+            workspace=self.workspace,
+            upload=upload,
+            source_type=ContextChunk.SourceType.UPLOADED_CONTEXT,
+            source_id=upload.id,
+            ordinal=1,
+            text="pricing and launch details",
+            embedding=[1.0] + [0.0] * 383,
+        )
+        TranscriptSegment.objects.create(workspace=self.workspace, meeting=meeting_one, speaker="Ada", text="launch pricing follow-up")
+        ContextChunk.objects.create(
+            workspace=self.workspace,
+            meeting=meeting_one,
+            source_type=ContextChunk.SourceType.TRANSCRIPT_SEGMENT,
+            source_id=TranscriptSegment.objects.get(meeting=meeting_one).id,
+            ordinal=1,
+            text="launch pricing follow-up",
+            embedding=[0.9] + [0.0] * 383,
+        )
+        action = ActionItem.objects.create(workspace=self.workspace, meeting=meeting_two, title="Hiring plan")
+        ContextChunk.objects.create(
+            workspace=self.workspace,
+            meeting=meeting_two,
+            source_type=ContextChunk.SourceType.ACTION_ITEM,
+            source_id=action.id,
+            ordinal=1,
+            text="unrelated hiring details",
+            embedding=[0.0, 1.0] + [0.0] * 382,
+        )
 
-        results = retrieve_context(self.workspace, "launch pricing", limit=1)
+        results = retrieve_context(self.workspace, "launch pricing", limit=2)
 
         embed_query.assert_called_once_with("launch pricing")
-        self.assertEqual(results[0]["text"], "pricing and launch details")
+        self.assertEqual(results[0]["method"], "vector")
+        self.assertIn(results[0]["source_type"], {ContextChunk.SourceType.UPLOADED_CONTEXT, ContextChunk.SourceType.TRANSCRIPT_SEGMENT})
         self.assertIn("distance", results[0])
+        self.assertIn("explain", results[0])
+        self.assertIn("meeting_title", results[1])
+
+    @override_settings(EMBEDDINGS_ENABLED=False)
+    def test_retrieve_context_keyword_fallback_returns_enriched_mixed_source_results(self):
+        meeting = Meeting.objects.create(workspace=self.workspace, title="Delivery")
+        create_transcript_segment(workspace=self.workspace, meeting=meeting, speaker="Ada", text="cpu budget risk review")
+        create_meeting_decision(workspace=self.workspace, meeting=meeting, title="Keep CPU budget", description="Hold line on CPU budget")
+        create_action_item(workspace=self.workspace, meeting=meeting, title="Document CPU budget", description="Share CPU budget note")
+
+        results = retrieve_context(self.workspace, "cpu budget", limit=5)
+
+        self.assertTrue(any(item["source_type"] == ContextChunk.SourceType.TRANSCRIPT_SEGMENT for item in results))
+        self.assertTrue(any(item["source_type"] == ContextChunk.SourceType.DECISION for item in results))
+        self.assertTrue(any(item["source_type"] == ContextChunk.SourceType.ACTION_ITEM for item in results))
+        self.assertTrue(all(item["method"] == "keyword_fallback" for item in results))
+        self.assertTrue(all("explain" in item for item in results))
+        self.assertTrue(any(item["meeting_id"] == str(meeting.id) for item in results))
+
+    @override_settings(EMBEDDINGS_ENABLED=False)
+    def test_retrieve_context_keyword_fallback_matches_two_character_terms(self):
+        meeting = Meeting.objects.create(workspace=self.workspace, title="AI Review")
+        create_action_item(workspace=self.workspace, meeting=meeting, title="Share AI notes", description="AI rollout follow-up")
+
+        results = retrieve_context(self.workspace, "ai", limit=5)
+
+        self.assertTrue(results)
+        self.assertTrue(all(item["method"] == "keyword_fallback" for item in results))
+        self.assertTrue(any(item["source_type"] == ContextChunk.SourceType.ACTION_ITEM for item in results))
 
 
 class PrdResearchPersistenceTests(TestCase):

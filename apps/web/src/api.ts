@@ -166,6 +166,51 @@ export type MeetingDecision = {
   updated_at: string;
 };
 
+export type ActionItemMetadata = {
+  completion_notes?: string;
+} & Record<string, unknown>;
+
+export type WorkspaceSearchMethod = 'vector' | 'keyword_fallback';
+
+export type WorkspaceSearchExplain = {
+  query_tokens: string[];
+  matched_fields: string[];
+  reason: string;
+  provider_status: string;
+  method: WorkspaceSearchMethod;
+};
+
+export type WorkspaceSearchSourceType = 'uploaded_context' | 'transcript_segment' | 'decision' | 'action_item';
+
+export type WorkspaceSearchUploadedContextMetadata = {
+  upload_name: string;
+  created_at: string;
+};
+
+export type WorkspaceSearchTranscriptMetadata = {
+  speaker: string;
+  created_at: string;
+};
+
+export type WorkspaceSearchDecisionMetadata = {
+  status: string;
+  decided_by: string;
+  created_at: string;
+};
+
+export type WorkspaceSearchActionItemMetadata = ActionItemMetadata & {
+  status: string;
+  owner_label: string;
+  completed_at: string | null;
+  created_at: string;
+};
+
+export type WorkspaceSearchMetadata =
+  | WorkspaceSearchUploadedContextMetadata
+  | WorkspaceSearchTranscriptMetadata
+  | WorkspaceSearchDecisionMetadata
+  | WorkspaceSearchActionItemMetadata;
+
 export type ActionItem = {
   id: string;
   workspace: string;
@@ -179,9 +224,30 @@ export type ActionItem = {
   due_at: string | null;
   completed_at: string | null;
   confidence: number | null;
-  metadata: Record<string, unknown>;
+  metadata: ActionItemMetadata;
   created_at: string;
   updated_at: string;
+};
+
+export type WorkspaceSearchResult = {
+  id: string;
+  text: string;
+  source_type: WorkspaceSearchSourceType;
+  source_id: string | null;
+  meeting_id: string | null;
+  meeting_title: string | null;
+  title: string;
+  snippet: string;
+  score: number;
+  distance?: number;
+  method: WorkspaceSearchMethod;
+  explain: WorkspaceSearchExplain;
+  metadata: WorkspaceSearchMetadata;
+};
+
+export type WorkspaceSearchResponse = {
+  query: string;
+  results: WorkspaceSearchResult[];
 };
 
 export type MeetingCommand = {
@@ -612,4 +678,28 @@ export async function listJobs(meetingId: string): Promise<JobRun[]> {
 
 export async function listArtifacts(meetingId: string): Promise<GeneratedArtifact[]> {
   return apiFetch<GeneratedArtifact[]>(`/api/artifacts/?meeting=${encodeURIComponent(meetingId)}`);
+}
+
+export async function searchWorkspaceMemory(params: {
+  q: string;
+  limit?: number;
+  source_types?: string[];
+  meeting_id?: string;
+}): Promise<WorkspaceSearchResponse> {
+  const query = new URLSearchParams({ q: params.q });
+  if (params.limit != null) query.set('limit', String(params.limit));
+  if (params.source_types?.length) query.set('source_types', params.source_types.join(','));
+  if (params.meeting_id) query.set('meeting_id', params.meeting_id);
+  return apiFetch<WorkspaceSearchResponse>(`/api/context-uploads/search/?${query.toString()}`);
+}
+
+export async function completeActionItem(actionItemId: string, payload: {
+  status: ActionItem['status'];
+  completion_notes?: string;
+}): Promise<ActionItem> {
+  return apiFetch<ActionItem>(`/api/action-items/${actionItemId}/complete/`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey('action-item-complete') },
+    body: JSON.stringify(payload),
+  });
 }

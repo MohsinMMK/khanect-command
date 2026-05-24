@@ -134,6 +134,68 @@ class MeetingIntelligenceStructureTests(TestCase):
         self.assertEqual(bad_decision_segment.status_code, 403)
         self.assertEqual(bad_action_segment.status_code, 403)
 
+    def test_complete_action_item_updates_status_notes_and_emits_event(self):
+        item = ActionItem.objects.create(workspace=self.workspace, meeting=self.meeting, title="Action")
+
+        response = self.post_json(
+            f"/api/action-items/{item.id}/complete/",
+            {"status": "done", "completion_notes": "Wrapped and shared."},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        item.refresh_from_db()
+        self.assertEqual(item.status, ActionItem.Status.DONE)
+        self.assertIsNotNone(item.completed_at)
+        self.assertEqual(item.metadata["completion_notes"], "Wrapped and shared.")
+        event = OutboxEvent.objects.get(event_type="action_item.completed")
+        self.assertEqual(event.payload["action_item"]["status"], ActionItem.Status.DONE)
+        self.assertEqual(event.payload["action_item"]["metadata"]["completion_notes"], "Wrapped and shared.")
+
+    def test_complete_action_item_rejects_cross_workspace_access(self):
+        item = ActionItem.objects.create(workspace=self.other_workspace, meeting=self.other_meeting, title="Foreign")
+
+        response = self.post_json(
+            f"/api/action-items/{item.id}/complete/",
+            {"status": "done", "completion_notes": "Nope"},
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_complete_action_item_preserves_existing_notes_when_omitted(self):
+        item = ActionItem.objects.create(
+            workspace=self.workspace,
+            meeting=self.meeting,
+            title="Action",
+            status=ActionItem.Status.OPEN,
+            metadata={"completion_notes": "Already documented."},
+        )
+
+        first = self.post_json(
+            f"/api/action-items/{item.id}/complete/",
+            {"status": "done", "completion_notes": "Already documented."},
+        )
+        second = self.post_json(
+            f"/api/action-items/{item.id}/complete/",
+            {"status": "done"},
+        )
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        item.refresh_from_db()
+        self.assertEqual(item.metadata["completion_notes"], "Already documented.")
+        self.assertEqual(OutboxEvent.objects.filter(event_type="action_item.completed").count(), 1)
+
+    def test_complete_action_item_rejects_non_done_status(self):
+        item = ActionItem.objects.create(workspace=self.workspace, meeting=self.meeting, title="Action")
+
+        response = self.post_json(
+            f"/api/action-items/{item.id}/complete/",
+            {"status": "in_progress"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["status"][0], "Only 'done' is allowed for this endpoint.")
+
     def test_intelligence_patch_is_not_enabled_until_update_events_exist(self):
         decision = MeetingDecision.objects.create(workspace=self.workspace, meeting=self.meeting, title="First")
         action = ActionItem.objects.create(workspace=self.workspace, meeting=self.meeting, title="Action")

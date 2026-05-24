@@ -5,7 +5,7 @@ import json
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
-from core.models import GeneratedArtifact, JobRun, Meeting, UploadedContext, Workspace
+from core.models import ActionItem, ContextChunk, GeneratedArtifact, JobRun, Meeting, UploadedContext, Workspace
 
 
 class AuthWorkspaceTests(TestCase):
@@ -94,6 +94,74 @@ class AuthWorkspaceTests(TestCase):
         for path in paths:
             response = self.client.get(path)
             self.assertEqual(response.status_code, 404, path)
+
+    def test_owned_workspace_search_returns_results_and_preserves_workspace_boundary(self):
+        self.login_alice()
+        upload = UploadedContext.objects.create(workspace=self.workspace_a, name="alpha.md", mime_type="text/markdown", content="alpha context", status="ready")
+        ContextChunk.objects.create(
+            workspace=self.workspace_a,
+            upload=upload,
+            source_type=ContextChunk.SourceType.UPLOADED_CONTEXT,
+            source_id=upload.id,
+            ordinal=1,
+            text="alpha roadmap notes",
+            embedding=[1.0] + [0.0] * 383,
+        )
+
+        response = self.client.get(f"/api/context-uploads/search/?workspace={self.workspace_a.id}&q=alpha")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["query"], "alpha")
+        self.assertEqual(response.json()["results"][0]["source_type"], ContextChunk.SourceType.UPLOADED_CONTEXT)
+        self.assertEqual(response.json()["results"][0]["source_id"], str(upload.id))
+
+    def test_workspace_search_rejects_single_character_query(self):
+        self.login_alice()
+
+        response = self.client.get("/api/context-uploads/search/?q=a")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "q must be at least 2 characters")
+
+    def test_workspace_search_rejects_non_positive_limit(self):
+        self.login_alice()
+
+        response = self.client.get("/api/context-uploads/search/?q=alpha&limit=0")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["limit"], "Limit must be greater than 0.")
+
+    def test_workspace_search_rejects_invalid_source_types(self):
+        self.login_alice()
+
+        response = self.client.get("/api/context-uploads/search/?q=alpha&source_types=uploaded_context,wrong")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("source_types", response.json())
+
+    def test_workspace_search_action_results_include_completion_notes(self):
+        self.login_alice()
+        meeting = Meeting.objects.create(workspace=self.workspace_a, title="Alpha Meeting")
+        item = ActionItem.objects.create(
+            workspace=self.workspace_a,
+            meeting=meeting,
+            title="Close loop",
+            metadata={"completion_notes": "Shared with team."},
+        )
+        ContextChunk.objects.create(
+            workspace=self.workspace_a,
+            meeting=meeting,
+            source_type=ContextChunk.SourceType.ACTION_ITEM,
+            source_id=item.id,
+            ordinal=1,
+            text="close loop with team",
+            embedding=[1.0] + [0.0] * 383,
+        )
+
+        response = self.client.get(f"/api/context-uploads/search/?workspace={self.workspace_a.id}&q=close")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"][0]["metadata"]["completion_notes"], "Shared with team.")
 
     def test_workspace_list_create_switch_are_owned(self):
         self.client.login(username="alice", password="pass-a")

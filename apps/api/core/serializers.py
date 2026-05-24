@@ -299,6 +299,16 @@ class ActionItemSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "workspace", "source", "confidence", "metadata", "created_at", "updated_at"]
 
 
+class ActionItemCompleteSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=ActionItem.Status.choices)
+    completion_notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+    def validate_status(self, value: str) -> str:
+        if value != ActionItem.Status.DONE:
+            raise serializers.ValidationError("Only 'done' is allowed for this endpoint.")
+        return value
+
+
 class MeetingCommandSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeetingCommand

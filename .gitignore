@@ -1,5 +1,6 @@
 # Local Pi/GSD extension runtime
 .pi/
+.agent-runs/
 
 # Antigravity CLI project artifacts
 .antigravitycli/

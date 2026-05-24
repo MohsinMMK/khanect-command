@@ -13,6 +13,13 @@ Use:
 
 Do not claim or assume GSD has subagents. If a GSD prompt mentions agents, map that intent to pi-subagents.
 
+## Pi-subagents Artifact Hygiene
+
+- Always provide explicit `output` paths for artifact-producing steps (`context.md`, `plan.md`, `progress.md`, `research.md`) to avoid repo-root writes.
+- Prefer `chainDir` for persistent chain runs; for `/run`, relative `output` resolves against `cwd`, so set exact path intentionally.
+- Use `.agent-runs/<run-id>/...` for ephemeral run artifacts (gitignored).
+- Persist intentionally in `docs/history/...` or `.planning/...` only when artifacts are meant for long-term repo history.
+
 ## Repo-Specific State
 
 Primary GSD state file:

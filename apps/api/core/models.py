@@ -96,15 +96,28 @@ class UploadedContext(TimestampedModel):
 
 
 class ContextChunk(TimestampedModel):
+    class SourceType(models.TextChoices):
+        UPLOADED_CONTEXT = "uploaded_context", "Uploaded context"
+        TRANSCRIPT_SEGMENT = "transcript_segment", "Transcript segment"
+        DECISION = "decision", "Decision"
+        ACTION_ITEM = "action_item", "Action item"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
-    upload = models.ForeignKey(UploadedContext, on_delete=models.CASCADE, related_name="chunks")
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, null=True, blank=True, related_name="context_chunks")
+    upload = models.ForeignKey(UploadedContext, on_delete=models.CASCADE, null=True, blank=True, related_name="chunks")
+    source_type = models.CharField(max_length=40, choices=SourceType.choices, default=SourceType.UPLOADED_CONTEXT)
+    source_id = models.UUIDField(null=True, blank=True)
     ordinal = models.PositiveIntegerField()
     text = models.TextField()
     embedding = VectorField(dimensions=384, null=True, blank=True)
 
     class Meta:
         unique_together = [("upload", "ordinal")]
+        indexes = [
+            models.Index(fields=["workspace", "source_type", "meeting", "created_at"], name="core_chunk_scope_idx"),
+            models.Index(fields=["workspace", "source_type", "source_id"], name="core_chunk_source_idx"),
+        ]
 
 
 class AudioChunk(TimestampedModel):

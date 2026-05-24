@@ -172,6 +172,10 @@
 - Removed packages: `pi-gsd` was wiped globally and from project `.pi/gsd`; do not expect `/gsd-*` prompts after restart unless reinstalled.
 - Web/research: use `pi-web-access` for general web search and repo/docs discovery; use `pi-smart-fetch` when a URL is known and clean readable extraction is needed; use `pi-agent-browser-native` for JS-heavy pages, auth/profile pages, screenshots, clicking, forms, and visual QA.
 - Planning/execution: use `taskplane` for orchestrated task packets/batches; use `pi-subagents` for delegated research/review/planning when active.
+- `pi-subagents` artifact policy: always pass explicit `output` paths for artifact-producing runs; for `/run`, relative `output` resolves against repo `cwd`, so never rely on default root filenames.
+- `pi-subagents` chain policy: set `chainDir` for persistent chain artifacts; still set per-step `output` paths intentionally.
+- Never leave generated `context.md`, `plan.md`, `progress.md`, or `research.md` in repo root.
+- Use `.agent-runs/<run-id>/...` for ephemeral artifacts; persist long-lived artifacts intentionally under `docs/history/subagents/...` or `.planning/...` only.
 - Clarification/UI: use `ask_user_question` from `@juicesharp/rpiv-ask-user-question` for structured user choices.
 - Workflow helpers: use `context-mode` for large output/log/test analysis; use `todo` from `@juicesharp/rpiv-todo` for multi-step local task tracking; use `mcp` from `pi-mcp-adapter` for Docker/Hostinger gateway; `pi-caveman` enforces terse style; `pi-simplify` and `pi-btw` provide extra workflow helpers.
 - Current policy: no pi packages should be filtered; `pi list` must show no `(filtered)` entries.

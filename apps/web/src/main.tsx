@@ -56,6 +56,7 @@ import {
   type Meeting,
 } from './api';
 import type { CanvasMeetingContext } from './canvas';
+import { GlobalMemorySearch } from './components/GlobalMemorySearch';
 import { MeetingDashboard } from './components/MeetingDashboard';
 import { MeetingList } from './components/MeetingList';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -137,7 +138,9 @@ export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() => readInitialAppTab());
   const [lastStandardTab, setLastStandardTab] = useState<StandardAppTab>('start');
   const [commandOpen, setCommandOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [meetingRefreshNonce, setMeetingRefreshNonce] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -152,6 +155,7 @@ export function App() {
   const meetingReady = Boolean(selectedMeetingId);
   const setupScore = [workspaceReady, providerReady, meetingReady].filter(Boolean).length;
   const setupProgress = Math.round((setupScore / 3) * 100);
+  const meetingDashboardKey = selectedMeetingId ? `${selectedMeetingId}:${meetingRefreshNonce}` : '';
   const providerLabel = aiProvider === 'openai' ? 'OpenAI BYOK' : aiProvider === 'ollama' ? 'Ollama' : 'Local extractive';
   const selectedCanvasMeeting: CanvasMeetingContext | undefined = selectedMeeting
     ? {
@@ -373,6 +377,17 @@ export function App() {
     setCommandOpen(false);
   }
 
+  function openMeetingFromGlobalSearch(meetingId: string) {
+    setSelectedMeetingId(meetingId);
+    setGlobalSearchOpen(false);
+    goTo('meetings');
+  }
+
+  function refreshCurrentMeetingFromGlobalSearch(meetingId: string) {
+    if (meetingId !== selectedMeetingId) return;
+    setMeetingRefreshNonce((current) => current + 1);
+  }
+
   function openMeetingCanvas(meeting: Meeting) {
     setSelectedMeetingId(meeting.id);
     goTo('canvas');
@@ -465,7 +480,7 @@ export function App() {
                   <TableBody>
                     <TableRow><TableCell>Meetings</TableCell><TableCell>All transcript, summaries, actions, outputs.</TableCell></TableRow>
                     <TableRow><TableCell>AI settings</TableCell><TableCell>Local/OpenAI choice and encrypted workspace key.</TableCell></TableRow>
-                    <TableRow><TableCell>Memory</TableCell><TableCell>Search stays scoped to selected meeting/team.</TableCell></TableRow>
+                    <TableRow><TableCell>Memory</TableCell><TableCell>Top-bar search scans active workspace. Meeting tab search stays scoped to current meeting snapshot.</TableCell></TableRow>
                   </TableBody>
                 </Table>
               </CardContent>
@@ -665,7 +680,7 @@ export function App() {
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="outline" className="font-mono"><HugeiconsIcon icon={ServerStack01Icon} size={14} /> API: {health?.status ?? (error ? 'check failed' : 'checking')}</Badge>
               <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}><HugeiconsIcon icon={InformationCircleIcon} size={16} /> Guide</Button>
-              <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}><HugeiconsIcon icon={Search02Icon} size={16} /> Search</Button>
+              <Button variant="outline" size="sm" onClick={() => setGlobalSearchOpen(true)} disabled={!workspaceReady}><HugeiconsIcon icon={Search02Icon} size={16} /> Search</Button>
               <Button size="sm" onClick={() => goTo('meetings')} disabled={!workspaceReady}><HugeiconsIcon icon={Add02Icon} size={16} /> New meeting</Button>
               <Button variant="ghost" size="sm" onClick={submitLogout} disabled={busy}><HugeiconsIcon icon={Logout01Icon} size={16} /> Logout</Button>
             </div>
@@ -763,7 +778,7 @@ export function App() {
               <section className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
                 <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
                 {selectedMeetingId ? (
-                  <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} onOpenCanvasScene={openCanvasScene} busy={busy} />
+                  <MeetingDashboard key={meetingDashboardKey} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} onOpenCanvasScene={openCanvasScene} busy={busy} />
                 ) : (
                   <Card><CardContent><Empty><EmptyHeader><EmptyTitle>Create or select meeting</EmptyTitle><EmptyDescription>After that, paste transcript text and generate outputs.</EmptyDescription></EmptyHeader></Empty></CardContent></Card>
                 )}
@@ -784,13 +799,22 @@ export function App() {
                   <Accordion>
                     <AccordionItem value="team"><AccordionTrigger><HugeiconsIcon icon={Database02Icon} size={16} /> Team space</AccordionTrigger><AccordionContent>Container for team/client meeting memory and AI settings.</AccordionContent></AccordionItem>
                     <AccordionItem value="meeting"><AccordionTrigger><HugeiconsIcon icon={Calendar01Icon} size={16} /> Meeting</AccordionTrigger><AccordionContent>Place to paste transcript, view summary, commands, action items, decisions, and outputs.</AccordionContent></AccordionItem>
-                    <AccordionItem value="memory"><AccordionTrigger><HugeiconsIcon icon={File02Icon} size={16} /> Memory search</AccordionTrigger><AccordionContent>Searches current meeting snapshot: transcript, summary, decisions, actions, commands, and artifacts.</AccordionContent></AccordionItem>
+                    <AccordionItem value="memory"><AccordionTrigger><HugeiconsIcon icon={File02Icon} size={16} /> Memory search</AccordionTrigger><AccordionContent>Top-bar search scans active workspace memory. Meeting tab search stays limited to current meeting snapshot: transcript, summary, decisions, actions, commands, and artifacts.</AccordionContent></AccordionItem>
                     <AccordionItem value="outputs"><AccordionTrigger><HugeiconsIcon icon={Presentation01Icon} size={16} /> Outputs</AccordionTrigger><AccordionContent>Generated artifacts like diagrams, charts, briefs, and follow-up material.</AccordionContent></AccordionItem>
                   </Accordion>
                 </CardContent>
               </Card>
             )}
           </main>
+
+          <GlobalMemorySearch
+            open={globalSearchOpen}
+            onOpenChange={setGlobalSearchOpen}
+            workspaceReady={workspaceReady}
+            selectedMeetingId={selectedMeetingId}
+            onOpenMeeting={openMeetingFromGlobalSearch}
+            onCurrentMeetingActionItemCompleted={refreshCurrentMeetingFromGlobalSearch}
+          />
 
           <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} title="Khanect command menu" description="Jump to pages and common actions.">
             <Command>
@@ -1117,7 +1141,7 @@ export function App() {
                 <section className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
                   <MeetingList meetings={meetings} selectedMeetingId={selectedMeetingId} busy={busy} onCreate={addMeeting} onSelect={setSelectedMeetingId} />
                   {selectedMeetingId ? (
-                    <MeetingDashboard key={selectedMeetingId} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} onOpenCanvasScene={openCanvasScene} busy={busy} />
+                    <MeetingDashboard key={meetingDashboardKey} meetingId={selectedMeetingId} onMeetingUpdated={updateMeeting} onOpenCanvas={openMeetingCanvas} onOpenCanvasScene={openCanvasScene} busy={busy} />
                   ) : (
                     <Card>
                       <CardContent>

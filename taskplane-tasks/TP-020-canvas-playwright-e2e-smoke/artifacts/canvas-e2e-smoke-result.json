@@ -1,8 +1,8 @@
 {
-  "pass": true,
-  "startedAt": "2026-05-23T08:43:33.715Z",
-  "finishedAt": "2026-05-23T08:43:35.987Z",
-  "durationMs": 2272,
+  "pass": false,
+  "startedAt": "2026-05-24T06:39:17.259Z",
+  "finishedAt": "2026-05-24T06:39:49.257Z",
+  "durationMs": 31998,
   "url": "http://127.0.0.1:5174/#/canvas",
   "viewport": {
     "width": 1440,
@@ -10,8 +10,8 @@
   },
   "engineStatus": "ready",
   "objectCounts": {
-    "before": 0,
-    "after": 2
+    "before": null,
+    "after": null
   },
   "consoleErrors": [],
   "pageErrors": [],
@@ -22,43 +22,16 @@
     {
       "name": "canvas ready",
       "detail": "ready",
-      "at": "2026-05-23T08:43:35.651Z"
+      "at": "2026-05-24T06:39:19.187Z"
     },
     {
       "name": "crash fallback text absent",
       "detail": "",
-      "at": "2026-05-23T08:43:35.658Z"
-    },
-    {
-      "name": "inspector collapsed by default",
-      "detail": "Open control visible",
-      "at": "2026-05-23T08:43:35.668Z"
-    },
-    {
-      "name": "templates section reachable",
-      "detail": "",
-      "at": "2026-05-23T08:43:35.753Z"
-    },
-    {
-      "name": "library section reachable",
-      "detail": "",
-      "at": "2026-05-23T08:43:35.794Z"
-    },
-    {
-      "name": "review section reachable",
-      "detail": "",
-      "at": "2026-05-23T08:43:35.841Z"
-    },
-    {
-      "name": "visible object creation succeeds",
-      "detail": "0 -> 2",
-      "at": "2026-05-23T08:43:35.902Z"
-    },
-    {
-      "name": "no maximum update depth/page errors",
-      "detail": "",
-      "at": "2026-05-23T08:43:35.902Z"
+      "at": "2026-05-24T06:39:19.191Z"
     }
   ],
-  "error": null
+  "error": {
+    "message": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[aria-label=\"Canvas inspector placeholder\"]') to be visible\u001b[22m\n",
+    "stack": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[aria-label=\"Canvas inspector placeholder\"]') to be visible\u001b[22m\n\n    at main (/Users/mohsinkhan/Documents/repos/personal/khanect-command/apps/web/e2e/canvas-smoke.mjs:193:21)"
+  }
 }

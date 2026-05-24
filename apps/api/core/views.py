@@ -22,8 +22,9 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .agentic import AGENTIC_WORKFLOW_TYPES
-from .models import ActionItem, ApprovalRequest, AudioChunk, CanvasScene, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace, WorkspaceMembership
+from .models import ActionItem, ApprovalRequest, AudioChunk, CanvasScene, ContextChunk, GeneratedArtifact, JobRun, Meeting, MeetingCommand, MeetingDecision, MeetingSummary, MemoryProposal, OutboxEvent, ProviderCredential, ProviderHealth, ResearchResult, ResearchTask, ToolCall, TranscriptSegment, UploadedContext, WorkflowRun, Workspace, WorkspaceMembership
 from .serializers import (
+    ActionItemCompleteSerializer,
     ActionItemSerializer,
     ApprovalRequestSerializer,
     AudioChunkSerializer,
@@ -68,6 +69,7 @@ from .services import (
     serialize_memory_proposal_payload,
     store_audio_file,
     accessible_workspaces,
+    complete_action_item,
     user_can_manage_workspace,
 )
 from .providers import OpenAIProvider
@@ -714,12 +716,27 @@ class UploadedContextViewSet(WorkspaceScopedViewSet):
 
     @action(detail=False, methods=["get"])
     def search(self, request):
-        query = request.query_params.get("q", "")
+        query = str(request.query_params.get("q", "") or "").strip()
         if not query:
             return Response({"detail": "q required"}, status=400)
+        if len(query) < 2:
+            return Response({"detail": "q must be at least 2 characters"}, status=400)
         workspace_id = request.query_params.get("workspace")
         workspace = get_owned_workspace_or_404(request, workspace_id) if workspace_id else self.require_active_workspace()
-        return Response({"results": retrieve_context(workspace, query)})
+        limit_value = request.query_params.get("limit")
+        try:
+            limit = int(limit_value) if limit_value else 5
+        except (TypeError, ValueError):
+            raise ValidationError({"limit": "Limit must be an integer."})
+        if limit <= 0:
+            raise ValidationError({"limit": "Limit must be greater than 0."})
+        source_types_value = str(request.query_params.get("source_types", "") or "").strip()
+        source_types = [item.strip() for item in source_types_value.split(",") if item.strip()] or None
+        valid_source_types = {choice for choice, _label in ContextChunk.SourceType.choices}
+        if source_types and any(item not in valid_source_types for item in source_types):
+            raise ValidationError({"source_types": f"Must be comma-separated values from: {', '.join(sorted(valid_source_types))}."})
+        meeting_id = request.query_params.get("meeting_id") or None
+        return Response({"query": query, "results": retrieve_context(workspace, query, limit=limit, meeting_id=meeting_id, source_types=source_types)})
 
 
 class AudioChunkViewSet(WorkspaceScopedViewSet):
@@ -806,6 +823,18 @@ class ActionItemViewSet(WorkspaceScopedViewSet):
         if segment and (segment.workspace_id != workspace.id or segment.meeting_id != meeting.id):
             raise PermissionDenied("Transcript segment is not in the active meeting.")
         serializer.instance = create_action_item(workspace=workspace, **serializer.validated_data)
+
+    @action(detail=True, methods=["post"])
+    def complete(self, request, pk=None):
+        item = self.get_object()
+        serializer = ActionItemCompleteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = complete_action_item(
+            action_item=item,
+            status=serializer.validated_data["status"],
+            completion_notes=serializer.validated_data.get("completion_notes"),
+        )
+        return Response(ActionItemSerializer(item, context={"request": request}).data)
 
 
 class GeneratedArtifactViewSet(WorkspaceScopedViewSet):

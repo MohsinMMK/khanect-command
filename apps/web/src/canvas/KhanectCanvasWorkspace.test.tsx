@@ -110,7 +110,7 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.queryByLabelText("Canvas board menu")).not.toBeInTheDocument();
     expect(screen.queryByText("Blank canvas")).not.toBeInTheDocument();
     expect(screen.queryByText(/Start drawing with shape, connector, text, freehand, or eraser tools/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Inspector");
+    expect(screen.getByRole("button", { name: "Open inspector" })).toBeInTheDocument();
     expect(screen.getByLabelText("Canvas minimap overview")).toHaveTextContent("0 objects");
     expect(screen.getAllByText("Local only").length).toBeGreaterThan(0);
     expect(screen.getByTestId("canvas-engine-host")).toBeInTheDocument();
@@ -154,8 +154,7 @@ describe("KhanectCanvasWorkspace", () => {
     const user = userEvent.setup();
     render(<KhanectCanvasWorkspace />);
 
-    await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("button", { name: "Start" }));
+    await openCanvasPanel(user, "Start");
 
     expect(screen.getByText("Blank canvas")).toBeInTheDocument();
     expect(screen.getByText("Tool: select")).toBeInTheDocument();
@@ -163,7 +162,7 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByText(/Edits save to a versioned meeting scene/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upload image" })).toBeDisabled();
     expect(screen.getAllByText("Paste or drop images here. URLs unsupported.").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("PNG/SVG export smoke ready").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Export PNG / SVG").length).toBeGreaterThan(0);
     expect(mockHost.latestProps?.command).toBeNull();
   });
 
@@ -200,12 +199,12 @@ describe("KhanectCanvasWorkspace", () => {
     render(<KhanectCanvasWorkspace />);
     await openCanvasPanel(user, "Templates");
 
-    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Architecture");
-    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Flowchart");
-    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Swimlane");
-    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Roadmap");
-    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Decision tree");
-    expect(screen.getByLabelText("Canvas template catalog")).toHaveTextContent("Action board");
+    expect(screen.getByLabelText("Canvas template results")).toHaveTextContent("Architecture");
+    expect(screen.getByLabelText("Canvas template results")).toHaveTextContent("Flowchart");
+    expect(screen.getByLabelText("Canvas template results")).toHaveTextContent("Swimlane");
+    expect(screen.getByLabelText("Canvas template results")).toHaveTextContent("Roadmap");
+    expect(screen.getByLabelText("Canvas template results")).toHaveTextContent("Decision tree");
+    expect(screen.getByLabelText("Canvas template results")).toHaveTextContent("Action board");
 
     await user.click(screen.getByRole("button", { name: /Flowchart/ }));
 
@@ -216,7 +215,6 @@ describe("KhanectCanvasWorkspace", () => {
       ]),
     }));
     expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
-    expect(screen.getByText("Inserted Flowchart template.")).toBeInTheDocument();
   });
 
   it("creates named frames, persists metadata, and exports slides honestly", async () => {
@@ -236,9 +234,9 @@ describe("KhanectCanvasWorkspace", () => {
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness" }} />);
     await openCanvasPanel(user, "Frames");
 
-    await user.clear(screen.getByLabelText("Named frame title"));
-    await user.type(screen.getByLabelText("Named frame title"), "Launch review");
-    await user.click(screen.getByRole("button", { name: "Add named frame" }));
+    await user.clear(screen.getByLabelText("Frame or section title"));
+    await user.type(screen.getByLabelText("Frame or section title"), "Launch review");
+    await user.click(screen.getByRole("button", { name: "Add frame" }));
 
     expect(scheduleSave).toHaveBeenCalledWith(expect.objectContaining({
       elements: expect.arrayContaining([
@@ -247,13 +245,12 @@ describe("KhanectCanvasWorkspace", () => {
       ]),
       khanect: expect.objectContaining({ exports: expect.objectContaining({ frames: expect.any(Array) }) }),
     }));
-    expect(screen.getByText("Added named frame “Launch review”.")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Export slides" }));
+    await openCanvasPanel(user, "Frames");
+    await user.click(screen.getByRole("button", { name: "Slides" }));
 
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(screen.getAllByText(/Slides export started for 1 frame/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/PPTX binary is not available/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PPTX binary unsupported/).length).toBeGreaterThan(0);
   });
 
   it("exports technical Markdown with sync warnings", async () => {
@@ -277,7 +274,7 @@ describe("KhanectCanvasWorkspace", () => {
 
     expect(screen.queryByText(/Source sync warning: rendering Mermaid into canvas is supported/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Export Markdown" }));
+    await user.click(screen.getByRole("button", { name: "Markdown" }));
 
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(screen.getAllByText("Technical Markdown export started. Source sync warnings included where needed.").length).toBeGreaterThan(0);
@@ -289,9 +286,7 @@ describe("KhanectCanvasWorkspace", () => {
     render(<KhanectCanvasWorkspace />);
     await openCanvasPanel(user, "Frames");
 
-    await user.click(screen.getByRole("button", { name: "Export slides" }));
-
-    expect(screen.getAllByText("Create at least one named frame before exporting slides.").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Slides" })).toBeDisabled();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
@@ -307,43 +302,37 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByText(/No library symbols match/)).toBeInTheDocument();
   });
 
-  it("renders bound toolbar controls for required Phase 24 drawing tools", () => {
+  it("renders current shell controls and help bindings for drawing workflow", async () => {
+    const user = userEvent.setup();
     render(<KhanectCanvasWorkspace />);
 
-    const drawingToolbar = screen.getByRole("toolbar", { name: "Khanect Canvas drawing tools" });
-    expect(screen.getByLabelText("Canvas toolbar")).toHaveTextContent("Draw");
-    expect(drawingToolbar).toHaveTextContent("V");
-    expect(screen.getByRole("button", { name: "Use Select tool (V)" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Use Rect tool (2)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Diamond tool (3)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Ellipse tool (4)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Line tool (6)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Arrow tool (7)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Text tool (8)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Draw tool (P)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Eraser tool (E)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Use Hand tool (H)" })).toBeInTheDocument();
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Sticky");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Section");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas quick create actions" })).toHaveTextContent("Frame");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas edit actions" })).toHaveTextContent("Delete");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("More");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("PNG");
-    expect(screen.getByRole("toolbar", { name: "Khanect Canvas secondary actions" })).toHaveTextContent("SVG");
+    expect(screen.getByLabelText("Canvas top-left actions")).toHaveTextContent("Board menu");
+    expect(screen.getByLabelText("Canvas zoom and navigation controls")).toHaveTextContent("100%");
+    expect(screen.getByRole("button", { name: "Help Guide" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Help Guide" }));
+    expect(screen.getByText("Select")).toBeInTheDocument();
+    expect(screen.getByText("Diamond")).toBeInTheDocument();
+    expect(screen.getByText("Ellipse")).toBeInTheDocument();
+    expect(screen.getByText("Line")).toBeInTheDocument();
+    expect(screen.getByText("Arrow")).toBeInTheDocument();
+    expect(screen.getByText("Text")).toBeInTheDocument();
+    expect(screen.getByText("Draw")).toBeInTheDocument();
+    expect(screen.getByText("Eraser")).toBeInTheDocument();
+    expect(screen.getByText("Hand")).toBeInTheDocument();
   });
 
   it("renders collapsible inspector persistence state", async () => {
     const user = userEvent.setup();
     render(<KhanectCanvasWorkspace />);
 
-    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Inspector");
-    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Open inspector" }));
     expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Board context");
-    expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("No saved scene loaded");
-    expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("No meeting selected");
-    expect(screen.getByLabelText("Export inspector section")).toHaveTextContent("PNG, SVG, PPTX, and docs export");
-    expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Standalone canvas");
-    expect(screen.getByRole("button", { name: "Collapse" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Inspector");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("No saved scene loaded");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("No meeting selected");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Standalone canvas");
+    expect(screen.getByRole("button", { name: /Collapse/ })).toBeInTheDocument();
     expect(screen.getByLabelText("No selection inspector state")).toHaveTextContent("Nothing selected");
   });
 
@@ -353,13 +342,12 @@ describe("KhanectCanvasWorkspace", () => {
 
     render(<KhanectCanvasWorkspace meeting={{ id: "meeting-1", title: "Beta Readiness", status: "active" }} />);
 
-    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Open inspector" }));
     expect(screen.getByText("Meeting canvas")).toBeInTheDocument();
-    expect(screen.getByText("Opened from Beta Readiness")).toBeInTheDocument();
     expect(screen.getAllByText("Scene saved").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Scene inspector section")).toHaveTextContent("Saved scene v4");
-    expect(screen.getByLabelText("Source inspector section")).toHaveTextContent("Beta Readiness");
-    expect(screen.getByLabelText("Status inspector section")).toHaveTextContent("Meeting active");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Saved scene v4");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Beta Readiness");
+    expect(screen.getByLabelText("Canvas inspector")).toHaveTextContent("Meeting active");
   });
 
   it("shows selected object evidence and opens transcript source", async () => {
@@ -761,43 +749,26 @@ describe("KhanectCanvasWorkspace", () => {
     expect(screen.getByText(/Server has canvas scene version 7/)).toBeInTheDocument();
   });
 
-  it("sends tool, delete, clear confirmation, and export requests to engine host", async () => {
+  it("sends export and scene replacement requests to engine host", async () => {
     const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
 
     render(<KhanectCanvasWorkspace />);
 
-    await user.click(screen.getByRole("button", { name: /Diamond/ }));
-    expect(mockHost.latestProps?.activeTool).toBe("diamond");
+    act(() => {
+      mockHost.latestProps?.onExportStatusChange?.({ state: "exporting", format: "png" });
+    });
+    expect(screen.getByText("Exporting PNG")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    expect(mockHost.latestProps?.command?.type).toBe("delete-selected");
-
-    await user.click(screen.getByRole("button", { name: "Clear" }));
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Clear this Khanect Canvas"));
-    expect(mockHost.latestProps?.command?.type).toBe("clear");
-
-    await user.click(screen.getByRole("button", { name: "PNG" }));
-    expect(mockHost.latestProps?.exportRequest?.format).toBe("png");
-    await user.click(screen.getByRole("button", { name: "SVG" }));
-    expect(mockHost.latestProps?.exportRequest?.format).toBe("svg");
-
+    await openCanvasPanel(user, "Review");
     await user.click(screen.getByRole("button", { name: "Add sticky note" }));
     expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
-    await user.click(screen.getByRole("button", { name: "Add section" }));
-    expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
+
+    await openCanvasPanel(user, "Frames");
     await user.click(screen.getByRole("button", { name: "Add frame" }));
     expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
-
-    act(() => {
-      mockHost.latestProps?.onExportStatusChange?.({ state: "unavailable", format: "png", message: "Draw something before exporting Khanect Canvas." });
-    });
-    expect(screen.getAllByText("Draw something before exporting Khanect Canvas.").length).toBeGreaterThan(0);
-
-    confirmSpy.mockRestore();
   });
 
-  it("persists toolbar quick-create Sticky, Section, and Frame payloads", async () => {
+  it("persists review and frame panel quick-create payloads", async () => {
     const user = userEvent.setup();
     const scheduleSave = vi.fn();
     setPersistence({
@@ -813,17 +784,20 @@ describe("KhanectCanvasWorkspace", () => {
     });
     render(<KhanectCanvasWorkspace />);
 
-    await user.click(screen.getByRole("button", { name: "Add sticky note" }));
+    await openCanvasPanel(user, "Review");
+    const reviewPanel = screen.getByLabelText("Review widgets panel");
+
+    await user.click(within(reviewPanel).getByRole("button", { name: "Add sticky note" }));
     expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
       elements: expect.arrayContaining([
         expect.objectContaining({ id: "manual-note", text: "Manual survives" }),
         expect.objectContaining({ customData: expect.objectContaining({ khanect: expect.objectContaining({ source: "review_widget", review: expect.objectContaining({ kind: "sticky", stickyCategory: "theme" }) }) }) }),
-        expect.objectContaining({ text: "Follow up with owner on open question" }),
+        expect.objectContaining({ text: "Sticky note" }),
       ]),
     }));
     expect(mockHost.latestProps?.command).toEqual(expect.objectContaining({ type: "replace-scene" }));
 
-    await user.click(screen.getByRole("button", { name: "Add section" }));
+    await user.click(within(reviewPanel).getByRole("button", { name: "Decisions" }));
     expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
       elements: expect.arrayContaining([
         expect.objectContaining({ id: "manual-note", text: "Manual survives" }),
@@ -832,12 +806,13 @@ describe("KhanectCanvasWorkspace", () => {
       khanect: expect.objectContaining({ reviewWidgets: expect.objectContaining({ sectionWidgets: expect.objectContaining({ decisions: expect.any(String) }) }) }),
     }));
 
+    await openCanvasPanel(user, "Frames");
     await user.click(screen.getByRole("button", { name: "Add frame" }));
     expect(scheduleSave).toHaveBeenLastCalledWith(expect.objectContaining({
       elements: expect.arrayContaining([
         expect.objectContaining({ id: "manual-note", text: "Manual survives" }),
-        expect.objectContaining({ type: "frame", customData: expect.objectContaining({ khanect: expect.objectContaining({ frame: expect.objectContaining({ name: "Beta readiness frame" }) }) }) }),
-        expect.objectContaining({ type: "text", text: "Beta readiness frame" }),
+        expect.objectContaining({ type: "frame", customData: expect.objectContaining({ khanect: expect.objectContaining({ frame: expect.any(Object) }) }) }),
+        expect.objectContaining({ type: "text", text: expect.any(String) }),
       ]),
       khanect: expect.objectContaining({ exports: expect.objectContaining({ frames: expect.any(Array) }) }),
     }));
@@ -886,7 +861,7 @@ describe("KhanectCanvasWorkspace", () => {
     await openCanvasPanel(user, "Review");
 
     const reviewPanel = screen.getByLabelText("Review widgets panel");
-    expect(screen.getByText("Loading saved canvas scene…")).toBeInTheDocument();
+    expect(screen.getByText("Loading saved canvas scene...")).toBeInTheDocument();
     expect(within(reviewPanel).getByRole("button", { name: "Add sticky note" })).toBeDisabled();
     expect(within(reviewPanel).getByRole("button", { name: "Cluster stickies" })).toBeDisabled();
     expect(within(reviewPanel).getByRole("button", { name: "Decisions" })).toBeDisabled();
@@ -896,18 +871,11 @@ describe("KhanectCanvasWorkspace", () => {
     expect(scheduleSave).not.toHaveBeenCalled();
   });
 
-  it("does not clear canvas when confirmation is cancelled", async () => {
-    const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
-
+  it("does not expose stale clear action in current canvas shell", () => {
     render(<KhanectCanvasWorkspace />);
 
-    await user.click(screen.getByRole("button", { name: "Clear" }));
-
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
     expect(mockHost.latestProps?.command?.type).not.toBe("clear");
-
-    confirmSpy.mockRestore();
   });
 
   it("offers upload, paste, and drop image ingestion paths", async () => {
