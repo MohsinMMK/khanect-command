@@ -14,7 +14,7 @@ Public beta deployment completed and accepted for `command.khanect.com`.
 - Public DNS/proxy/firewall/TLS: `command.khanect.com` A record points to `194.164.149.3`; Caddy serves static frontend and proxies `/api/*` and `/ws/*`.
 - Public status policy: `/api/status*` returns HTTP 403; `/api/health/` remains public.
 - Health: API `ok`
-- Smoke test: release gate passed; public browser QA verified login, meeting, transcript, Agent War Room workflow, approval rejection, refresh persistence, and mobile viewport.
+- Smoke test: run `scripts/release-gate-smoke.py --compose-file infra/docker/compose.prod.yml`; save JSON output and summary before accepting release.
 
 ## Safety
 
@@ -33,16 +33,42 @@ Keep existing services untouched:
 
 ## Production Beta Deploy
 
+The VPS app path is a copied working tree, not necessarily a git checkout. Treat deploy as archive/sync unless a git checkout is explicitly created later.
+
 ```bash
 ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3
 cd /opt/khanect/projects/command
-# clone/pull private repo with approved credential path
 cp .env.example .env
 # edit secrets before start
-docker compose -f infra/docker/compose.prod.yml up -d --build
-docker compose -f infra/docker/compose.prod.yml ps
+printf '%s\n' "source_commit=$(git rev-parse HEAD 2>/dev/null || echo archive-sync)" "deployed_at=$(date -Is)" > /opt/khanect/projects/command/DEPLOYMENT_PROVENANCE
+# Pull pinned runtime images, including MinIO release tag from compose.prod.yml.
+docker compose -p khanect-command -f infra/docker/compose.prod.yml pull minio
+docker compose -p khanect-command -f infra/docker/compose.prod.yml up -d --build
+docker compose -p khanect-command -f infra/docker/compose.prod.yml ps
 curl -fsS http://127.0.0.1:8000/api/health/
 ```
+
+Frontend has two deployment paths:
+
+1. Compose `web` container listens on `127.0.0.1:5173` for private smoke checks.
+2. Public Caddy serves static files from `/opt/khanect/public/command.khanect.com/dist`.
+
+After building `apps/web/dist/`, sync it to the Caddy static path and reload Caddy only after config review:
+
+```bash
+mkdir -p /opt/khanect/public/command.khanect.com/dist
+rsync -a --delete apps/web/dist/ /opt/khanect/public/command.khanect.com/dist/
+caddy validate --config /etc/caddy/Caddyfile
+systemctl reload caddy
+```
+
+Private API checks must be proxy-aware when Django secure proxy settings are enabled. Prefer public HTTPS for public contract checks, Django test client with `secure=True` for in-container smoke checks, or explicit proxy headers for localhost checks:
+
+```bash
+curl -fsS -H 'Host: command.khanect.com' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8000/api/health/
+```
+
+MinIO runtime must match the pinned image in `infra/docker/compose.prod.yml` (`minio/minio:RELEASE.2025-09-07T16-13-09Z`). Do not use `minio/minio:latest` in production evidence.
 
 ## Public Exposure Readiness
 

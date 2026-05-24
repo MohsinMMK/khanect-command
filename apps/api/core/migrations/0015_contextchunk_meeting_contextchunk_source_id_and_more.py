@@ -92,6 +92,7 @@ def backfill_existing_upload_chunks(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    atomic = False
 
     dependencies = [
         ('core', '0014_outbox_max_attempts_10'),

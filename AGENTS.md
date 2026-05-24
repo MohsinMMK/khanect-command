@@ -86,7 +86,7 @@
 - Docker: `29.1.3`
 - Docker Compose: `2.40.3`
 - UFW: active; `80/tcp` and `443/tcp` allowed as of May 2026 public exposure cutover.
-- Observed usage after cleanup: CPU load ~0.10 on 2 vCPU, 1.7GB/7.9GB RAM (6.0GB available), 35GB/96GB disk (37%, 62GB free), 375MB/4GB swap used. Cleaned May 2026: removed multica, hyderabad, monitoring, proxy, omni-api, training, grafana, cadvisor, alertmanager, node-exporter, traefik.
+- Observed usage after May 2026 release gate: 3.0GiB/7.8GiB RAM used (4.7GiB available), 47G/96G disk used (49%, 50G free). Cleaned May 2026: removed multica, hyderabad, monitoring, proxy, omni-api, training, grafana, cadvisor, alertmanager, node-exporter, traefik.
 
 ## SSH Access
 - Working command:
@@ -104,7 +104,9 @@
   - `khanect-command-web-1` — local image `khanect-command-web`, Up, `127.0.0.1:5173`.
   - `khanect-command-db-1` — pgvector PostgreSQL 16, Up, healthy, internal only.
   - `khanect-command-redis-1` — Redis 7.4, Up, healthy, internal only.
+  - `khanect-command-minio-1` — `minio/minio:RELEASE.2025-09-07T16-13-09Z`, Up, healthy, `127.0.0.1:9000-9001`.
 - Other active containers to preserve:
+  - `khanect-meeting-ai-db-1`, `khanect-meeting-ai-redis-1` — legacy duplicate Compose project containers observed running; do not remove without explicit cleanup approval.
   - `hermes-agent` — nousresearch/hermes-agent:latest, Up, healthy, `127.0.0.1:8642`.
   - `agno-app` — agno-automation:local, Up, `:8000` internal/no public host port observed.
   - `github-runner-omni-2`, `github-runner-omni`, `github-runner-eventconnect`, `github-runner-web` — CI runners.
@@ -113,10 +115,10 @@
   - `/opt/khanect/infra/agno/docker-compose.yml`
   - `/opt/khanect/infra/ci-runner/docker-compose.yml`
   - `/opt/agents/docker-compose.yml`
-- Remaining volumes include `khanect-command_command_pgdata`, `khanect-command_command_redisdata`, plus CI runner cache volumes.
-- Remaining images include Khanect Command local images, `nousresearch/hermes-agent:latest`, `agno-automation:local`.
+- Remaining volumes include `khanect-command_meeting_ai_pgdata`, `khanect-command_meeting_ai_redisdata`, `khanect-command_minio_data`, legacy `khanect-meeting-ai_meeting_ai_pgdata`, legacy `khanect-meeting-ai_meeting_ai_redisdata`, older `khanect-command_command_pgdata`, older `khanect-command_command_redisdata`, plus CI runner cache volumes.
+- Remaining images include Khanect Command local images, `minio/minio:RELEASE.2025-09-07T16-13-09Z`, `nousresearch/hermes-agent:latest`, `agno-automation:local`.
 - Remaining networks include `khanect-command_default`, `agents_agents-net`, `agno-internal`, `ci-runner-internal`, `edge`.
-- Listening ports: 22 (SSH), 80/443 (Caddy), 8000/5173/8642 localhost-only.
+- Listening ports: 22 (SSH), 80/443 (Caddy), 8000/5173/8642 localhost-only; MinIO 9000/9001 localhost-only.
 - Resource budget for MVP stack: keep worker concurrency 1, reserve 1.5GB RAM, use max ~4.5GB RAM for meeting AI, keep disk under 70GB used, avoid always-on large LLM.
 
 ## VPS Firecrawl Setup
@@ -149,15 +151,19 @@
 - Caddy blocks `/api/status*` publicly with HTTP 403; `/api/health/` is public.
 - TLS: Caddy automatic HTTPS issued for `command.khanect.com`; HSTS intentionally disabled initially.
 - App env on VPS updated for `DJANGO_ALLOWED_HOSTS=command.khanect.com,localhost,127.0.0.1,api`, CSRF trusted origin `https://command.khanect.com`, secure cookies, proxy SSL header, SSL redirect, Redis channel layer, honest-degraded providers. Do not print or commit `.env` secrets.
-- Verification observed: `https://command.khanect.com/` HTTP 200, `/api/health/` HTTP 200, `/api/status/` HTTP 403, TLS verify result 0, remote IP `194.164.149.3`.
+- Verification observed after May 2026 release-gate fix: `https://command.khanect.com/` HTTP 200, `/api/health/` HTTP 200, `/api/status/` HTTP 403, TLS verify result 0, remote IP `194.164.149.3`; Caddy static frontend diff from `apps/web/dist/` is 0.
+- Full production release gate passed after fix: `python3 scripts/release-gate-smoke.py --compose-project khanect-command --compose-file infra/docker/compose.prod.yml`; all summary checks PASS, including `backup_restore: restored=True catalog=True`.
+- Release gate evidence: `DEPLOYMENT_PROVENANCE` recorded `source_commit=archive-sync`, deployed at `2026-05-24T20:25:52+00:00`, notes `patched release-gate, contextchunk migration atomic false, minio pin 2025-09-07`.
 - Backups of previous VPS `.env`/Caddyfile stored under `/root/khanect-exposure-backups/`.
 
 ## Deployment Safety
 - VPS cleaned May 2026 and now hosts meeting AI beta stack.
 - Do not run without explicit user approval: `docker compose down`, `docker system prune`, `docker volume rm`, force recreate, firewall changes, reboot, DNS mutation, Caddy route removal, TLS/cert destructive changes.
 - App path: `/opt/khanect/projects/command`.
-- Compose project: `khanect-command`.
-- Keep API/web Compose ports localhost-only; expose only through Caddy on 80/443.
+- VPS app directory is archive/sync style, not guaranteed git checkout; record `DEPLOYMENT_PROVENANCE` on each deploy.
+- Compose project: `khanect-command`. Always pass `-p khanect-command` for production commands because compose file `name:` may otherwise target stale `khanect-meeting-ai` containers.
+- Release-gate command: `python3 scripts/release-gate-smoke.py --compose-project khanect-command --compose-file infra/docker/compose.prod.yml`.
+- Keep API/web/MinIO Compose ports localhost-only; expose only frontend/API/WebSocket through Caddy on 80/443.
 
 ## Safe Read-Only SSH Commands
 - `ssh -i ~/.ssh/codex-hostinger-admin root@194.164.149.3 'hostname && uptime && docker ps'`

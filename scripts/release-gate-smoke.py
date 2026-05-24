@@ -16,7 +16,11 @@ from pathlib import Path
 
 
 def run(cmd: list[str], *, input_text: str | None = None, cwd: str | None = None, env: dict[str, str] | None = None) -> str:
-    return subprocess.check_output(cmd, input=input_text, text=True, stderr=subprocess.STDOUT, cwd=cwd, env=env)
+    try:
+        return subprocess.check_output(cmd, input=input_text, text=True, stderr=subprocess.STDOUT, cwd=cwd, env=env)
+    except subprocess.CalledProcessError as exc:
+        output = exc.output or ""
+        raise RuntimeError(f"Command failed ({exc.returncode}): {' '.join(cmd)}\n{output[-4000:]}") from exc
 
 
 def run_with_stdin_file(cmd: list[str], path: Path) -> str:
@@ -118,11 +122,10 @@ print(json.dumps({'anonymous_workspaces':anon,'login':login.status_code,'create_
 
 def check_meeting_dashboard(base: list[str]) -> dict:
     code = r'''
-import json, uuid
+import json, time, uuid
 from django.contrib.auth import get_user_model
 from django.test import Client
 from core.models import GeneratedArtifact, JobRun, Meeting, Workspace
-from core.tasks import generate_artifact
 User=get_user_model(); u,_=User.objects.get_or_create(username='gate-dashboard')
 u.set_password('gate-pass'); u.save()
 w,_=Workspace.objects.get_or_create(slug='gate-dashboard-ws', defaults={'name':'Gate Dashboard','owner':u})
@@ -144,10 +147,18 @@ segment_ids=[s['id'] for s in snap1['segments']]
 artifact=client.post('/api/artifacts/', data=json.dumps({'meeting':meeting_id,'kind':'chart','title':'Dashboard Chart'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY='art-'+uuid.uuid4().hex[:8])
 artifact_id=artifact.json()['id']
 job=JobRun.objects.get(input__artifact_id=artifact_id)
-generate_artifact(artifact_id, str(job.id))
+artifact_final=GeneratedArtifact.objects.get(id=artifact_id)
+job_final=job
+deadline=time.time()+45
+while time.time() < deadline:
+    artifact_final=GeneratedArtifact.objects.get(id=artifact_id)
+    job_final=JobRun.objects.get(id=job.id)
+    if artifact_final.status == 'ready' or job_final.status == JobRun.Status.DEAD_LETTER:
+        break
+    time.sleep(1)
 snap2=client.get(f'/api/meetings/{meeting_id}/snapshot/').json()
 end=client.post(f'/api/meetings/{meeting_id}/end/')
-ended_segment=client.post('/api/transcript-segments/', data=json.dumps({'meeting':meeting_id,'text':'Too late'}), content_type='application/json')
+ended_segment=client.post('/api/transcript-segments/', data=json.dumps({'meeting':meeting_id,'text':'Too late'}), content_type='application/json', HTTP_IDEMPOTENCY_KEY='ended-'+uuid.uuid4().hex[:8])
 print(json.dumps({
   'create': first.status_code,
   'replay': second.status_code,
@@ -157,6 +168,9 @@ print(json.dumps({
   'unique_segments': len(set(segment_ids)),
   'segment_count': len(segment_ids),
   'artifact_status': artifact.status_code,
+  'artifact_final_status': artifact_final.status,
+  'job_final_status': job_final.status,
+  'job_last_error': job_final.last_error,
   'snapshot_artifacts': len(snap2['artifacts']),
   'snapshot_jobs': len(snap2['jobs']),
   'event_types': sorted({e['event_type'] for e in snap2['events']}),
@@ -170,7 +184,7 @@ print(json.dumps({
 
 def check_idempotency(base: list[str]) -> dict:
     code = r'''
-import json
+import json, uuid
 from django.contrib.auth import get_user_model
 from django.test import Client
 from core.models import Workspace
@@ -183,7 +197,7 @@ client.get = lambda *args, **kwargs: client_get(*args, secure=True, **kwargs)
 client.post = lambda *args, **kwargs: client_post(*args, secure=True, **kwargs)
 client.login(username='gate-idem', password='gate-pass')
 client.post(f'/api/workspaces/{w.id}/switch/')
-headers={'HTTP_IDEMPOTENCY_KEY':'release-gate-key'}
+headers={'HTTP_IDEMPOTENCY_KEY':'release-gate-key-'+uuid.uuid4().hex[:8]}
 first=client.post('/api/meetings/', data=json.dumps({'title':'Gate Once'}), content_type='application/json', **headers)
 second=client.post('/api/meetings/', data=json.dumps({'title':'Gate Once'}), content_type='application/json', **headers)
 mismatch=client.post('/api/meetings/', data=json.dumps({'title':'Gate Other'}), content_type='application/json', **headers)
@@ -382,6 +396,7 @@ def check_backup_restore(
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--compose-file", default="infra/docker/compose.local.yml")
+    parser.add_argument("--compose-project", default=os.environ.get("COMPOSE_PROJECT_NAME", ""), help="Optional Docker Compose project name, e.g. khanect-command on VPS.")
     parser.add_argument("--skip-backup-restore", action="store_true", help="Skip non-destructive backup restore drill.")
     parser.add_argument("--restore-drill-from-dump", help="Restore drill from existing host-side pg_dump custom-format file.")
     parser.add_argument("--restore-drill-keep-db", action="store_true", help="Keep temporary restore database for inspection.")
@@ -389,7 +404,10 @@ def main() -> int:
     parser.add_argument("--keep-backup", action="store_true", help="Keep release-gate generated temporary backup artifact.")
     parser.add_argument("--restore-drill-only", action="store_true", help="Run only the non-destructive backup restore drill.")
     args = parser.parse_args()
-    base = ["docker", "compose", "-f", args.compose_file]
+    base = ["docker", "compose"]
+    if args.compose_project:
+        base.extend(["-p", args.compose_project])
+    base.extend(["-f", args.compose_file])
     backup_restore = {"skipped": True} if args.skip_backup_restore else check_backup_restore(
         base,
         compose_file=args.compose_file,
@@ -489,6 +507,8 @@ def main() -> int:
         and dashboard["unique_segments"] == 2
         and dashboard["segment_count"] == 2
         and dashboard["artifact_status"] == 201
+        and dashboard["artifact_final_status"] == "ready"
+        and dashboard["job_final_status"] == "succeeded"
         and dashboard["snapshot_artifacts"] >= 1
         and dashboard["snapshot_jobs"] >= 1
         and "transcript.segment.created" in dashboard["event_types"]
@@ -496,7 +516,7 @@ def main() -> int:
         and dashboard["end"] == 200
         and dashboard["ended_status"] == "ended"
         and dashboard["ended_segment"] == 400,
-        f"meeting={dashboard.get('create')} segments={dashboard.get('segment_count')} artifacts={dashboard.get('snapshot_artifacts')}",
+        f"meeting={dashboard.get('create')} segments={dashboard.get('segment_count')} artifact={dashboard.get('artifact_final_status')} job={dashboard.get('job_final_status')}",
         dashboard,
     )
     record(
